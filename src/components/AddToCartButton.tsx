@@ -7,7 +7,7 @@ import { describeItem } from "@/lib/cart-text";
 import { formatBRL } from "@/lib/format";
 
 export function AddToCartButton({ product }: { product: Product }) {
-  const [selectedSize, setSelectedSize] = useState<string>(product.variants[0]?.size ?? "");
+  const [selectedSize, setSelectedSize] = useState<string>(product.variants[0]?.size ?? "U");
   const [message, setMessage] = useState<string | null>(null);
   const { addItem } = useCart();
 
@@ -19,8 +19,8 @@ export function AddToCartButton({ product }: { product: Product }) {
       setMessage("Este produto está esgotado.");
       return;
     }
-    addItem(product, variant, undefined, 1);
-    setMessage(`Adicionado ao carrinho: ${product.name} (${variant.size})`);
+    addItem(product, variant, 1);
+    setMessage(`Manda pra casa: ${product.name} (${variant.size})`);
     setTimeout(() => setMessage(null), 3000);
   };
 
@@ -31,12 +31,12 @@ export function AddToCartButton({ product }: { product: Product }) {
           key={v.id}
           type="button"
           onClick={() => setSelectedSize(v.size)}
-          className={`px-4 py-2 border rounded text-sm font-medium transition-all duration-200 var(--ease-out) ${
+          className={`px-4 py-2 border-2 border-border text-sm font-heading uppercase tracking-[0.08em] transition-all duration-120 var(--ease-out) ${
             selectedSize === v.size
-              ? "bg-terra-800 text-terra-50 border-terra-800 shadow-md"
+              ? "bg-accent text-bg-base border-[#000] shadow-[4px_4px_0_#000]"
               : v.stock <= 0
-                ? "border-terra-300 text-tinta-700 opacity-50 cursor-not-allowed"
-                : "border-terra-300 text-tinta-700 hover:border-folha-600 hover:bg-folha-50"
+                ? "border-border text-text-muted opacity-40 cursor-not-allowed"
+                : "border-border text-text-primary hover:border-accent hover:bg-bg-elevated"
           }`}
           disabled={v.stock <= 0}
         >
@@ -48,12 +48,12 @@ export function AddToCartButton({ product }: { product: Product }) {
         type="button"
         onClick={handleAdd}
         disabled={!variant || variant.stock <= 0}
-        className="neon-btn w-full"
+        className="btn-primary w-full"
       >
-        Adicionar ao carrinho
+        Manda pra casa
       </button>
       {variant && (
-        <p className="text-sm text-ink-muted">{describeItem({ size: variant.size })} — {formatBRL(variant.stock > 0 ? product.price : 0)}</p>
+        <p className="text-sm text-text-muted">{describeItem({ size: variant.size })} — {formatBRL(variant.stock > 0 ? product.price : 0)}</p>
       )}
     </div>
   );

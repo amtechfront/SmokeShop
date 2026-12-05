@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import type { ArtKey, Product, Size, Stamp, Variant } from "@/types";
+import type { Product, Size, Variant } from "@/types";
 
 type Row = Record<string, unknown>;
 
@@ -16,27 +16,15 @@ function toProduct(r: Row, variants: Variant[]): Product {
     description: String(r.description),
     price: Number(r.price_cents) / 100,
     image: String(r.image),
-    art: r.art as ArtKey,
-    shirt: String(r.shirt),
-    ink: String(r.ink),
+    kind: String(r.kind) as Product["kind"],
+    color: String(r.color),
+    accent: String(r.accent),
     available: Number(r.available) === 1,
     variants,
   };
 }
 
-function toStamp(r: Row): Stamp {
-  return {
-    id: String(r.id),
-    name: String(r.name),
-    glyph: String(r.glyph),
-    image: String(r.image),
-    ink: String(r.ink),
-    inkLight: String(r.ink_light),
-    active: Number(r.active) === 1,
-  };
-}
-
-const SIZE_ORDER: Record<string, number> = { P: 0, M: 1, G: 2, GG: 3 };
+const SIZE_ORDER: Record<string, number> = { P: 0, M: 1, G: 2, GG: 3, U: 4 };
 
 export async function getProducts(availableOnly = false): Promise<Product[]> {
   const db = await getDb();
@@ -75,21 +63,13 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
   return toProduct(productRow, variants);
 }
 
-export async function getStamps(includeInactive = false): Promise<Stamp[]> {
-  const db = await getDb();
-  const { rows } = await db.execute(
-    includeInactive ? "SELECT * FROM stamps ORDER BY position, name" : "SELECT * FROM stamps WHERE active = 1 ORDER BY position, name"
-  );
-  return rows.map(toStamp);
-}
-
 export async function findVariantById(variantId: string) {
   const db = await getDb();
   const { rows } = await db.execute({
     sql: `
       SELECT v.id, v.size, v.color, v.stock, v.product_id,
              p.id AS product_id_denorm, p.slug, p.name, p.description, p.price_cents,
-             p.art, p.shirt, p.ink, p.image, p.available, p.position
+             p.kind, p.color, p.accent, p.image, p.available, p.position
       FROM variants v
       JOIN products p ON p.id = v.product_id
       WHERE v.id = ?
@@ -106,15 +86,15 @@ export async function findVariantById(variantId: string) {
       description: String(row.description),
       price: Number(row.price_cents) / 100,
       image: String(row.image),
-      art: row.art as import("@/types").ArtKey,
-      shirt: String(row.shirt),
-      ink: String(row.ink),
+      kind: String(row.kind) as Product["kind"],
+      color: String(row.color),
+      accent: String(row.accent),
       available: Number(row.available) === 1,
       variants: [],
     },
     variant: {
       id: String(row.id),
-      size: String(row.size) as import("@/types").Size,
+      size: String(row.size) as Size,
       color: String(row.color),
       stock: Number(row.stock),
     },

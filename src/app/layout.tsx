@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Orbitron, Rajdhani, Playfair_Display } from "next/font/google";
+import { Bungee_Shade, Bebas_Neue, Space_Grotesk, Special_Elite, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { CatalogProvider } from "@/components/CatalogProvider";
@@ -9,12 +9,14 @@ import { getProducts } from "@/lib/catalog";
 
 export const dynamic = "force-dynamic";
 
-const orbitron = Orbitron({ subsets: ["latin"], variable: "--font-orbitron", weight: ["500", "700", "800"] });
-const rajdhani = Rajdhani({ subsets: ["latin"], variable: "--font-rajdhani", weight: ["500", "600", "700"] });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", weight: ["400", "600", "700", "900"] });
+const bungeeShade = Bungee_Shade({ subsets: ["latin"], weight: ["400"] });
+const bebasNeue = Bebas_Neue({ subsets: ["latin"], weight: ["400"] });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "700"] });
+const specialElite = Special_Elite({ subsets: ["latin"], weight: ["400"] });
+const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
-  title: "Tabacaria Roots - Sedas, Piteiras e Acessórios Artesanais",
+  title: "SmokeShop - Sedas, Piteiras e Acessórios Artesanais",
   description: "Sedas, piteiras, dichavadores, isqueiros, cinzeiros e acessórios artesanais para seu rolê.",
 };
 
@@ -22,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const products = await getProducts();
 
   return (
-    <html lang="pt-BR" className={`${orbitron.variable} ${rajdhani.variable} ${playfair.variable}`}>
+    <html lang="pt-BR" className={`${bungeeShade.className} ${bebasNeue.className} ${spaceGrotesk.className} ${specialElite.className} ${jetBrainsMono.className}`}>
       <body className="flex min-h-screen flex-col antialiased">
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo

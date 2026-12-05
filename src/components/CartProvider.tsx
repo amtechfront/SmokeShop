@@ -1,12 +1,12 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import type { CartItem, Customization, Product, Variant } from "@/types";
+import type { CartItem, Product, Variant } from "@/types";
 
 interface CartContextType {
   items: CartItem[];
   ready: boolean;
-  addItem: (product: Product, variant: Variant, customization?: Customization, quantity?: number) => void;
+  addItem: (product: Product, variant: Variant, quantity?: number) => void;
   removeItem: (variantId: string) => void;
   updateQty: (variantId: string, quantity: number) => void;
   clear: () => void;
@@ -41,17 +41,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, ready]);
 
   const addItem = useCallback(
-    (product: Product, variant: Variant, customization?: Customization, quantity = 1) => {
-      const id = customization
-        ? [
-            "custom",
-            product.slug,
-            customization.stampId,
-            customization.shirtColor,
-            customization.position,
-            variant.size,
-          ].join(":")
-        : variant.id;
+    (product: Product, variant: Variant, quantity = 1) => {
+      const id = variant.id;
       setItems((prev) => {
         const existing = prev.find((i) => i.variantId === id);
         if (existing) {
@@ -69,7 +60,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             price: product.price,
             quantity: Math.min(quantity, variant.stock),
             stock: variant.stock,
-            ...(customization ? { customization } : {}),
           },
         ];
       });

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Product } from "@/types";
-import { ProductPreview } from "@/components/ProductPreview";
 import { formatBRL } from "@/lib/format";
 
 export function ProductCard({ product }: { product: Product }) {
@@ -8,7 +7,11 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <Link href={`/produto/${product.slug}`} className="hud group flex flex-col p-5 transition-all duration-200 var(--ease-out)">
       <div className="grid aspect-square place-items-center rounded bg-[radial-gradient(circle_at_50%_40%,rgba(62,39,35,0.12),transparent_70%)] mb-4">
-        <ProductPreview product={product} className="w-[75%] transition-transform duration-500 group-hover:scale-105" />
+        <img
+          src={product.image}
+          alt={product.name}
+          className="w-[75%] h-[75%] object-contain transition-transform duration-500 group-hover:scale-105"
+        />
       </div>
       <h3 className="text-sm font-bold mb-1">{product.name}</h3>
       <p className="mt-1 text-xs text-ink-muted">{inStock.length ? `Tamanhos: ${inStock.join(", ")}` : "Esgotado por enquanto"}</p>

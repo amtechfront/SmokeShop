@@ -1,35 +1,19 @@
-import type { ShirtColor, Size, StampPosition } from "@/types";
+export type Size = "P" | "M" | "G" | "GG" | "U";
 
-export const SHIRT_COLORS: Record<ShirtColor, { label: string; hex: string; light: boolean }> = {
-  preta: { label: "Preta", hex: "#15181f", light: false },
-  branca: { label: "Branca", hex: "#f1f4f8", light: true },
-  cinza: { label: "Cinza", hex: "#5b6472", light: false },
-  "off-white": { label: "Off-white", hex: "#e8e0d0", light: true },
-};
-
-export const POSITIONS: Record<StampPosition, string> = {
-  frente: "Frente",
-  costas: "Costas",
-};
-
-export const SIZES: Size[] = ["P", "M", "G", "GG"];
+export const SIZES: Size[] = ["P", "M", "G", "GG", "U"];
 export const MAX_QTY_PER_LINE = 10;
 
-interface CustomParts {
-  slug: string;
-  stampId: string;
-  shirtColor: ShirtColor;
-  position: StampPosition;
-  size: Size;
-}
-
-export function customVariantId(p: CustomParts): string {
-  return ["custom", p.slug, p.stampId, p.shirtColor, p.position, p.size].join(":");
-}
-
-export function parseCustomParts(id: string): CustomParts | undefined {
-  const [tag, slug, stampId, color, position, size, ...rest] = id.split(":");
-  if (tag !== "custom" || rest.length > 0 || !slug || !stampId) return undefined;
-  if (!(color in SHIRT_COLORS) || !(position in POSITIONS) || !SIZES.includes(size as Size)) return undefined;
-  return { slug, stampId, shirtColor: color as ShirtColor, position: position as StampPosition, size: size as Size };
-}
+/**
+ * Cores dos produtos de tabacaria.
+ * São usadas como cor de fundo/acento nos SVGs e cards.
+ */
+export const PRODUCT_COLORS: Record<string, { label: string; hex: string; light: boolean }> = {
+  verde: { label: "Verde", hex: "#166534", light: false },
+  preto: { label: "Preto", hex: "#15181f", light: false },
+  transparente: { label: "Transparente", hex: "#e2e8f0", light: true },
+  madeira: { label: "Madeira", hex: "#78350f", light: false },
+  dourado: { label: "Dourado", hex: "#b45309", light: false },
+  azul: { label: "Azul", hex: "#1d4ed8", light: false },
+  prata: { label: "Prateado", hex: "#9ca3af", light: false },
+  cinza: { label: "Cinza", hex: "#475569", light: false },
+};
