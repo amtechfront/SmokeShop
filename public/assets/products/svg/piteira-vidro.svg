@@ -1,8 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M100 20 L100 60" stroke="#b91c1c" stroke-width="3"/>
-  <ellipse cx="100" cy="60" rx="18" ry="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-  <path d="M82 82 L100 110 L118 82" stroke="#475569" stroke-width="2"/>
-  <path d="M100 110 L100 150" stroke="#475569" stroke-width="2"/>
-  <ellipse cx="100" cy="150" rx="14" ry="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
-  <text x="100" y="185" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Piteira de Vidro</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#5d4037" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="piteiraVidro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2e8f0"/>
+      <stop offset="1" stop-color="#f1f5f9"/>
+    </linearGradient>
+  </defs>
+  <!-- Corpo de vidro -->
+  <path d="M100 25 L100 55" stroke="#b91c1c" stroke-width="3"/>
+  <ellipse cx="100" cy="55" rx="18" ry="22" fill="url(#piteiraVidro)" stroke="#94a3b8" stroke-width="2"/>
+  <ellipse cx="100" cy="55" rx="14" ry="18" fill="none" stroke="#cbd5e1" stroke-width="1" opacity="0.6"/>
+  <!-- Boca -->
+  <path d="M82 77 L100 105 L118 77" stroke="#475569" stroke-width="2"/>
+  <path d="M100 105 L100 145" stroke="#475569" stroke-width="2"/>
+  <ellipse cx="100" cy="145" rx="14" ry="10" fill="url(#piteiraVidro)" stroke="#64748b" stroke-width="2"/>
+  <!-- Brilho -->
+  <circle cx="92" cy="48" r="4" fill="#ffffff" opacity="0.8"/>
+  <text x="100" y="180" font-family="serif" font-size="11" fill="#5d4037" text-anchor="middle" font-weight="600">Piteira de Vidro</text>
+  <text x="100" y="194" font-family="serif" font-size="9" fill="#8d6e63" text-anchor="middle">Borossilicato · Reutilizável</text>
 </svg>
