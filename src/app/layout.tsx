@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Orbitron, Rajdhani, Playfair_Display } from "next/font/google";
+import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { CatalogProvider } from "@/components/CatalogProvider";
 import { Header } from "@/components/Header";
@@ -22,9 +23,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="pt-BR" className={`${orbitron.variable} ${rajdhani.variable} ${playfair.variable}`}>
-      <head>
-        <link rel="stylesheet" href="/css/style.css" />
-      </head>
       <body className="flex min-h-screen flex-col antialiased">
         <a href="#conteudo" className="skip-link">
           Pular para o conteúdo
