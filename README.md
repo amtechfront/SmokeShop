@@ -1,4 +1,4 @@
-# Tabacaria Roots
+# Tabacaria Roots - SmokeShop
 
 E-commerce de produtos para tabacaria — sedas, piteiras, dichavadores, isqueiros, cinzeiros e acessórios artesanais.
 
