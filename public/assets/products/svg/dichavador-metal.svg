@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="100" cy="80" r="42" fill="#9ca3af" stroke="#6b7280" stroke-width="2"/>
+  <circle cx="100" cy="80" r="30" fill="#e5e7eb" stroke="#4b5563" stroke-width="2"/>
+  <path d="M64 80 L136 80 M100 44 L100 116" stroke="#4b5563" stroke-width="1"/>
+  <circle cx="100" cy="80" r="8" fill="#374151"/>
+  <rect x="78" y="120" width="44" height="12" rx="6" fill="#4b5563"/>
+  <text x="100" y="160" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Dichavador Metal 4 Partes</text>
+</svg>

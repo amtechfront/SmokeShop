@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M100 20 L100 60" stroke="#b91c1c" stroke-width="3"/>
+  <ellipse cx="100" cy="60" rx="18" ry="22" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+  <path d="M82 82 L100 110 L118 82" stroke="#475569" stroke-width="2"/>
+  <path d="M100 110 L100 150" stroke="#475569" stroke-width="2"/>
+  <ellipse cx="100" cy="150" rx="14" ry="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="100" y="185" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Piteira de Vidro</text>
+</svg>

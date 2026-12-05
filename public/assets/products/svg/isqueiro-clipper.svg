@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="80" y="30" width="40" height="100" rx="8" fill="#fbbf24" stroke="#d97706" stroke-width="2"/>
+  <rect x="88" y="36" width="24" height="12" rx="4" fill="#f59e0b"/>
+  <rect x="92" y="50" width="16" height="6" rx="3" fill="#d97706"/>
+  <path d="M80 130 L120 130" stroke="#d97706" stroke-width="1"/>
+  <text x="100" y="165" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Isqueiro Clipper</text>
+</svg>

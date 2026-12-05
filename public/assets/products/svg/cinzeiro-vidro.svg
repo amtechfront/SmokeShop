@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <ellipse cx="100" cy="70" rx="42" ry="24" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <ellipse cx="100" cy="70" rx="34" ry="18" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1"/>
+  <path d="M100 94 L100 130" stroke="#64748b" stroke-width="2"/>
+  <ellipse cx="100" cy="130" rx="30" ry="16" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+  <path d="M85 70 Q100 60 115 70" stroke="#475569" stroke-width="2"/>
+  <text x="100" y="168" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Cinzeiro de Vidro</text>
+</svg>
