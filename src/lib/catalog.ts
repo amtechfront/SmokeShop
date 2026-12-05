@@ -1,6 +1,6 @@
 import "server-only";
 import { getDb } from "@/lib/db";
-import type { ArtKey, Product, Size, Variant } from "@/types";
+import type { ArtKey, Product, Size, Stamp, Variant } from "@/types";
 
 type Row = Record<string, unknown>;
 
@@ -21,6 +21,18 @@ function toProduct(r: Row, variants: Variant[]): Product {
     ink: String(r.ink),
     available: Number(r.available) === 1,
     variants,
+  };
+}
+
+function toStamp(r: Row): Stamp {
+  return {
+    id: String(r.id),
+    name: String(r.name),
+    glyph: String(r.glyph),
+    image: String(r.image),
+    ink: String(r.ink),
+    inkLight: String(r.ink_light),
+    active: Number(r.active) === 1,
   };
 }
 
@@ -61,6 +73,14 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
     .map((r) => toVariant(r))
     .sort((a, b) => SIZE_ORDER[a.size] - SIZE_ORDER[b.size]);
   return toProduct(productRow, variants);
+}
+
+export async function getStamps(includeInactive = false): Promise<Stamp[]> {
+  const db = await getDb();
+  const { rows } = await db.execute(
+    includeInactive ? "SELECT * FROM stamps ORDER BY position, name" : "SELECT * FROM stamps WHERE active = 1 ORDER BY position, name"
+  );
+  return rows.map(toStamp);
 }
 
 export async function findVariantById(variantId: string) {

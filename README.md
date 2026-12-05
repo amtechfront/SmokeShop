@@ -15,7 +15,7 @@ Loja virtual desenvolvida com Next.js, React, TypeScript, Tailwind CSS, SQLite (
 - Dichavador de Acrílico 2 Partes — R$ 18,90
 - Isqueiro Clipper — R$ 14,90
 - Cinzeiro de Vidro — R$ 22,90
-- Cachimpo de Vidro — R$ 29,90
+- Cachimbo de Vidro — R$ 29,90
 - Moedor Elétrico de Ervas — R$ 89,90
 
 ## Stack

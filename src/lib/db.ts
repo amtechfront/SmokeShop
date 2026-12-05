@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client, type InStatement } from "@libsql/client";
 import { seedProducts } from "@/data/seed";
+import { seedStamps } from "@/data/stamps";
 import { runMigrations } from "@/lib/migrations";
 
 const SCHEMA = [
@@ -26,6 +27,16 @@ const SCHEMA = [
     color TEXT NOT NULL,
     stock INTEGER NOT NULL DEFAULT 0,
     UNIQUE (product_id, size)
+  )`,
+  `CREATE TABLE IF NOT EXISTS stamps (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    glyph TEXT NOT NULL,
+    image TEXT NOT NULL DEFAULT '',
+    ink TEXT NOT NULL,
+    ink_light TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    position INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
@@ -88,6 +99,12 @@ async function seed(db: Client) {
         args: [v.id, p.id, v.size, v.color, v.stock],
       });
     }
+  });
+  seedStamps.forEach((s, i) => {
+    stmts.push({
+      sql: "INSERT INTO stamps (id, name, glyph, image, ink, ink_light, active, position) VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+      args: [s.id, s.name, s.id, `/stamps/${s.id}.png`, s.ink, s.inkLight, i],
+    });
   });
   await db.batch(stmts, "write");
 }

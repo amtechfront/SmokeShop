@@ -72,6 +72,19 @@ export function isIpBanned(ip: string): { banned: boolean; remainingMs?: number;
   return { banned: true, remainingMs: ban.banUntil - now, reason: ban.reason };
 }
 
+export function getAllBans() {
+  const bans = loadBans();
+  const now = Date.now();
+  return bans
+    .filter((b) => now < b.banUntil)
+    .map((b) => ({
+      ip: b.ip,
+      reason: b.reason,
+      attempts: b.attempts,
+      remainingMs: b.banUntil - now,
+    }));
+}
+
 export function logSecurityEvent(opts: {
   eventType: string;
   path: string;

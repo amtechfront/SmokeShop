@@ -19,7 +19,7 @@ export function AddToCartButton({ product }: { product: Product }) {
       setMessage("Este produto está esgotado.");
       return;
     }
-    addItem(product, variant, 1);
+    addItem(product, variant, undefined, 1);
     setMessage(`Adicionado ao carrinho: ${product.name} (${variant.size})`);
     setTimeout(() => setMessage(null), 3000);
   };
