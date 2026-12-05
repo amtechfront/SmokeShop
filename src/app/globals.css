@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* ── Design System — SmokeShop Roots ──
+   Três camadas: primitive → semantic → component
+   Nunca usar raw hex em componentes; sempre var().
+─────────────────────────────────────────── */
+
 @layer base {
   * {
     box-sizing: border-box;

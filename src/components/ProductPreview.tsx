@@ -8,13 +8,13 @@ export function ProductPreview({ product, className }: { product: Product; class
       className={className}
       fill="none"
       stroke={product.ink}
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
-      <rect x="10" y="40" width="28" height="120" rx="4" fill={product.shirt} stroke={product.shirt} stroke-width="2"/>
+      <rect x="10" y="40" width="28" height="120" rx="4" fill={product.shirt} stroke={product.shirt} strokeWidth={2}/>
       <rect x="14" y="44" width="20" height="112" fill="#ffffff" opacity={0.9}/>
-      <path d="M24 100 L176 100" stroke="#9ca3af" stroke-width="1"/>
+      <path d="M24 100 L176 100" stroke="#9ca3af" strokeWidth={1}/>
     </svg>
   );
 }
