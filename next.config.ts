@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // O cliente do banco tem uma parte nativa e precisa ficar fora do pacote do Next.
   serverExternalPackages: ["@libsql/client", "libsql"],
   turbopack: {
     root: __dirname,
@@ -15,7 +16,7 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value:
               "default-src 'self'; " +
-              "script-src 'self'; " +
+              "script-src 'self' 'unsafe-inline'; " +
               "style-src 'self' 'unsafe-inline'; " +
               "img-src 'self' data: https://*.mercadopago.com https://*.mercadolibre.com; " +
               "connect-src 'self' https://api.mercadopago.com https://*.mercadopago.com; " +
