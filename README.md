@@ -4,7 +4,7 @@ E-commerce de produtos para tabacaria — sedas, piteiras, dichavadores, isqueir
 
 ## Visão geral
 
-Loja virtual desenvolvida com a mesma stack e estrutura do projeto **connect-art** (e-commerce de camisetas personalizadas), espelhando sua arquitetura, fluxo de dados e padrões de segurança.
+Loja virtual desenvolvida com Next.js, React, TypeScript, Tailwind CSS, SQLite (@libsql/client) e Mercado Pago, com foco em segurança e desempenho.
 
 **Produtos iniciais (10 itens):**
 - Seda King Size Slim — R$ 4,90
