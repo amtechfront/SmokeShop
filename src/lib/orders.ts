@@ -93,6 +93,22 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
               VALUES (?, ?, 'aguardando_pagamento', ?, ?, ?, ?, ?, ?)`,
         args: [id, channel, totalCents, customerName, customerPhone, customerEmail, shippingAddress, now] as InArgs,
       });
+
+      // Validação de estoque DENTRO da transação (evita race condition / venda excessiva
+      // sob concorrência: dois pedidos simultâneos não passam ambos para o mesmo produto).
+      for (const l of lines) {
+        const stockCheck = await tx.execute({
+          sql: "SELECT stock FROM products WHERE id = ?",
+          args: [l.productId] as InArgs,
+        });
+        const row = stockCheck.rows[0] as unknown as Record<string, unknown> | undefined;
+        const available = row ? Number(row.stock) : 0;
+        if (available < l.quantity) {
+          await tx.rollback();
+          throw new Error(`Estoque insuficiente para ${l.productName}`);
+        }
+      }
+
       for (const l of lines) {
         await tx.execute({
           sql: "INSERT INTO order_items (order_id, product_id, product_name, unit, quantity, unit_cents, variant_label) VALUES (?, ?, ?, ?, ?, ?, ?)",
