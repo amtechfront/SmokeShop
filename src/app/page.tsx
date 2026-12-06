@@ -1,10 +1,7 @@
 import { Hero } from "@/components/Hero";
 import { HowItWorks } from "@/components/HowItWorks";
 import { ProductGrid } from "@/components/ProductGrid";
-import { TopSellers } from "@/components/TopSellers";
 import { BrazilMap } from "@/components/BrazilMap";
-import { Faq } from "@/components/Faq";
-import { SocialLinks } from "@/components/SocialLinks";
 import CupomModal from "@/components/CupomModal";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
@@ -17,24 +14,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
       </ScrollReveal>
 
       <ScrollReveal delay={200} className="reveal-delay-2">
-        <ProductGrid featured={true} />
+        <ProductGrid categoria={categoria} featured={true} />
       </ScrollReveal>
+
       <ScrollReveal delay={350} className="reveal-delay-3">
-        <TopSellers />
+        <HowItWorks />
       </ScrollReveal>
+
       <ScrollReveal delay={500} className="reveal-delay-3">
         <BrazilMap />
       </ScrollReveal>
-      <ScrollReveal delay={650} className="reveal-delay-3">
-        <Faq />
-      </ScrollReveal>
-      <ScrollReveal delay={800} className="reveal-delay-3">
-        <SocialLinks />
-      </ScrollReveal>
-      <ScrollReveal delay={950} className="reveal-delay-3">
-        <HowItWorks />
-      </ScrollReveal>
-          <CupomModal />
+
+      <CupomModal />
     </>
   );
 }
