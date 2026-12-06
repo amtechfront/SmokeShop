@@ -1,0 +1,20 @@
+const TRUST = [
+  { label: "Pedido pelo WhatsApp", icon: "💬" },
+  { label: "Entrega combinada com você", icon: "🚚" },
+  { label: "Só para maiores de 18 anos", icon: "🔞" },
+];
+
+export function ConfiancaBar() {
+  return (
+    <section className="mx-auto max-w-6xl px-5 py-10 sm:px-6 border-t-[3px] border-ink bg-paper/5">
+      <ul className="grid gap-4 sm:grid-cols-3 text-center items-center">
+        {TRUST.map((t) => (
+          <li key={t.label} className="flex flex-col items-center gap-2">
+            <span className="text-3xl" aria-hidden="true">{t.icon}</span>
+            <span className="text-sm font-bold text-ink uppercase tracking-wide">{t.label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
