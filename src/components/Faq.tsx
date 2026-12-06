@@ -23,13 +23,24 @@ export function Faq() {
   ];
 
   return (
-    <section id="duvidas" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-20">
-      <h2 className="text-3xl font-extrabold text-center mb-12">Perguntas frequentes</h2>
-      <div className="space-y-4">
+    <section id="duvidas" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-20 bg-ink/5 border-[4px] border-ink rounded-xl">
+      <div className="text-center mb-12">
+        <h2 className="text-4xl font-extrabold text-ink mb-4">Perguntas frequentes</h2>
+        <p className="text-lg text-ink-muted">Tudo que você precisa saber antes de pedir.</p>
+      </div>
+      <div className="space-y-3">
         {faqs.map(({ q, a }, i) => (
-          <div key={i} className="border border-terra/30 rounded p-5">
-            <h3 className="font-bold text-ink mb-2">{q}</h3>
-            <p className="text-ink-muted">{a}</p>
+          <div
+            key={i}
+            className="group relative flex items-start gap-4 border-2 border-ink bg-paper rounded-lg p-5 duration-100 hover:translate-y-[-2px] hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)]"
+          >
+            <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-ink text-paper font-extrabold text-sm">
+              {i + 1}
+            </span>
+            <div>
+              <h3 className="font-bold text-terra-800 mb-1">{q}</h3>
+              <p className="text-ink text-sm leading-relaxed">{a}</p>
+            </div>
           </div>
         ))}
       </div>
