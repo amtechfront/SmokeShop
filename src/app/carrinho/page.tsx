@@ -69,6 +69,7 @@ export default function CarrinhoPage() {
             <div className="mt-6 flex flex-col gap-3">
               <WhatsAppOrderButton label="Pedir pelo WhatsApp" className="w-full" />
               <p className="text-center text-base text-muted">O pagamento e a entrega são combinados pelo WhatsApp.</p>
+              <Link href="/checkout" className="btn-primary w-full">Pagar com Pix ou Cartão</Link>
               <Link href="/#produtos" className="btn-secondary">Continuar comprando</Link>
             </div>
           </div>
