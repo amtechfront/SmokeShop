@@ -108,7 +108,7 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
-/* Espiral solar — mesma temática do Hero */
+/* Espiral solar — mesma temática do Hero (atrás do conteúdo) */
 .spiral-sun {
   position: relative;
 }
@@ -121,10 +121,10 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
   opacity: 0.6;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
-/* Espiral folha — variação verde */
+/* Espiral folha — variação verde (atrás do conteúdo) */
 .spiral-leaf {
   position: relative;
 }
@@ -137,10 +137,10 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 30% 40%, #000 0, transparent 68%);
   opacity: 0.5;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
-/* Espiral fogo — variação vermelha */
+/* Espiral fogo — variação vermelha (atrás do conteúdo) */
 .spiral-fire {
   position: relative;
 }
@@ -153,12 +153,66 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 70% 30%, #000 0, transparent 68%);
   opacity: 0.5;
   pointer-events: none;
-  z-index: 0;
+  z-index: -1;
 }
 
 /* Sem espiral — fundo limpo */
 .spiral-none {
   position: relative;
+}
+
+/* Forma orgânica — blob suave amarelado (atrás do conteúdo) */
+.blob-soft {
+  position: relative;
+}
+.blob-soft::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  left: -10%;
+  width: 60vw;
+  height: 60vw;
+  background: radial-gradient(circle at 30% 30%, rgba(242, 183, 5, 0.25), transparent 70%);
+  border-radius: 50% 45% 60% 40% / 45% 60% 40% 55%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.7;
+}
+
+/* Círculos concêntricos com traço — estilo cartaz (atrás do conteúdo) */
+.circle-stroke {
+  position: relative;
+}
+.circle-stroke::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 70vw;
+  height: 70vw;
+  border: 2px solid rgba(23, 17, 11, 0.06);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Linha ondulada decorativa (atrás do conteúdo) */
+.wave-line {
+  position: relative;
+}
+.wave-line::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 60px;
+  background: url("data:image/svg+xml,%3Csvg width='20' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30 Q 5 15 10 30 T 20 30' stroke='%2317110b' stroke-width='2' fill='none'/%3E%3C/svg%3E") repeat-x;
+  background-size: 20px 60px;
+  opacity: 0.3;
+  pointer-events: none;
+  z-index: -1;
 }
 
 .input {

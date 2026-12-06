@@ -29,13 +29,13 @@ export default async function Home() {
         <ConfiancaBar />
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 spiral-fire">
+      <section className="scroll-snap-align-start py-14 sm:py-20 blob-soft">
         <ScrollReveal delay={350} className="reveal-delay-3">
           <BestSellers />
         </ScrollReveal>
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 spiral-none">
+      <section className="scroll-snap-align-start py-14 sm:py-20 circle-stroke">
         <ScrollReveal delay={500} className="reveal-delay-3">
           <HowItWorks />
         </ScrollReveal>
@@ -45,7 +45,7 @@ export default async function Home() {
         <PromocoesSemana products={promoProducts} />
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 spiral-none">
+      <section className="scroll-snap-align-start py-14 sm:py-20 wave-line">
         <ScrollReveal delay={650} className="reveal-delay-3">
           <BrazilMap />
         </ScrollReveal>
