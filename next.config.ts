@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // O cliente do banco tem uma parte nativa e precisa ficar fora do pacote do Next.
   serverExternalPackages: ["@libsql/client", "libsql"],
+  turbopack: { root: process.cwd() },
   async headers() {
     return [
       {
