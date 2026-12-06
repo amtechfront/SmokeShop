@@ -1,0 +1,20 @@
+{
+  "name": "Smoke Shop",
+  "short_name": "SmokeShop",
+  "description": "Sedas, filtros e artigos de tabacaria com estilo roots. Monte a sacola e finalize o pedido pelo WhatsApp.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4e8c8",
+  "theme_color": "#f4e8c8",
+  "orientation": "portrait",
+  "scope": "/",
+  "lang": "pt-BR",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

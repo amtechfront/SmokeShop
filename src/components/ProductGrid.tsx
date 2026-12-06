@@ -22,7 +22,7 @@ export async function ProductGrid({ categoria, featured }: { categoria?: string;
       {products.length === 0 ? (
         <p className="mt-8 text-xl text-muted">Nenhum produto por aqui no momento.</p>
       ) : (
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-center">
           {products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { Rubik, Shrikhand } from "next/font/google";
 import "./globals.css";
@@ -16,9 +16,37 @@ export const dynamic = "force-dynamic";
 const shrikhand = Shrikhand({ subsets: ["latin"], variable: "--font-shrikhand", weight: "400" });
 const rubik = Rubik({ subsets: ["latin"], variable: "--font-rubik", weight: ["400", "500", "700", "800"] });
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f4e8c8" },
+    { media: "(prefers-color-scheme: dark)", color: "#17110b" },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: `${BRAND.name}${BRAND.suffix}`,
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000"),
+  title: {
+    template: "%s | Smoke Shop",
+    default: `${BRAND.name}${BRAND.suffix}`,
+  },
   description: "Sedas, filtros e artigos de tabacaria com estilo roots. Monte a sacola e finalize o pedido pelo WhatsApp.",
+  keywords: ["seda", "filtro", "piteira", "dichavador", "isqueiro", "cinzeiro", "tabacaria", "artigos de fumo"],
+  authors: [{ name: BRAND.name }],
+  creator: BRAND.name,
+  publisher: BRAND.name,
+  openGraph: {
+    title: `${BRAND.name}${BRAND.suffix}`,
+    description: "Sedas, filtros e artigos de tabacaria com estilo roots. Monte a sacola e finalize o pedido pelo WhatsApp.",
+    type: "website",
+    locale: "pt_BR",
+    siteName: `${BRAND.name}${BRAND.suffix}`,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${BRAND.name}${BRAND.suffix}`,
+    description: "Sedas, filtros e artigos de tabacaria com estilo roots.",
+  },
+  robots: { index: true, follow: true },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -31,6 +59,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <noscript>
           <style>{".reveal, .reveal-text { opacity: 1 !important; transform: none !important; }"}</style>
         </noscript>
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/favicon.svg" />
+        <link rel="preconnect" href="https://api.mercadopago.com" />
+        <link rel="preconnect" href="https://*.mercadopago.com" crossOrigin="anonymous" />
         <CatalogProvider products={products}>
           <CartProvider>
             <div id="app-root" className="flex min-h-screen flex-col">

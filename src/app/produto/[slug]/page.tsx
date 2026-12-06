@@ -1,10 +1,32 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AddToCart } from "@/components/AddToCart";
 import { ProductArt } from "@/components/ProductArt";
 import { getCategory } from "@/data/categories";
-import { getProductBySlug } from "@/lib/catalog";
+import { getProductBySlug, getProducts } from "@/lib/catalog";
 import { formatBRL } from "@/lib/format";
+import { BRAND } from "@/lib/brand";
+
+export async function generateStaticParams() {
+  const products = await getProducts();
+  return products.map((p) => ({ slug: p.slug }));
+}
+
+export const metadata = async ({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> => {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  if (!product) return { title: "Produto não encontrado" };
+  return {
+    title: `${product.name} | Smoke Shop`,
+    description: product.description,
+    openGraph: {
+      title: product.name,
+      description: product.description,
+      url: `https://smokeshop.example.com/produto/${product.slug}`,
+    },
+  };
+};
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -36,6 +58,28 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="mt-8"><AddToCart product={product} /></div>
         </div>
       </div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: product.name,
+            description: product.description,
+            image: product.image,
+            brand: { "@type": "Brand", name: BRAND.name },
+            offers: {
+              "@type": "Offer",
+              price: product.price,
+              priceCurrency: "BRL",
+              availability: product.available
+                ? "https://schema.org/InStock"
+                : "https://schema.org/OutOfStock",
+              url: `https://smokeshop.example.com/produto/${product.slug}`,
+            },
+          }),
+        }}
+      />
     </div>
   );
 }

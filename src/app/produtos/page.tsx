@@ -1,7 +1,20 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { ProductGrid } from "@/components/ProductGrid";
 import { CATEGORIES } from "@/data/categories";
 import CupomModal from "@/components/CupomModal";
+import { BRAND } from "@/lib/brand";
+
+export const metadata = async ({ searchParams }: { searchParams: Promise<{ categoria?: string }> }): Promise<Metadata> => {
+  const { categoria } = await searchParams;
+  const cat = categoria ? CATEGORIES.find((c) => c.id === categoria) : undefined;
+  return {
+    title: cat ? `${cat.label} | Smoke Shop` : "Produtos | Smoke Shop",
+    description: cat
+      ? `Conheça nossa linha de ${cat.label.toLowerCase()} e artigos de tabacaria com estilo roots.`
+      : "Todos os produtos da loja: sedas, filtros, isqueiros, dichavadores e mais.",
+  };
+};
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
   const { categoria } = await searchParams;
