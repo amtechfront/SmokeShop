@@ -17,45 +17,45 @@ export default async function Home() {
 
   return (
     <div
-      className="h-screen overflow-y-auto scroll-snap-type-y-mandatory"
+      className="scroll-snap-type-y-mandatory overflow-y-auto"
       style={{ scrollBehavior: "smooth" }}
     >
       {/* O Hero fica fora do ScrollReveal: é a primeira coisa que a pessoa vê e já tem a própria animação */}
-      <section className="h-screen scroll-snap-align-start">
+      <section className="scroll-snap-align-start py-14 sm:py-20">
         <Hero />
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
+      <section className="scroll-snap-align-start py-10 sm:py-14">
         <ConfiancaBar />
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
-        <ScrollReveal delay={350} className="reveal-delay-3 h-full">
+      <section className="scroll-snap-align-start py-14 sm:py-20">
+        <ScrollReveal delay={350} className="reveal-delay-3">
           <BestSellers />
         </ScrollReveal>
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
-        <ScrollReveal delay={500} className="reveal-delay-3 h-full">
+      <section className="scroll-snap-align-start py-14 sm:py-20">
+        <ScrollReveal delay={500} className="reveal-delay-3">
           <HowItWorks />
         </ScrollReveal>
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
+      <section className="scroll-snap-align-start py-14 sm:py-20">
         <PromocoesSemana products={promoProducts} />
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
-        <ScrollReveal delay={650} className="reveal-delay-3 h-full">
+      <section className="scroll-snap-align-start py-14 sm:py-20">
+        <ScrollReveal delay={650} className="reveal-delay-3">
           <BrazilMap />
         </ScrollReveal>
       </section>
 
-      <section className="h-screen scroll-snap-align-start">
+      <section className="scroll-snap-align-start py-16 sm:py-24">
         <Faq />
       </section>
 
-      <section className="min-h-screen scroll-snap-align-start pb-24">
+      <section className="scroll-snap-align-start py-12 sm:py-16">
         <CupomModal />
       </section>
     </div>
