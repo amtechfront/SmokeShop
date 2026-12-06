@@ -108,93 +108,32 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
-/* Espiral solar — mesma temática do Hero (atrás do conteúdo) */
-.spiral-sun {
+/* Espiral do Hero que flui para baixo pelas seções, colapsando sutilmente até o fim da página */
+.spiral-flow {
   position: relative;
 }
-.spiral-sun::before {
+.spiral-flow::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242, 183, 5, 0.35) 0 6deg, rgba(242, 183, 5, 0.08) 6deg 12deg);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
-  opacity: 0.6;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 0%,
+    rgba(242, 183, 5, 0.18) 0 5deg,
+    rgba(242, 183, 5, 0.04) 5deg 10deg
+  );
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
   pointer-events: none;
   z-index: -1;
+  opacity: 0.85;
 }
 
-/* Espiral folha — variação verde (atrás do conteúdo) */
-.spiral-leaf {
-  position: relative;
-}
-.spiral-leaf::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from 15deg at 30% 40%, rgba(47, 158, 79, 0.35) 0 6deg, rgba(47, 158, 79, 0.08) 6deg 12deg);
-  -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 0, transparent 68%);
-  mask-image: radial-gradient(circle at 30% 40%, #000 0, transparent 68%);
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Espiral fogo — variação vermelha (atrás do conteúdo) */
-.spiral-fire {
-  position: relative;
-}
-.spiral-fire::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(from 30deg at 70% 30%, rgba(215, 53, 43, 0.35) 0 6deg, rgba(215, 53, 43, 0.08) 6deg 12deg);
-  -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0, transparent 68%);
-  mask-image: radial-gradient(circle at 70% 30%, #000 0, transparent 68%);
-  opacity: 0.5;
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Sem espiral — fundo limpo */
+/* Sem espiral — fundo limpo (mantido por compatibilidade) */
 .spiral-none {
   position: relative;
-}
-
-/* Forma orgânica — blob suave amarelado (atrás do conteúdo) */
-.blob-soft {
-  position: relative;
-}
-.blob-soft::before {
-  content: "";
-  position: absolute;
-  top: -10%;
-  left: -10%;
-  width: 60vw;
-  height: 60vw;
-  background: radial-gradient(circle at 30% 30%, rgba(242, 183, 5, 0.25), transparent 70%);
-  border-radius: 50% 45% 60% 40% / 45% 60% 40% 55%;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.7;
-}
-
-/* Círculos concêntricos com traço — estilo cartaz (atrás do conteúdo) */
-.circle-stroke {
-  position: relative;
-}
-.circle-stroke::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 70vw;
-  height: 70vw;
-  border: 2px solid rgba(23, 17, 11, 0.06);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: -1;
 }
 
 /* Linha ondulada decorativa (atrás do conteúdo) */

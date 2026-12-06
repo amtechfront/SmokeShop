@@ -17,45 +17,45 @@ export default async function Home() {
 
   return (
     <div
-      className="scroll-snap-type-y-mandatory overflow-y-auto"
+      className="scroll-snap-type-y-mandatory overflow-y-auto spiral-flow"
       style={{ scrollBehavior: "smooth" }}
     >
       {/* O Hero fica fora do ScrollReveal: é a primeira coisa que a pessoa vê e já tem a própria animação */}
-      <section className="scroll-snap-align-start py-4 sm:py-6 spiral-none">
+      <section className="scroll-snap-align-start py-2 sm:py-4">
         <Hero />
       </section>
 
-      <section className="scroll-snap-align-start py-10 sm:py-12 spiral-none">
+      <section className="scroll-snap-align-start py-6 sm:py-8">
         <ConfiancaBar />
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 blob-soft">
+      <section className="scroll-snap-align-start py-8 sm:py-14">
         <ScrollReveal delay={350} className="reveal-delay-3">
           <BestSellers />
         </ScrollReveal>
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 circle-stroke">
+      <section className="scroll-snap-align-start py-8 sm:py-14">
         <ScrollReveal delay={500} className="reveal-delay-3">
           <HowItWorks />
         </ScrollReveal>
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 spiral-sun">
+      <section className="scroll-snap-align-start py-8 sm:py-14">
         <PromocoesSemana products={promoProducts} />
       </section>
 
-      <section className="scroll-snap-align-start py-14 sm:py-20 wave-line">
+      <section className="scroll-snap-align-start py-8 sm:py-14">
         <ScrollReveal delay={650} className="reveal-delay-3">
           <BrazilMap />
         </ScrollReveal>
       </section>
 
-      <section className="scroll-snap-align-start py-16 sm:py-24 spiral-leaf">
+      <section className="scroll-snap-align-start py-10 sm:py-16">
         <Faq />
       </section>
 
-      <section className="scroll-snap-align-start py-12 sm:py-16 spiral-none">
+      <section className="scroll-snap-align-start py-6 sm:py-10">
         <CupomModal />
       </section>
     </div>
