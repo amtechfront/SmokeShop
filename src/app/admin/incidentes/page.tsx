@@ -16,7 +16,7 @@ export default async function IncidentPage() {
           <p className="text-muted">Monitoramento de eventos de segurança e tentativas de ataque.</p>
         </div>
         <div className="flex gap-2">
-          <Link href="/admin" className="neon-btn">Voltar ao Painel</Link>
+          <Link href="/admin" className="btn-primary">Voltar ao Painel</Link>
           <form action="/admin/incidentes/logout" method="POST">
             <button type="submit" className="ghost-btn">Sair</button>
           </form>

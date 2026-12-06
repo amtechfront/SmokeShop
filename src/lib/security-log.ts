@@ -2,6 +2,8 @@ import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import fs from "node:fs";
+import path from "node:path";
 
 export interface SecurityEvent {
   id?: string;
@@ -26,9 +28,7 @@ function sanitize(value: unknown): string {
 export { sanitize };
 
 function ensureDataDir(): void {
-  const fs = require("node:fs");
-  const path = require("node:path");
-  const dir = path.dirname(EVENTS_FILE);
+      const dir = path.dirname(EVENTS_FILE);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -38,9 +38,7 @@ function ensureDataDir(): void {
 }
 
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
-  const fs = require("node:fs");
-  const path = require("node:path");
-
+    
   ensureDataDir();
 
   const entry = {
@@ -68,8 +66,7 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
 }
 
 export async function getSecurityEvents(limit = 100): Promise<SecurityEvent[]> {
-  const fs = require("node:fs");
-
+  
   ensureDataDir();
 
   try {

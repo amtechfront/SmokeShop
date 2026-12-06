@@ -25,7 +25,7 @@ export default async function IncidentLoginPage({ searchParams }: { searchParams
           <label htmlFor="senha" className="font-semibold">Senha</label>
           <input id="senha" name="senha" type="password" required autoComplete="current-password" className="input mt-2" disabled={!enabled} />
         </div>
-        <button type="submit" className="neon-btn w-full" disabled={!enabled}>Acessar Relatórios</button>
+        <button type="submit" className="btn-primary w-full" disabled={!enabled}>Acessar Relatórios</button>
       </form>
     </div>
   );

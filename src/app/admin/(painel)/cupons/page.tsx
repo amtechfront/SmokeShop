@@ -99,7 +99,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
                   </form>
                 </td>
                 <td>
-                  <form action={deleteAction} className="inline" onSubmit={(e: any) => { if (!confirm("Excluir este cupom?")) e.preventDefault(); }}>
+                  <form action={deleteAction} className="inline" onSubmit={(e) => { if (!confirm("Excluir este cupom?")) e.preventDefault(); }}>
                     <input type="hidden" name="code" value={c.code} />
                     <button type="submit" className="text-rose-600 text-sm underline">Excluir</button>
                   </form>

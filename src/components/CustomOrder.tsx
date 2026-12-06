@@ -11,7 +11,7 @@ export function CustomOrder() {
       <ol className="mt-8 grid gap-5 md:grid-cols-3">
         {STEPS.map((s) => (
           <li key={s.n} className="hud p-6">
-            <span className="font-display text-4xl font-extrabold text-folha-700 drop-shadow-[0_0_12px_rgba(67,160,71,0.4)]" aria-hidden="true">{s.n}</span>
+            <span className="font-display text-4xl font-extrabold text-folha-700" aria-hidden="true">{s.n}</span>
             <h3 className="mt-3 text-base font-bold">{s.title}</h3>
             <p className="mt-2 text-muted">{s.text}</p>
           </li>

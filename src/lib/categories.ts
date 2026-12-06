@@ -27,8 +27,8 @@ export async function getCategoryTree(): Promise<Category[]> {
       roots.push(c);
     } else {
       const parent = byId.get(c.parentId)!;
-      if (!("children" in parent)) (parent as any).children = [];
-      (parent as any).children.push(c);
+      if (!("children" in parent)) (parent as Category & { children?: Category[] }).children = [];
+      (parent as Category & { children: Category[] }).children.push(c);
     }
   }
   return roots;

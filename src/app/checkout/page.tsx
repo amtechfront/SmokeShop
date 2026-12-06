@@ -24,7 +24,7 @@ export default function CheckoutPage() {
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <h1 className="text-3xl font-extrabold">Sua sacola está vazia</h1>
         <p className="mt-3 text-xl text-ink-muted">Adicione um produto antes de finalizar a compra.</p>
-        <Link href="/#disponiveis" className="neon-btn mt-8">
+        <Link href="/#disponiveis" className="btn-primary mt-8">
           Ver os produtos
         </Link>
       </div>
@@ -228,7 +228,7 @@ export default function CheckoutPage() {
         </p>
       )}
 
-      <button type="button" className="neon-btn mt-8 w-full" disabled={loading} aria-busy={loading} onClick={handleCheckout}>
+      <button type="button" className="btn-primary mt-8 w-full" disabled={loading} aria-busy={loading} onClick={handleCheckout}>
         {loading ? "Abrindo o Mercado Pago..." : `Pagar R$ ${(totalComFrete / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} com Pix ou cartão`}
       </button>
       <p className="mt-4 text-center text-sm text-ink-muted">

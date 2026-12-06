@@ -2,13 +2,13 @@ import Link from "next/link";
 import { getOrders } from "@/lib/orders";
 import { getProducts } from "@/lib/catalog";
 import { formatBRL } from "@/lib/format";
-import { COUNTS_AS_SOLD } from "@/lib/order-labels";
+import { COUNTS_AS_SOLD, type OrderStatus } from "@/lib/order-labels";
 
 export default async function DashboardPage() {
   const allOrders = await getOrders({});
   const products = await getProducts();
 
-  const paid = allOrders.filter((o) => COUNTS_AS_SOLD.includes(o.status as any));
+  const paid = allOrders.filter((o) => COUNTS_AS_SOLD.includes(o.status as OrderStatus));
   const waiting = allOrders.filter((o) => o.status === "aguardando_pagamento").length;
   const totalRevenue = paid.reduce((sum, o) => sum + o.totalCents, 0);
   const avgTicket = paid.length > 0 ? totalRevenue / paid.length : 0;
@@ -24,7 +24,7 @@ export default async function DashboardPage() {
       od.setHours(0, 0, 0, 0);
       return od.getTime() === d.getTime();
     });
-    const dayRevenue = dayOrders.filter((o) => COUNTS_AS_SOLD.includes(o.status as any)).reduce((sum, o) => sum + o.totalCents, 0);
+    const dayRevenue = dayOrders.filter((o) => COUNTS_AS_SOLD.includes(o.status as OrderStatus)).reduce((sum, o) => sum + o.totalCents, 0);
     last7Days.push({ label: d.toLocaleDateString("pt-BR", { weekday: "short" }), revenue: dayRevenue });
   }
 

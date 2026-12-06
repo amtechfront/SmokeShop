@@ -11,13 +11,10 @@ export function Hero() {
         <div>
           <p className="mb-4 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-bold">Sedas, filtros e artigos de tabacaria</p>
           <h1 className="text-balance text-4xl sm:text-5xl lg:text-6xl">
-            Tudo pro seu rolê,
+            Tudo para a sua sessão em um só lugar.
             <br />
-            <span className="accent-text">com alma roots.</span>
+            <span className="accent-text">Confira nosso catálogo!</span>
           </h1>
-          <p className="mt-6 max-w-lg text-xl leading-snug text-muted">
-            Tudo para a sua sessão em um só lugar. Confira nosso catálogo!
-          </p>
           <div className="mt-8">
             <Link href="/produtos" className="btn-primary">Ver catálogo e comprar</Link>
           </div>

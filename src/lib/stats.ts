@@ -29,7 +29,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   const ordersResult = await db.execute("SELECT id, status, total_cents FROM orders");
   const orderRows = ordersResult.rows as unknown as Array<{ id: string; status: string; total_cents: number }>;
 
-  const paidOrders = orderRows.filter((o) => SOLD_STATUSES.includes(o.status as any));
+  const paidOrders = orderRows.filter((o) => SOLD_STATUSES.includes(o.status as (typeof SOLD_STATUSES)[number]));
   const totalRevenueCents = paidOrders.reduce((sum, o) => sum + o.total_cents, 0);
 
   // Produtos mais vendidos (somente pedidos pagos/enviados)

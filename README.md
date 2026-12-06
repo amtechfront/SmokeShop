@@ -27,6 +27,7 @@ Abra http://localhost:3000. Defina `ADMIN_PASSWORD` no `.env.local` para ativar 
 - Produtos, preços e estoque: pelo painel. Os dados iniciais ficam em `src/data/seed.ts`
 - Categorias e desenhos: `src/data/categories.ts` e `src/components/ProductArt.tsx`
 - Frete por CEP: `src/lib/frete.ts` e `src/app/api/frete/route.ts`
+- Monte o seu kit (`/monte-seu-kit`): `src/types/kit-builder.ts`, `src/components/KitBuilderClient.tsx`, `src/components/KitBuilderContainer.tsx`, `src/components/KitProgressBar.tsx`, `src/app/monte-seu-kit/page.tsx`. Configuração editável no painel em `/admin/vitrine` (`AdminKitConfigForm`), persistida em `site_settings` com log de auditoria.
 
 ## Segurança
 

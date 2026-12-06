@@ -28,7 +28,7 @@ export default async function HoneypotAdmin() {
         </p>
       </div>
       <div className="mt-6">
-        <a href="/admin" className="neon-btn">Voltar ao Painel</a>
+        <a href="/admin" className="btn-primary">Voltar ao Painel</a>
       </div>
     </div>
   );

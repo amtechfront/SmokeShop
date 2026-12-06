@@ -17,7 +17,9 @@ export function Header() {
           {BRAND.name}<span className="text-sun">{BRAND.suffix}</span>
         </Link>
         <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-3">
-          <Link href="/#produtos" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Produtos</Link>
+          <Link href="/" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Início</Link>
+          <Link href="/produtos" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Produtos</Link>
+          <Link href="/monte-seu-kit" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Monte seu kit</Link>
           <Link href="/#como-funciona" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Como funciona</Link>
           <Link href="/carrinho" className="btn-primary !min-h-11 !px-4 !py-2 !shadow-[3px_3px_0_#2f9e4f]">
             Sacola

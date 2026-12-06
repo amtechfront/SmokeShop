@@ -1,10 +1,10 @@
+import { scryptSync, randomBytes } from "node:crypto";
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 
 import { passwordMatches } from "@/lib/auth";
 
 describe("auth.passwordMatches", () => {
   beforeEach(() => {
-    const { scryptSync, randomBytes } = require("node:crypto");
     const salt = randomBytes(16);
     const key = scryptSync("senha123", salt, 64);
     process.env.ADMIN_PASSWORD_HASH = "scrypt:" + salt.toString("hex") + ":" + key.toString("hex");

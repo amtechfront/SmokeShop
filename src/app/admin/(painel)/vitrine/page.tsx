@@ -1,18 +1,23 @@
 import { getBanners, createBanner, deleteBanner, updateBanner } from "@/lib/banners";
-import { getSiteSettings, setSiteSetting } from "@/lib/site-settings";
+import { getSiteSettings, setSiteSetting, getKitConfig } from "@/lib/site-settings";
+import { saveKitConfigJsonAction } from "@/app/admin/actions";
+import type { SiteSettings } from "@/types";
+import type { KitConfig } from "@/types/kit-builder";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import AdminKitConfigForm from "@/components/AdminKitConfigForm";
 
 export default async function VitrinePage({ searchParams }: { searchParams: Promise<{ salvo?: string; removido?: string }> }) {
   const { salvo, removido } = await searchParams;
   const banners = await getBanners();
   const settings = await getSiteSettings();
+  const kitConfig = await getKitConfig();
 
   async function updateSettingAction(formData: FormData) {
     const key = String(formData.get("key") ?? "");
     const value = String(formData.get("value") ?? "");
     if (!key) return redirect("/admin/vitrine");
-    await setSiteSetting(key as any, value);
+    await setSiteSetting(key as keyof SiteSettings, value);
     redirect("/admin/vitrine?salvo=1");
   }
 
@@ -185,7 +190,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
                   </form>
                 </td>
                 <td>
-                  <form action={deleteBannerAction} className="inline" onSubmit={(e: any) => { if (!confirm("Remover banner?")) e.preventDefault(); }}>
+                  <form action={deleteBannerAction} className="inline" onSubmit={(e) => { if (!confirm("Remover banner?")) e.preventDefault(); }}>
                     <input type="hidden" name="id" value={b.id} />
                     <button type="submit" className="text-rose-600 text-sm underline">Excluir</button>
                   </form>
@@ -197,6 +202,16 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
             )}
           </tbody>
         </table>
+      </section>
+
+      <section className="card mt-6 p-6">
+        <h2 className="text-base font-bold mb-4">Configurações — Monte o seu Kit</h2>
+        <p className="mt-2 text-sm text-muted">
+          Ajuste os marcos de desconto, brinde e frete grátis estadual do
+          configurador de kit. Os valores são salvos no banco e usados na
+          página /monte-seu-kit.
+        </p>
+        <AdminKitConfigForm initialConfig={kitConfig} />
       </section>
 
       <p className="mt-6 text-muted">

@@ -40,20 +40,22 @@ export default function CupomModal() {
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Cupom de desconto">
-      <div className="bg-paper border-4 border-ink rounded-xl p-6 sm:p-8 w-full max-w-md text-center shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90" role="dialog" aria-modal="true" aria-labelledby="cupom-modal-titulo">
+      <div className="card p-6 sm:p-8 w-full max-w-md text-center">
         <div className="mb-4">
-          <span className="inline-block px-3 py-1 rounded border-2 border-terra bg-sun text-ink font-extrabold text-lg tracking-widest uppercase">
+          <span className="inline-block px-3 py-1 rounded border-2 border-ink bg-sun text-ink text-lg tracking-widest uppercase">
             Cupom de desconto
           </span>
         </div>
-        <h2 className="text-2xl font-extrabold text-ink mb-2">Economize agora</h2>
-        <p className="text-xl text-ink font-bold mb-4">
+        <h2 id="cupom-modal-titulo" className="text-2xl text-ink mb-2">
+          Economize <span className="accent-text">agora</span>
+        </h2>
+        <p className="text-xl text-ink mb-4">
           {discount}% OFF
-          <span className="text-terra-700">acima de R$ 100,00</span>
+          <span className="text-muted">acima de R$ 100,00</span>
         </p>
         <div className="flex items-center justify-center gap-2 mb-6">
-          <span className="font-mono text-2xl font-bold text-ink bg-sun/50 px-3 py-2 rounded border border-ink/30">
+          <span className="text-2xl text-ink bg-sun/20 px-3 py-2 rounded border border-ink/30">
             {code}
           </span>
           <button
@@ -72,14 +74,14 @@ export default function CupomModal() {
         >
           Fechar
         </button>
-        <p className="mt-4 text-xs text-ink-muted">
+        <p className="mt-4 text-xs text-muted">
           Use no carrinho ou no checkout antes de finalizar a compra.
         </p>
       </div>
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="absolute top-4 right-4 text-ink-muted hover:text-ink"
+        className="absolute top-4 right-4 h-11 min-w-[44px] text-muted hover:text-ink"
         aria-label="Fechar modal"
       >
         ✕

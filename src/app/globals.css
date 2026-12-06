@@ -137,7 +137,7 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
 }
 .reveal-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 .reveal-delay-1 { transition-delay: 100ms; }
 .reveal-delay-2 { transition-delay: 250ms; }
@@ -151,10 +151,10 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
 }
 .reveal-text.reveal-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: none;
 }
 
-/* Hover suave nos cards — sombra deslocada igual botão */
+/* Cartão: contorno grosso e sombra deslocada, igual aos botões */
 .card {
   background: var(--bg-soft); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 6px 6px 0 var(--ink);
   transition: transform 0.15s, box-shadow 0.15s;
@@ -177,4 +177,5 @@ a.card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink
   html { scroll-behavior: auto; }
   .btn-primary, .btn-secondary, .card, .size-btn { transition: none; }
   .reveal, .reveal-text { opacity: 1; transform: none; transition: none; }
+  .hero-title-line { animation: none; opacity: 1; transform: none; }
 }

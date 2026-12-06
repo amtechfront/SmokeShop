@@ -21,8 +21,8 @@ export async function listOrders(status?: OrderStatus) {
 export async function orderSummary() {
   const all = await _getOrders({});
   const waiting = all.filter((o) => o.status === "aguardando_pagamento").length;
-  const paid = all.filter((o) => COUNTS_AS_SOLD.includes(o.status as any)).length;
-  const paidCents = all.filter((o) => COUNTS_AS_SOLD.includes(o.status as any)).reduce((sum, o) => sum + o.totalCents, 0);
+  const paid = all.filter((o) => COUNTS_AS_SOLD.includes(o.status as OrderStatus)).length;
+  const paidCents = all.filter((o) => COUNTS_AS_SOLD.includes(o.status as OrderStatus)).reduce((sum, o) => sum + o.totalCents, 0);
   return { waiting, paid, paidCents };
 }
 

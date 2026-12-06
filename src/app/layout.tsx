@@ -28,6 +28,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="pt-BR" className={`${shrikhand.variable} ${rubik.variable}`}>
       <body className="min-h-screen antialiased">
+        <noscript>
+          <style>{".reveal, .reveal-text { opacity: 1 !important; transform: none !important; }"}</style>
+        </noscript>
         <CatalogProvider products={products}>
           <CartProvider>
             <div id="app-root" className="flex min-h-screen flex-col">

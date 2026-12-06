@@ -48,7 +48,7 @@ export function WhatsAppOrderButton({ label = "Pedir pelo WhatsApp", className =
         onClick={handleClick}
         disabled={loading}
         aria-busy={loading}
-        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-6 py-3 font-display text-sm font-bold text-ink border-2 border-ink shadow-[3px_3px_0_#17110b] transition-transform hover:-translate-y-0.5 hover:brightness-110 disabled:opacity-60 ${className}`}
+        className={`btn-secondary ${className}`}
         style={{ backgroundColor: "#25D366" }}
       >
         {loading ? "Registrando o pedido..." : label}

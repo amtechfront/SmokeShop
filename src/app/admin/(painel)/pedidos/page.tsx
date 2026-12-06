@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { getOrders } from "@/lib/orders";
 import { formatBRL, formatDateTime } from "@/lib/format";
-import { ORDER_STATUSES, STATUS_LABEL, STATUS_COLOR, CHANNEL_LABEL } from "@/lib/order-labels";
+import { ORDER_STATUSES, STATUS_LABEL, STATUS_COLOR, CHANNEL_LABEL, type OrderStatus } from "@/lib/order-labels";
 
 export default async function PedidosPage({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const { status, q } = await searchParams;
-  const filter = ORDER_STATUSES.includes(status as any) ? status : undefined;
+  const filter = ORDER_STATUSES.includes(status as OrderStatus) ? status : undefined;
   const query = (q ?? "").trim();
   const orders = await getOrders({ status: filter, q: query || undefined });
 
@@ -47,7 +47,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
         </div>
         <div className="card p-5">
           <dt className="text-muted">Pagos / enviados</dt>
-          <dd className="text-3xl font-bold text-blue-700">{orders.filter((o) => o.status !== "aguardando_pagamento" && o.status !== "cancelado").length}</dd>
+          <dd className="text-3xl font-bold text-leaf">{orders.filter((o) => o.status !== "aguardando_pagamento" && o.status !== "cancelado").length}</dd>
         </div>
         <div className="card p-5">
           <dt className="text-muted">Cancelados</dt>

@@ -1,5 +1,6 @@
 "use server";
 
+import { type InArgs } from "@libsql/client";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
@@ -7,8 +8,11 @@ import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { recordFailedAttempt } from "@/lib/ip-ban";
 import { ART_KEYS, CATEGORIES } from "@/data/categories";
 import { getDb } from "@/lib/db";
+import { setKitConfig } from "@/lib/site-settings";
+import { logAudit } from "@/lib/audit-log";
 import { isOrderStatus } from "@/lib/order-labels";
 import { setOrderStatus } from "@/lib/orders";
+import type { KitConfig } from "@/types/kit-builder";
 
 export async function loginAction(formData: FormData) {
   const headersList = await headers();
@@ -102,7 +106,7 @@ export async function updateProductAction(formData: FormData) {
       p.weightG, p.widthCm, p.heightCm, p.depthCm, p.categoryId,
       p.image, p.imagesJson, p.variantsJson,
       p.available ? 1 : 0, p.featured ? 1 : 0, id
-    ].filter(a => a !== undefined) as any,
+    ].filter((a): a is string | number | null => a !== undefined),
   });
   redirect(`/admin/produtos?salvo=${id}`);
 }
@@ -136,7 +140,7 @@ export async function createProductAction(formData: FormData) {
       id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.pricePromoCents, p.sku,
       p.stock, p.weightG, p.widthCm, p.heightCm, p.depthCm, p.categoryId,
       p.art, p.image, p.imagesJson, p.variantsJson, p.available ? 1 : 0, pos, p.featured ? 1 : 0
-    ].filter(a => a !== undefined) as any,
+    ].filter((a): a is string | number | null => a !== undefined),
   });
   redirect(`/admin/produtos?salvo=${id}`);
 }
@@ -157,7 +161,7 @@ export async function duplicateProductAction(formData: FormData) {
   if (!id) redirect("/admin/produtos?erro=sem-id");
 
   const db = await getDb();
-  const original = (await db.execute("SELECT * FROM products WHERE id = ?", [id] as any)).rows[0];
+  const original = (await db.execute("SELECT * FROM products WHERE id = ?", [id])).rows[0];
   if (!original) redirect("/admin/produtos?erro=nao-encontrado");
 
   const base = slugify(String(original.name) + "-copia");
@@ -193,4 +197,126 @@ export async function setConfigAction(formData: FormData) {
     args: [key, value],
   });
   redirect(`/admin/configuracoes?salvo=${key}`);
+}
+
+/**
+ * Server Action protegida por requireAdmin() (__Host-admin_session).
+ * Salva a configuração do kit (KitConfig) em site_settings com validação
+ * e sanitização server-side e registro de log de auditoria.
+ */
+export async function saveKitConfigAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+
+  const headersList = await headers();
+  const ip = String((headersList.get("x-forwarded-for") ?? "unknown").split(",")[0]?.trim() || "unknown");
+
+  const parseNumber = (value: unknown, fallback: number, min = 0, max = Infinity): number => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(Math.max(n, min), max);
+  };
+
+  const enabled = formData.get("enabled") === "on" || formData.get("enabled") === "true";
+
+  const tier1MinItems = Math.max(1, Math.min(50, parseNumber(formData.get("tier1MinItems"), 3, 1, 50)));
+  const tier1MinSubtotal = Math.max(0, parseNumber(formData.get("tier1MinSubtotal"), 45, 0));
+  const tier1DiscountPercent = Math.max(0, Math.min(100, parseNumber(formData.get("tier1DiscountPercent"), 5, 0, 100)));
+
+  const tier2MinSubtotal = Math.max(0, parseNumber(formData.get("tier2MinSubtotal"), 85, 0));
+  const tier2DiscountPercent = Math.max(0, Math.min(100, parseNumber(formData.get("tier2DiscountPercent"), 8, 0, 100)));
+  const tier2GiftEnabled = formData.get("tier2GiftEnabled") === "on" || formData.get("tier2GiftEnabled") === "true";
+  const tier2GiftLabel = String(formData.get("tier2GiftLabel") ?? "1 Seda King Size ou Piteira de Brinde")
+    .trim()
+    .slice(0, 120);
+
+  const tier3MinSubtotal = Math.max(0, parseNumber(formData.get("tier3MinSubtotal"), 140, 0));
+  const tier3DiscountPercent = Math.max(0, Math.min(100, parseNumber(formData.get("tier3DiscountPercent"), 10, 0, 100)));
+  const tier3FreeStateShipping = formData.get("tier3FreeStateShipping") === "on" || formData.get("tier3FreeStateShipping") === "true";
+
+  const nextConfig: KitConfig = {
+    enabled,
+    tier1MinItems,
+    tier1MinSubtotal,
+    tier1DiscountPercent,
+    tier2MinSubtotal,
+    tier2DiscountPercent,
+    tier2GiftEnabled,
+    tier2GiftLabel,
+    tier3MinSubtotal,
+    tier3DiscountPercent,
+    tier3FreeStateShipping,
+  };
+
+  await setKitConfig(nextConfig);
+
+  try {
+    await logAudit({
+      action: "kit_config_saved",
+      targetId: "kit_config",
+      details: JSON.stringify(nextConfig),
+      ip,
+    });
+  } catch {
+    // Falha de auditoria não deve impedir o salvamento da configuração.
+  }
+
+  return redirect("/admin/vitrine?salvo=kit_config");
+}
+
+/**
+ * Server Action chamada pelo AdminKitConfigCard (cliente). Recebe o KitConfig
+ * serializado como JSON num único campo do FormData, valida/sanitiza,
+ * persiste em site_settings e registra auditoria. Retorna { ok, message? }
+ * sem redirecionar, adequado a chamada direta do cliente.
+ */
+export async function saveKitConfigJsonAction(formData: FormData) {
+  "use server";
+  await requireAdmin();
+
+  const headersList = await headers();
+  const ip = String((headersList.get("x-forwarded-for") ?? "unknown").split(",")[0]?.trim() || "unknown");
+
+  const raw = String(formData.get("config_json") ?? "");
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(raw) as Record<string, unknown>;
+  } catch {
+    return { ok: false, message: "Configuração do kit inválida." };
+  }
+
+  const parseNumber = (value: unknown, fallback: number, min = 0, max = Infinity): number => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(Math.max(n, min), max);
+  };
+
+  const nextConfig: KitConfig = {
+    enabled: parsed.enabled === true || parsed.enabled === "true" || parsed.enabled === 1,
+    tier1MinItems: Math.max(1, Math.min(50, parseNumber(parsed.tier1MinItems, 3, 1, 50))),
+    tier1MinSubtotal: Math.max(0, parseNumber(parsed.tier1MinSubtotal, 45, 0)),
+    tier1DiscountPercent: Math.max(0, Math.min(100, parseNumber(parsed.tier1DiscountPercent, 5, 0, 100))),
+    tier2MinSubtotal: Math.max(0, parseNumber(parsed.tier2MinSubtotal, 85, 0)),
+    tier2DiscountPercent: Math.max(0, Math.min(100, parseNumber(parsed.tier2DiscountPercent, 8, 0, 100))),
+    tier2GiftEnabled: parsed.tier2GiftEnabled === true || parsed.tier2GiftEnabled === "true",
+    tier2GiftLabel: String(parsed.tier2GiftLabel ?? "1 Seda King Size ou Piteira de Brinde").trim().slice(0, 120),
+    tier3MinSubtotal: Math.max(0, parseNumber(parsed.tier3MinSubtotal, 140, 0)),
+    tier3DiscountPercent: Math.max(0, Math.min(100, parseNumber(parsed.tier3DiscountPercent, 10, 0, 100))),
+    tier3FreeStateShipping: parsed.tier3FreeStateShipping === true || parsed.tier3FreeStateShipping === "true",
+  };
+
+  await setKitConfig(nextConfig);
+
+  try {
+    await logAudit({
+      action: "kit_config_saved",
+      targetId: "kit_config",
+      details: JSON.stringify(nextConfig),
+      ip,
+    });
+  } catch {
+    // Falha de auditoria não deve impedir o salvamento.
+  }
+
+  return { ok: true, message: "Configurações do kit salvas!" };
 }

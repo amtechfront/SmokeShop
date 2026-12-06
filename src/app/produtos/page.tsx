@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ProductGrid } from "@/components/ProductGrid";
 import { CATEGORIES } from "@/data/categories";
+import CupomModal from "@/components/CupomModal";
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
   const { categoria } = await searchParams;
@@ -29,6 +30,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
         ))}
       </nav>
       <ProductGrid categoria={categoria} />
+      <CupomModal />
     </section>
   );
 }
