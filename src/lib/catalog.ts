@@ -11,6 +11,7 @@ function toProduct(r: Record<string, unknown>): Product {
     description: String(r.description),
     unit: String(r.unit),
     price: Number(r.price_cents) / 100,
+    pricePromo: r.price_promo_cents ? Number(r.price_promo_cents) / 100 : undefined,
     stock: Number(r.stock),
     art: r.art as ArtKey,
     image: String(r.image),
