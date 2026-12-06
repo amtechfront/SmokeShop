@@ -173,7 +173,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
         <button type="submit" className="btn-primary mt-5">Adicionar produto</button>
       </form>
 
-      <div className="mt-6 space-y-8">
+      <div className="mt-6 space-y-4">
         {cats.length === 0 ? (
           <p className="text-muted text-center py-8">
             Nenhuma categoria cadastrada. Cadastre categorias em{" "}
@@ -184,75 +184,89 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
             {cats.map((cat) => {
               const prods = products.filter((p) => p.categoryId === cat.id);
               return (
-                <section key={cat.id} className="card p-5">
-                  <div className="flex items-center justify-between gap-4 mb-4">
-                    <div>
-                      <h2 className="text-lg font-bold">{cat.name}</h2>
-                      <p className="text-muted text-sm">{prods.length} produto(s)</p>
-                    </div>
-                    {prods.length === 0 && <span className="text-xs text-muted">Vazia</span>}
-                  </div>
-                  {prods.length > 0 ? (
-                    <div className="space-y-5">
-                      {prods.map((p) => (
-                        <form key={p.id} action={updateProductAction} className="card p-4">
-                          <input type="hidden" name="id" value={p.id} />
-                          <div className="flex items-center justify-between gap-4 mb-3">
-                            <div>
-                              <h3 className="text-base font-bold">{p.name}</h3>
-                              <span className="text-muted text-sm">{p.sku || "—"}</span>
-                            </div>
-                            {salvo === p.id && (
-                              <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
-                                Salvo
-                              </span>
-                            )}
-                          </div>
-                          <Fields p={p} prefix={p.id} cats={cats} />
-                          <div className="mt-4 flex flex-wrap items-center gap-4">
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                name="available"
-                                defaultChecked={p.available}
-                                className="input"
-                              />
-                              À venda
-                            </label>
-                            <label className="flex items-center gap-2">
-                              <input
-                                type="checkbox"
-                                name="featured"
-                                defaultChecked={p.featured}
-                                className="input"
-                              />
-                              Destaque
-                            </label>
-                            <button type="submit" className="btn-primary">
-                              Salvar
-                            </button>
-                            <button
-                              formAction={duplicateProductAction}
-                              type="submit"
-                              className="btn-secondary"
+                <section key={cat.id} className="card p-0 border-leaf">
+                  <details className="category-accordion">
+                    <summary
+                      className="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer select-none hover:bg-leaf/50 rounded-t-lg"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg font-bold">{cat.name}</span>
+                        <span className="text-xs font-bold text-leaf-600 bg-leaf/10 px-2 py-0.5 rounded">
+                          {prods.length}
+                        </span>
+                      </div>
+                      <span className="text-xs text-muted">Clique para abrir</span>
+                    </summary>
+                    <div className="px-4 py-4 space-y-4">
+                      {prods.length > 0 ? (
+                        <div className="space-y-3">
+                          {prods.map((p) => (
+                            <form
+                              key={p.id}
+                              action={updateProductAction}
+                              className="card p-4 border-leaf/30"
                             >
                               <input type="hidden" name="id" value={p.id} />
-                              Duplicar
-                            </button>
-                            <button
-                              formAction={deleteProductAction}
-                              type="submit"
-                              className="btn-secondary text-rose-600"
-                            >
-                              Remover
-                            </button>
-                          </div>
-                        </form>
-                      ))}
+                              <div className="flex items-center justify-between gap-3 mb-2">
+                                <div>
+                                  <h3 className="text-base font-bold">{p.name}</h3>
+                                  <span className="text-muted text-sm">{p.sku || "—"}</span>
+                                </div>
+                                {salvo === p.id && (
+                                  <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
+                                    Salvo
+                                  </span>
+                                )}
+                              </div>
+                              <Fields p={p} prefix={p.id} cats={cats} />
+                              <div className="mt-4 flex flex-wrap items-center gap-4 border-t pt-3">
+                                <label className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    name="available"
+                                    defaultChecked={p.available}
+                                    className="input"
+                                  />
+                                  À venda
+                                </label>
+                                <label className="flex items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    name="featured"
+                                    defaultChecked={p.featured}
+                                    className="input"
+                                  />
+                                  Destaque
+                                </label>
+                                <button type="submit" className="btn-primary">
+                                  Salvar
+                                </button>
+                                <button
+                                  formAction={duplicateProductAction}
+                                  type="submit"
+                                  className="btn-secondary"
+                                >
+                                  <input type="hidden" name="id" value={p.id} />
+                                  Duplicar
+                                </button>
+                                <button
+                                  formAction={deleteProductAction}
+                                  type="submit"
+                                  className="btn-secondary text-rose-600"
+                                >
+                                  Remover
+                                </button>
+                              </div>
+                            </form>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted text-center py-2">
+                          Nenhum produto nesta categoria.
+                        </p>
+                      )}
                     </div>
-                  ) : (
-                    <p className="text-xs text-muted">Nenhum produto nesta categoria.</p>
-                  )}
+                  </details>
                 </section>
               );
             })}
@@ -262,72 +276,83 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
               const semCategoria = products.filter((p) => !p.categoryId);
               if (semCategoria.length === 0) return null;
               return (
-                <section className="card p-5">
-                  <div className="flex items-center justify-between gap-4 mb-4">
-                    <div>
-                      <h2 className="text-lg font-bold">Sem categoria</h2>
-                      <p className="text-muted text-sm">
-                        {semCategoria.length} produto(s) sem categoria definida
-                      </p>
-                    </div>
-                  </div>
-                  <div className="space-y-5">
-                    {semCategoria.map((p) => (
-                      <form key={p.id} action={updateProductAction} className="card p-4">
-                        <input type="hidden" name="id" value={p.id} />
-                        <div className="flex items-center justify-between gap-4 mb-3">
-                          <div>
-                            <h3 className="text-base font-bold">{p.name}</h3>
-                            <span className="text-muted text-sm">{p.sku || "—"}</span>
-                          </div>
-                          {salvo === p.id && (
-                            <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
-                              Salvo
-                            </span>
-                          )}
-                        </div>
-                        <Fields p={p} prefix={p.id} cats={cats} />
-                        <div className="mt-4 flex flex-wrap items-center gap-4">
-                          <label className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              name="available"
-                              defaultChecked={p.available}
-                              className="input"
-                            />
-                            À venda
-                          </label>
-                          <label className="flex items-center gap-2">
-                            <input
-                              type="checkbox"
-                              name="featured"
-                              defaultChecked={p.featured}
-                              className="input"
-                            />
-                            Destaque
-                          </label>
-                          <button type="submit" className="btn-primary">
-                            Salvar
-                          </button>
-                          <button
-                            formAction={duplicateProductAction}
-                            type="submit"
-                            className="btn-secondary"
+                <section className="card p-0 border-leaf mt-4">
+                  <details className="category-accordion">
+                    <summary
+                      className="flex items-center justify-between gap-4 px-4 py-3 cursor-pointer select-none hover:bg-leaf/50 rounded-t-lg"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg font-bold text-rose-600">Sem categoria</span>
+                        <span className="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                          {semCategoria.length}
+                        </span>
+                      </div>
+                      <span className="text-xs text-muted">Clique para abrir</span>
+                    </summary>
+                    <div className="px-4 py-4 space-y-4">
+                      <div className="space-y-3">
+                        {semCategoria.map((p) => (
+                          <form
+                            key={p.id}
+                            action={updateProductAction}
+                            className="card p-4 border-leaf/30"
                           >
                             <input type="hidden" name="id" value={p.id} />
-                            Duplicar
-                          </button>
-                          <button
-                            formAction={deleteProductAction}
-                            type="submit"
-                            className="btn-secondary text-rose-600"
-                          >
-                            Remover
-                          </button>
-                        </div>
-                      </form>
-                    ))}
-                  </div>
+                            <div className="flex items-center justify-between gap-3 mb-2">
+                              <div>
+                                <h3 className="text-base font-bold">{p.name}</h3>
+                                <span className="text-muted text-sm">{p.sku || "—"}</span>
+                              </div>
+                              {salvo === p.id && (
+                                <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
+                                  Salvo
+                                </span>
+                              )}
+                            </div>
+                            <Fields p={p} prefix={p.id} cats={cats} />
+                            <div className="mt-4 flex flex-wrap items-center gap-4 border-t pt-3">
+                              <label className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  name="available"
+                                  defaultChecked={p.available}
+                                  className="input"
+                                />
+                                À venda
+                              </label>
+                              <label className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  name="featured"
+                                  defaultChecked={p.featured}
+                                  className="input"
+                                />
+                                Destaque
+                              </label>
+                              <button type="submit" className="btn-primary">
+                                Salvar
+                              </button>
+                              <button
+                                formAction={duplicateProductAction}
+                                type="submit"
+                                className="btn-secondary"
+                              >
+                                <input type="hidden" name="id" value={p.id} />
+                                Duplicar
+                              </button>
+                              <button
+                                formAction={deleteProductAction}
+                                type="submit"
+                                className="btn-secondary text-rose-600"
+                              >
+                                Remover
+                              </button>
+                            </div>
+                          </form>
+                        ))}
+                      </div>
+                    </div>
+                  </details>
                 </section>
               );
             })()}
