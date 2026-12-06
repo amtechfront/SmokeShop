@@ -109,3 +109,5 @@ export function ProductArt({ art, ink, className, label }: { art: ArtKey; ink: s
     </svg>
   );
 }
+
+export default ProductArt;

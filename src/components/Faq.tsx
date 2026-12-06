@@ -54,7 +54,7 @@ const FAQS: FaqItem[] = [
   },
 ];
 
-export default function Faq() {
+function Faq() {
   const [openId, setOpenId] = useState<string | null>(null);
 
   const toggle = useCallback((id: string) => {
@@ -110,3 +110,6 @@ export default function Faq() {
     </ScrollReveal>
   );
 }
+
+export { Faq };
+export default Faq;

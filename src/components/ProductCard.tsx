@@ -32,3 +32,5 @@ export function ProductCard({ product }: { product: Product }) {
     </ScrollReveal>
   );
 }
+
+export default ProductCard;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalog";
 
-export default async function BestSellers() {
+async function BestSellers() {
   const products = await getProducts();
   const available = products.filter((p) => p.available);
 
@@ -28,3 +28,6 @@ export default async function BestSellers() {
     </section>
   );
 }
+
+export { BestSellers };
+export default BestSellers;

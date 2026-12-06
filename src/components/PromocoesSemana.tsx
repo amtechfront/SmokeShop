@@ -8,7 +8,7 @@ interface PromocoesSemanaProps {
   products: Product[];
 }
 
-export default async function PromocoesSemana({ products }: PromocoesSemanaProps) {
+async function PromocoesSemana({ products }: PromocoesSemanaProps) {
   if (products.length === 0) return null;
 
   return (
@@ -47,3 +47,6 @@ export default async function PromocoesSemana({ products }: PromocoesSemanaProps
     </section>
   );
 }
+
+export { PromocoesSemana };
+export default PromocoesSemana;

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { getPublicCouponConfig } from "@/lib/site-actions";
 
-export default function CupomModal() {
+function CupomModal() {
   const [open, setOpen] = useState(false);
   const [code, setCode] = useState("");
   const [discount, setDiscount] = useState(0);
@@ -98,3 +98,6 @@ export default function CupomModal() {
     </div>
   );
 }
+
+export { CupomModal };
+export default CupomModal;

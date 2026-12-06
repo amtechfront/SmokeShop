@@ -20,3 +20,5 @@ export function ConfiancaBar() {
     </section>
   );
 }
+
+export default ConfiancaBar;

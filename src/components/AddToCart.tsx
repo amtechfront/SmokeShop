@@ -32,3 +32,5 @@ export function AddToCart({ product }: { product: Product }) {
     </div>
   );
 }
+
+export default AddToCart;

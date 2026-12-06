@@ -39,7 +39,7 @@ interface KitBuilderContainerProps {
   config: KitConfig;
 }
 
-export default function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
+function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
   const { addItem } = useCart();
 
   const handleAddKitToCart = useMemo(
@@ -93,3 +93,6 @@ export default function KitBuilderContainer({ products, config }: KitBuilderCont
     />
   );
 }
+
+export { KitBuilderContainer };
+export default KitBuilderContainer;

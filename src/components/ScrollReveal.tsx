@@ -27,3 +27,5 @@ export function ScrollReveal({ children, className = "", delay = 0 }: { children
     </div>
   );
 }
+
+export default ScrollReveal;
