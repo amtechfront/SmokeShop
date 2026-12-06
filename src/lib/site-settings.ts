@@ -8,10 +8,13 @@ const DEFAULTS: SiteSettings = {
   ageGateEnabled: true,
   ageGateText: "Você tem 18 anos ou mais?",
   topBarText: "Frete grátis acima de R$ 299,00 · Envio para todo o Brasil",
-  whatsapp: "5511999999999",
-  instagram: "",
-  email: "",
+  whatsappNumber: "5511999999999",
+  instagramUrl: "",
+  supportEmail: "",
   cnpj: "",
+  couponModalCode: "PRIMEIRACOMPRA",
+  couponModalDiscount: 5,
+  couponModalMinSubtotal: 10000,
 };
 
 const KEYS = Object.keys(DEFAULTS) as (keyof SiteSettings)[];
@@ -46,3 +49,4 @@ export async function getSiteSetting(key: keyof SiteSettings): Promise<string> {
   const x = res.rows[0] as unknown as Record<string, unknown>;
   return String(x.value);
 }
+

@@ -92,10 +92,22 @@ export interface SiteSettings {
   ageGateEnabled: boolean;
   ageGateText: string;
   topBarText: string;
-  whatsapp: string;
-  instagram: string;
-  email: string;
+  whatsappNumber: string;
+  instagramUrl: string;
+  supportEmail: string;
   cnpj: string;
+  couponModalCode: string;
+  couponModalDiscount: number;
+  couponModalMinSubtotal: number;
+}
+
+export interface AuditLog {
+  id: number;
+  action: string;
+  targetId: string;
+  details: string;
+  ip: string;
+  createdAt: string;
 }
 
 export interface Order {

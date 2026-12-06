@@ -1,9 +1,10 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { createClient, type Client, type InArgs } from "@libsql/client";
 import { getDb } from "@/lib/db";
 import { getProducts } from "@/lib/catalog";
 import { MAX_QTY_PER_LINE } from "@/data/categories";
+import { requireAdmin } from "@/lib/auth";
+import { logAudit } from "@/lib/audit-log";
 import type { OrderStatus } from "@/lib/order-labels";
 import { COUNTS_AS_SOLD } from "@/lib/order-labels";
 
@@ -13,6 +14,7 @@ export interface OrderLine {
   unit: string;
   quantity: number;
   unitCents: number;
+  variantLabel?: string;
 }
 
 export type Resolved =
@@ -62,12 +64,24 @@ export interface CreateOrderInput {
   customerEmail?: string;
   shippingAddress?: string;
   channel?: string;
+  couponCode?: string;
+  couponDiscountCents?: number;
 }
 
-export async function createOrder(input: CreateOrderInput) {
+export async function createOrder(input: CreateOrderInput, ip = "unknown") {
   const db = await getDb();
   const now = new Date().toISOString();
-  const { lines, totalCents, customerName = "", customerPhone = "", customerEmail = "", shippingAddress = "", channel = "whatsapp" } = input;
+  const {
+    lines,
+    totalCents,
+    customerName = "",
+    customerPhone = "",
+    customerEmail = "",
+    shippingAddress = "",
+    channel = "whatsapp",
+    couponCode,
+    couponDiscountCents = 0,
+  } = input;
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = newCode();
@@ -76,13 +90,20 @@ export async function createOrder(input: CreateOrderInput) {
       await tx.execute({
         sql: `INSERT INTO orders (id, channel, status, total_cents, customer_name, customer_phone, customer_email, shipping_address, created_at)
               VALUES (?, ?, 'aguardando_pagamento', ?, ?, ?, ?, ?, ?)`,
-        args: [id, channel, totalCents, customerName, customerPhone, customerEmail, shippingAddress, now] as InArgs,
+        args: [id, channel, totalCents, customerName, customerPhone, customerEmail, shippingAddress, now] as any,
       });
       for (const l of lines) {
         await tx.execute({
-          sql: "INSERT INTO order_items (order_id, product_id, product_name, unit, quantity, unit_cents) VALUES (?, ?, ?, ?, ?, ?)",
-          args: [id, l.productId, l.productName, l.unit, l.quantity, l.unitCents] as InArgs,
+          sql: "INSERT INTO order_items (order_id, product_id, product_name, unit, quantity, unit_cents, variant_label) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          args: [id, l.productId, l.productName, l.unit, l.quantity, l.unitCents, l.variantLabel ?? ""] as any,
         });
+      }
+      if (couponCode && couponDiscountCents > 0) {
+        await tx.execute({
+          sql: "UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND active = 1",
+          args: [couponCode] as any,
+        });
+        await logAudit({ action: "cupom_usado", targetId: couponCode, details: `Pedido #${id} - desconto ${couponDiscountCents} centavos`, ip });
       }
       await tx.commit();
       return { id };
@@ -96,11 +117,12 @@ export async function createOrder(input: CreateOrderInput) {
   throw new Error("Não foi possível gerar o código do pedido");
 }
 
-export async function setOrderStatus(id: string, next: OrderStatus, trackingCode?: string) {
+export async function setOrderStatus(id: string, next: OrderStatus, trackingCode?: string, ip = "unknown") {
+  await requireAdmin();
   const db = await getDb();
   const tx = await db.transaction("write");
   try {
-    const order = (await tx.execute({ sql: "SELECT stock_applied, stock_restored FROM orders WHERE id = ?", args: [id] as InArgs })).rows[0];
+    const order = (await tx.execute({ sql: "SELECT stock_applied, stock_restored FROM orders WHERE id = ?", args: [id] as any })).rows[0];
     if (!order) {
       await tx.rollback();
       return { ok: false as const, error: "Pedido não encontrado" };
@@ -112,21 +134,21 @@ export async function setOrderStatus(id: string, next: OrderStatus, trackingCode
     const shouldRestore = ["cancelado", "reembolsado"].includes(next);
 
     if (shouldApply && !applied) {
-      const items = await tx.execute({ sql: "SELECT product_id, quantity FROM order_items WHERE order_id = ?", args: [id] as InArgs });
+      const items = await tx.execute({ sql: "SELECT product_id, quantity FROM order_items WHERE order_id = ?", args: [id] as any });
       for (const it of items.rows) {
         await tx.execute({
           sql: "UPDATE products SET stock = MAX(stock - ?, 0) WHERE id = ?",
-          args: [Number(it.quantity), String(it.product_id)] as InArgs,
+          args: [Number(it.quantity), String(it.product_id)] as any,
         });
       }
     }
 
     if (shouldRestore && !restored) {
-      const items = await tx.execute({ sql: "SELECT product_id, quantity FROM order_items WHERE order_id = ?", args: [id] as InArgs });
+      const items = await tx.execute({ sql: "SELECT product_id, quantity FROM order_items WHERE order_id = ?", args: [id] as any });
       for (const it of items.rows) {
         await tx.execute({
           sql: "UPDATE products SET stock = stock + ? WHERE id = ?",
-          args: [Number(it.quantity), String(it.product_id)] as InArgs,
+          args: [Number(it.quantity), String(it.product_id)] as any,
         });
       }
     }
@@ -151,8 +173,10 @@ export async function setOrderStatus(id: string, next: OrderStatus, trackingCode
 
     await tx.execute({
       sql: `UPDATE orders SET ${fields.join(", ")} WHERE id = ?`,
-      args: args as InArgs,
+      args: args as any,
     });
+
+    await logAudit({ action: `status_${next}`, targetId: id, details: `Pedido #${id} mudado para ${next}`, ip });
     await tx.commit();
     return { ok: true as const };
   } catch (err) {
@@ -174,7 +198,8 @@ export interface OrderSummary {
   itemCount: number;
 }
 
-export async function getOrders({ status, q }: { status?: string; q?: string }): Promise<OrderSummary[]> {
+export async function getOrders({ status, q }: { status?: string; q?: string }, ip = "unknown"): Promise<OrderSummary[]> {
+  await requireAdmin();
   const db = await getDb();
   let sql = `
     SELECT o.id, o.channel, o.status, o.total_cents, o.customer_name, o.customer_phone, o.created_at,
@@ -200,7 +225,7 @@ export async function getOrders({ status, q }: { status?: string; q?: string }):
 
   sql += " GROUP BY o.id ORDER BY o.created_at DESC";
 
-  const res = await db.execute(sql, args as InArgs);
+  const res = await db.execute(sql, args as any);
   return (res.rows as unknown[]).map((r) => {
     const x = r as unknown as Record<string, unknown>;
     return {
@@ -232,13 +257,14 @@ export interface OrderDetail extends OrderSummary {
   }>;
 }
 
-export async function getOrder(id: string): Promise<OrderDetail | null> {
+export async function getOrder(id: string, ip = "unknown"): Promise<OrderDetail | null> {
+  await requireAdmin();
   const db = await getDb();
-  const orderRes = await db.execute("SELECT * FROM orders WHERE id = ?", [id] as InArgs);
+  const orderRes = await db.execute("SELECT * FROM orders WHERE id = ?", [id] as any);
   if (orderRes.rows.length === 0) return null;
   const o = orderRes.rows[0] as unknown as Record<string, unknown>;
 
-  const itemsRes = await db.execute("SELECT * FROM order_items WHERE order_id = ?", [id] as InArgs);
+  const itemsRes = await db.execute("SELECT * FROM order_items WHERE order_id = ?", [id] as any);
   const items = (itemsRes.rows as unknown[]).map((it) => {
     const r = it as unknown as Record<string, unknown>;
     return {

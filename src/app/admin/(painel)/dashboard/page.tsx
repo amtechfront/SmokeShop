@@ -51,7 +51,7 @@ export default async function DashboardPage() {
         </div>
         <div className="card p-5">
           <dt className="text-muted">Aguardando pagamento</dt>
-          <dd className="text-3xl font-bold">{waiting}</dd>
+          <dd className="text-3xl font-bold text-amber-700">{waiting}</dd>
         </div>
       </dl>
 

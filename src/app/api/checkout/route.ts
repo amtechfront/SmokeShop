@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { calcularFrete } from "@/lib/frete";
 import { resolveLines } from "@/lib/orders";
+import { validateCoupon } from "@/lib/coupons";
 import { client, Preference } from "@/lib/mercadopago";
-import { getConfig } from "@/lib/stats";
 
 export const dynamic = "force-dynamic";
 
@@ -27,16 +27,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: resolved.error }, { status: resolved.status });
     }
 
-    // Aplicar cupom de desconto se válido
+    // Validar cupom 100% no servidor
     let discountCents = 0;
     let couponApplied = false;
     if (couponCode) {
-      const config = await getConfig();
-      const code = config.coupon_code;
-      const discount = Number(config.coupon_discount ?? 0);
-      const minSubtotal = Number(config.coupon_min_subtotal ?? 0);
-      if (code && couponCode.toUpperCase() === code.toUpperCase() && discount > 0 && resolved.totalCents >= minSubtotal) {
-        discountCents = Math.round((resolved.totalCents * discount) / 100);
+      const validation = await validateCoupon(couponCode, resolved.totalCents);
+      if (validation.valid) {
+        discountCents = validation.discountCents ?? 0;
         couponApplied = true;
       }
     }
@@ -60,7 +57,7 @@ export async function POST(req: Request) {
           ? [
               {
                 id: "desconto",
-                title: `Desconto cupom ${couponCode.toUpperCase()}`,
+                title: `Desconto cupom ${couponCode?.toUpperCase() ?? ""}`,
                 quantity: 1,
                 unit_price: -(discountCents / 100),
                 currency_id: "BRL",

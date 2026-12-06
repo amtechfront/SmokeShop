@@ -26,6 +26,9 @@ export function Header() {
               <span className="sr-only"> {count === 1 ? "item" : "itens"}</span>
             </span>
           </Link>
+          <button type="button" className="min-h-11 rounded px-3 py-2 text-lg text-sun hover:text-paper" onClick={() => { document.dispatchEvent(new CustomEvent("open-coupon")); }}>
+            🏷️
+          </button>
         </nav>
       </div>
       <div className="stripe" />

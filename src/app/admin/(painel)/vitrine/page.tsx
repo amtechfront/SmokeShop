@@ -60,19 +60,37 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
       </section>
 
       <section className="card mt-6 p-6">
+        <h2 className="text-base font-bold mb-4">Modal de maioridade (+18)</h2>
+        <form action={updateSettingAction} className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="text-muted block mb-1">Ativar verificação de idade</label>
+            <select name="age_gate_enabled" className="input">
+              <option value="1" defaultChecked={settings.ageGateEnabled}>Sim</option>
+              <option value="0">Não</option>
+            </select>
+          </div>
+          <div>
+            <label className="text-muted block mb-1">Texto do modal</label>
+            <input name="age_gate_text" defaultValue={settings.ageGateText} className="input" placeholder="Você tem 18 anos ou mais?" />
+          </div>
+          <button type="submit" className="btn-primary">Salvar maioridade</button>
+        </form>
+      </section>
+
+      <section className="card mt-6 p-6">
         <h2 className="text-base font-bold mb-4">Contato e redes sociais</h2>
         <form action={updateSettingAction} className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
             <label className="text-muted block mb-1">WhatsApp (flutuante)</label>
-            <input name="whatsapp" defaultValue={settings.whatsapp} className="input" placeholder="5511999999999" />
+            <input name="whatsapp_number" defaultValue={settings.whatsappNumber} className="input" placeholder="5511999999999" />
           </div>
           <div>
             <label className="text-muted block mb-1">Instagram</label>
-            <input name="instagram" defaultValue={settings.instagram} className="input" placeholder="@loja" />
+            <input name="instagram_url" defaultValue={settings.instagramUrl} className="input" placeholder="@loja" />
           </div>
           <div>
             <label className="text-muted block mb-1">E-mail</label>
-            <input name="email" defaultValue={settings.email} className="input" placeholder="contato@loja.com" />
+            <input name="support_email" defaultValue={settings.supportEmail} className="input" placeholder="contato@loja.com" />
           </div>
           <div>
             <label className="text-muted block mb-1">CNPJ</label>
@@ -95,6 +113,25 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
           />
           <span className="text-muted self-center">centavos (ex: 29900 = R$ 299,00)</span>
           <button type="submit" className="btn-primary">Salvar regra</button>
+        </form>
+      </section>
+
+      <section className="card mt-6 p-6">
+        <h2 className="text-base font-bold mb-4">Modal de cupom (vitrine)</h2>
+        <form action={updateSettingAction} className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div>
+            <label className="text-muted block mb-1">Código do cupom</label>
+            <input name="coupon_modal_code" defaultValue={settings.couponModalCode} className="input" placeholder="PRIMEIRACOMPRA" />
+          </div>
+          <div>
+            <label className="text-muted block mb-1">Desconto (%)</label>
+            <input name="coupon_modal_discount" type="number" defaultValue={settings.couponModalDiscount} className="input" />
+          </div>
+          <div>
+            <label className="text-muted block mb-1">Subtotal mínimo (R$)</label>
+            <input name="coupon_modal_min_subtotal" type="number" defaultValue={settings.couponModalMinSubtotal} className="input" />
+          </div>
+          <button type="submit" className="btn-primary">Salvar cupom da vitrine</button>
         </form>
       </section>
 

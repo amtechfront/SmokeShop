@@ -90,7 +90,16 @@ const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories (parent_id)`,
+  `CREATE TABLE IF NOT EXISTS audit_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    action TEXT NOT NULL,
+    target_id TEXT DEFAULT '',
+    details TEXT DEFAULT '',
+    ip TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs (created_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_audit_action ON audit_logs (action)`,
 ];
 
 // ALTER TABLEs para bancos existentes (bancos criados antes desta migration)
@@ -123,7 +132,8 @@ export function getDb(): Promise<Client> {
 }
 
 async function init(): Promise<Client> {
-  const url = process.env.DATABASE_URL || "file:./data/smokeshop.db";
+  try {
+    const url = process.env.DATABASE_URL || "file:./data/smokeshop.db";
   if (url.startsWith("file:")) {
     fs.mkdirSync(path.dirname(path.resolve(url.slice("file:".length))), { recursive: true });
   }
@@ -132,17 +142,35 @@ async function init(): Promise<Client> {
   await db.batch(SCHEMA, "write");
 
   // Aplica ALTER TABLEs em bancos existentes (ignora erro se coluna já existir)
-  for (const stmt of MIGRATE_EXISTING) {
+  await Promise.all(MIGRATE_EXISTING.map(async (stmt) => {
     try {
       await db.execute({ sql: stmt, args: [] });
     } catch {
       // coluna já existe — ignora
     }
-  }
+  }));
 
   const { rows } = await db.execute("SELECT COUNT(*) AS n FROM products");
   if (Number(rows[0].n) === 0) await seed(db);
-  return db;
+
+  // Pré-popular site_settings com valores padrão (não sobrescreve se já existir)
+  await db.batch([
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('free_shipping_min_cents', '29900') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_enabled', '1') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_text', 'Você tem 18 anos ou mais?') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('top_bar_text', 'Frete grátis acima de R$ 299,00 · Envio para todo o Brasil') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('whatsapp_number', '5511999999999') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('instagram_url', '') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('support_email', '') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('cnpj', '') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_code', 'PRIMEIRACOMPRA') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_discount', '5') ON CONFLICT(key) DO NOTHING", args: [] },
+    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_min_subtotal', '10000') ON CONFLICT(key) DO NOTHING", args: [] },
+  ], "write");
+    return db;
+  } catch (err) {
+    throw err;
+  }
 }
 
 async function seed(db: Client) {
