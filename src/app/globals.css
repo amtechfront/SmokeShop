@@ -108,50 +108,111 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
-/* Espiral do Hero que flui para baixo pelas seções, colapsando sutilmente até o fim da página */
-.spiral-flow {
+/* Padrões harmônicos sutis por seção — mesmos tons da Hero, bem discretos, atrás do conteúdo */
+
+/* Mais Vendidos — espiral solar sutil (mesma temática da Hero) */
+.pattern-sun {
   position: relative;
 }
-.spiral-flow::before {
+.pattern-sun::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: repeating-conic-gradient(
-    from 0deg at 50% 0%,
-    rgba(242, 183, 5, 0.18) 0 5deg,
-    rgba(242, 183, 5, 0.04) 5deg 10deg
-  );
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 0%, transparent 100%);
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242, 183, 5, 0.14) 0 6deg, rgba(242, 183, 5, 0.03) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 66%);
   pointer-events: none;
   z-index: -1;
-  opacity: 0.85;
+  opacity: 0.8;
 }
 
-/* Sem espiral — fundo limpo (mantido por compatibilidade) */
-.spiral-none {
+/* Como Funciona — padrão folha sutil */
+.pattern-leaf {
   position: relative;
+}
+.pattern-leaf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 15deg at 35% 45%, rgba(47, 158, 79, 0.12) 0 6deg, rgba(47, 158, 79, 0.025) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 35% 45%, #000 0, transparent 68%);
+  mask-image: radial-gradient(circle at 35% 45%, #000 0, transparent 68%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.75;
 }
 
-/* Linha ondulada decorativa (atrás do conteúdo) */
-.wave-line {
+/* Promoção da Semana — padrão fogo sutil */
+.pattern-fire {
   position: relative;
 }
-.wave-line::before {
+.pattern-fire::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 30deg at 65% 35%, rgba(215, 53, 43, 0.12) 0 6deg, rgba(215, 53, 43, 0.025) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 65% 35%, #000 0, transparent 66%);
+  mask-image: radial-gradient(circle at 65% 35%, #000 0, transparent 66%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.75;
+}
+
+/* Mapa Brasil — padrão de traçado sutil (línha fina circular) */
+.pattern-canvas {
+  position: relative;
+}
+.pattern-canvas::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 75vw;
+  height: 75vw;
+  border: 1px solid rgba(23, 17, 11, 0.05);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.6;
+}
+
+/* FAQ — padrão de pontos muito sutil */
+.pattern-dot {
+  position: relative;
+}
+.pattern-dot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(23, 17, 11, 0.04) 1px, transparent 1px);
+  background-size: 16px 16px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.5;
+}
+
+/* Cupom — linha ondulada bem sutil */
+.pattern-wave {
+  position: relative;
+}
+.pattern-wave::before {
   content: "";
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 60px;
-  background: url("data:image/svg+xml,%3Csvg width='20' height='60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 30 Q 5 15 10 30 T 20 30' stroke='%2317110b' stroke-width='2' fill='none'/%3E%3C/svg%3E") repeat-x;
-  background-size: 20px 60px;
-  opacity: 0.3;
+  height: 48px;
+  background: url("data:image/svg+xml,%3Csvg width='20' height='48' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 24 Q 5 12 10 24 T 20 24' stroke='%2317110b' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") repeat-x;
+  background-size: 20px 48px;
   pointer-events: none;
   z-index: -1;
+  opacity: 0.35;
+}
+
+/* Sem padrão — fundo limpo */
+.pattern-none {
+  position: relative;
 }
 
 .input {
