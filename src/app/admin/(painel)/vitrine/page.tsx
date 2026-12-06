@@ -14,6 +14,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
   const kitConfig = await getKitConfig();
 
   async function updateSettingAction(formData: FormData) {
+    "use server";
     const key = String(formData.get("key") ?? "");
     const value = String(formData.get("value") ?? "");
     if (!key) return redirect("/admin/vitrine");
@@ -22,6 +23,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
   }
 
   async function createBannerAction(formData: FormData) {
+    "use server";
     const title = String(formData.get("title") ?? "");
     const imageDesktop = String(formData.get("imageDesktop") ?? "");
     const imageMobile = String(formData.get("imageMobile") ?? "");
@@ -34,6 +36,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
   }
 
   async function updateBannerAction(formData: FormData) {
+    "use server";
     const id = String(formData.get("id") ?? "");
     const active = formData.get("active") === "on";
     if (!id) return redirect("/admin/vitrine");
@@ -42,6 +45,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
   }
 
   async function deleteBannerAction(formData: FormData) {
+    "use server";
     const id = String(formData.get("id") ?? "");
     if (!id) return redirect("/admin/vitrine");
     await deleteBanner(id);

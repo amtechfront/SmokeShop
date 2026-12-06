@@ -7,6 +7,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   const cats = await getCategories();
 
   async function createAction(formData: FormData) {
+    "use server";
     const name = String(formData.get("name") ?? "").trim();
     const slug = String(formData.get("slug") ?? "").trim() || name.toLowerCase().replace(/\s+/g, "-");
     const parentId = String(formData.get("parentId") ?? "") || undefined;
@@ -17,6 +18,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   }
 
   async function updateAction(formData: FormData) {
+    "use server";
     const id = String(formData.get("id") ?? "");
     const name = String(formData.get("name") ?? "").trim();
     const slug = String(formData.get("slug") ?? "").trim();
@@ -28,6 +30,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   }
 
   async function deleteAction(formData: FormData) {
+    "use server";
     const id = String(formData.get("id") ?? "");
     if (!id) return redirect("/admin/categorias");
     await deleteCategory(id);
@@ -35,6 +38,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
   }
 
   async function reorderAction(formData: FormData) {
+    "use server";
     const ids = formData.getAll("id");
     const positions = formData.getAll("position");
     const order = ids.map((id, i) => ({ id: String(id), position: Number(positions[i] ?? 0) }));

@@ -17,6 +17,7 @@ export default async function PedidoPage({
   if (!order) notFound();
 
   async function updateStatus(formData: FormData) {
+    "use server";
     const nextStatus = String(formData.get("status") ?? "");
     const trackingCode = String(formData.get("trackingCode") ?? "");
     if (!ORDER_STATUSES.includes(nextStatus as OrderStatus)) return redirect(`/admin/pedidos/${id}?erro=1`);

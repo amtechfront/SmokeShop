@@ -7,6 +7,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   const cupons = await getCoupons();
 
   async function createAction(formData: FormData) {
+    "use server";
     const code = String(formData.get("code") ?? "").trim().toUpperCase();
     const type = String(formData.get("type") ?? "percent") as "percent" | "fixed";
     const valueCents = Number(formData.get("valueCents") ?? 0);
@@ -19,6 +20,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   }
 
   async function updateAction(formData: FormData) {
+    "use server";
     const code = String(formData.get("code") ?? "");
     const active = formData.get("active") === "on";
     if (!code) return redirect("/admin/cupons");
@@ -27,6 +29,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Promi
   }
 
   async function deleteAction(formData: FormData) {
+    "use server";
     const code = String(formData.get("code") ?? "");
     if (!code) return redirect("/admin/cupons");
     await deleteCoupon(code);
