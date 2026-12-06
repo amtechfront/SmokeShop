@@ -10,7 +10,7 @@ export default function CupomModal() {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    // Só mostra na página /produtos
+    // Só mostra automaticamente na página /produtos
     if (typeof window === "undefined" || window.location.pathname !== "/produtos") return;
     // Só 1 vez por sessão
     if (sessionStorage.getItem("smokeshop_cupom_shown")) return;
@@ -20,6 +20,15 @@ export default function CupomModal() {
       sessionStorage.setItem("smokeshop_cupom_shown", "1");
     }, 3000);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Abre o modal quando o usuário clica no ícone de ticket no header (qualquer página)
+  useEffect(() => {
+    function onOpenCoupon() {
+      setOpen(true);
+    }
+    document.addEventListener("open-coupon", onOpenCoupon);
+    return () => document.removeEventListener("open-coupon", onOpenCoupon);
   }, []);
 
   useEffect(() => {
