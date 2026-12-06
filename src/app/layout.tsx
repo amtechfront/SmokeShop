@@ -64,6 +64,19 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="apple-touch-icon" href="/favicon.svg" />
         <link rel="preconnect" href="https://api.mercadopago.com" />
         <link rel="preconnect" href="https://*.mercadopago.com" crossOrigin="anonymous" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: `${BRAND.name}${BRAND.suffix}`,
+              url: process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000",
+              logo: "/favicon.svg",
+              sameAs: [],
+            }),
+          }}
+        />
         <CatalogProvider products={products}>
           <CartProvider>
             <div id="app-root" className="flex min-h-screen flex-col">

@@ -8,9 +8,16 @@ async function BestSellers() {
 
   // 1 produto de cada categoria (4 categorias = 4 itens), mantendo a ordem das categorias
   const categorias = ["sedas", "filtros", "isqueiros", "acessorios"];
-  const destaques = categorias.flatMap((cat) =>
+  let destaques = categorias.flatMap((cat) =>
     available.filter((p) => p.category === cat).slice(0, 1)
   );
+
+  // Fallback: se alguma categoria não teve produto disponível, completa com outros produtos disponíveis
+  if (destaques.length < 4) {
+    const jaIncluidos = new Set(destaques.map((p) => p.id));
+    const extras = available.filter((p) => !jaIncluidos.has(p.id)).slice(0, 4 - destaques.length);
+    destaques = [...destaques, ...extras];
+  }
 
   return (
     <section id="mais-vendidos" className="mx-auto max-w-6xl px-5 py-14 sm:px-6">

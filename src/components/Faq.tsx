@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 interface FaqItem {
@@ -61,6 +61,27 @@ function Faq() {
     setOpenId((prev) => (prev === id ? null : id));
   }, []);
 
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQS.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, []);
+
   return (
     <ScrollReveal delay={800} className="reveal-delay-3">
       <section id="perguntas-frequentes" className="mx-auto max-w-6xl px-5 py-16 sm:px-6 md:py-24 border-t-[3px] border-ink">
@@ -78,7 +99,7 @@ function Faq() {
               <div key={item.id} className="card overflow-hidden">
                 <button
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-sun/50 transition-colors"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left bg-bg-soft/50 hover:bg-sun/50 transition-colors"
                   aria-expanded={isOpen}
                   aria-controls={controlsId}
                   onClick={() => toggle(item.id)}
@@ -98,7 +119,7 @@ function Faq() {
                   role="region"
                   aria-labelledby={`faq-${item.id}`}
                   hidden={!isOpen}
-                  className="px-5 pt-3 pb-4 border-t border-ink/20"
+                  className="px-5 pt-3 pb-4 border-t border-ink/20 border-l-2 border-leaf bg-bg-soft/30"
                 >
                   <p className="text-muted leading-relaxed">{item.answer}</p>
                 </div>

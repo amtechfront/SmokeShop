@@ -26,11 +26,11 @@ export default async function Home() {
         <BestSellers />
       </ScrollReveal>
 
-      <PromocoesSemana products={promoProducts} />
-
       <ScrollReveal delay={500} className="reveal-delay-3">
         <HowItWorks />
       </ScrollReveal>
+
+      <PromocoesSemana products={promoProducts} />
 
       <ScrollReveal delay={650} className="reveal-delay-3">
         <BrazilMap />
