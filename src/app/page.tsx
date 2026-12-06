@@ -20,7 +20,7 @@ export default async function Home() {
       style={{ scrollBehavior: "smooth" }}
     >
       {/* O Hero fica fora do ScrollReveal: é a primeira coisa que a pessoa vê e já tem a própria animação */}
-      <section className="scroll-snap-align-start py-14 sm:py-20">
+      <section className="scroll-snap-align-start py-4 sm:py-6">
         <Hero />
       </section>
 
