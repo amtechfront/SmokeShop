@@ -190,7 +190,7 @@ export default async function VitrinePage({ searchParams }: { searchParams: Prom
                   </form>
                 </td>
                 <td>
-                  <form action={deleteBannerAction} className="inline" onSubmit={(e) => { if (!confirm("Remover banner?")) e.preventDefault(); }}>
+                  <form action={deleteBannerAction} className="inline">
                     <input type="hidden" name="id" value={b.id} />
                     <button type="submit" className="text-rose-600 text-sm underline">Excluir</button>
                   </form>

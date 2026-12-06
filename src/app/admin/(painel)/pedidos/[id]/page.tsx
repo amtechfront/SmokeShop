@@ -106,14 +106,14 @@ export default async function PedidoPage({
         </form>
 
         {canRestoreStock && (
-          <form action={updateStatus} className="mt-4" onSubmit={(e) => { if (!confirm("Cancelar este pedido devolve os itens ao estoque. Tem certeza?")) e.preventDefault(); }}>
+          <form action={updateStatus} className="mt-4">
             <input type="hidden" name="id" value={order.id} />
             <input type="hidden" name="status" value="cancelado" />
             <button type="submit" className="btn-secondary text-rose-600">Cancelar pedido (estornar estoque)</button>
           </form>
         )}
         {order.status === "cancelado" || order.status === "reembolsado" && (
-          <form action={updateStatus} className="mt-4" onSubmit={(e) => { if (!confirm("Marcar como reembolsado/devido?")) e.preventDefault(); }}>
+          <form action={updateStatus} className="mt-4">
             <input type="hidden" name="id" value={order.id} />
             <input type="hidden" name="status" value="reembolsado" />
             <button type="submit" className="btn-secondary text-muted">Reembolsado / Devolução</button>

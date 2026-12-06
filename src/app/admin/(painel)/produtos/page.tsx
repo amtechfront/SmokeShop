@@ -184,7 +184,7 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
                 <input type="hidden" name="id" value={p.id} />
                 Duplicar
               </button>
-              <form action={deleteProductAction} className="ml-2 inline" onSubmit={(e) => { if (!confirm("Remover este produto?")) e.preventDefault(); }}>
+              <form action={deleteProductAction} className="ml-2 inline">
                 <input type="hidden" name="id" value={p.id} />
                 <button type="submit" className="btn-secondary text-rose-600">Remover</button>
               </form>

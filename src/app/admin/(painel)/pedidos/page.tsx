@@ -15,8 +15,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
       <p className="mt-2 text-xl text-muted">Gestão completa de pedidos e status.</p>
 
       {/* Busca rápida destacada */}
-      <div className="card mt-6 p-6">
-        <form action="" className="flex flex-col sm:flex-row gap-3" onSubmit={(e) => e.preventDefault()}>
+      <div className="card mt-6 p-6 flex flex-col sm:flex-row gap-3">
           <label className="text-muted font-medium">Buscar pedido, cliente ou telefone</label>
           <input
             type="text"
@@ -32,8 +31,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
             ))}
           </select>
           <button type="button" className="btn-primary">Buscar</button>
-        </form>
-      </div>
+        </div>
 
       {/* Resumo rápido */}
       <dl className="mt-6 grid gap-4 sm:grid-cols-4">

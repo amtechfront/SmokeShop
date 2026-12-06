@@ -96,7 +96,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
                   </select>
                   <button type="submit" className="btn-secondary text-xs">Salvar</button>
                 </form>
-                <form action={deleteAction} className="inline" onSubmit={(e) => { if (!confirm("Remover esta categoria?")) e.preventDefault(); }}>
+                <form action={deleteAction} className="inline">
                   <input type="hidden" name="id" value={c.id} />
                   <button type="submit" className="btn-secondary text-xs text-rose-600">Excluir</button>
                 </form>
