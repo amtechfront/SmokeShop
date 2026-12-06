@@ -2,86 +2,214 @@
 
 import { useState } from "react";
 
-export function BrazilMap() {
-  const [hovered, setHovered] = useState<string | null>(null);
+export type ShippingZoneKey = "sul" | "sudeste" | "centro-oeste" | "nordeste" | "norte";
 
-  const regioes = [
-    { id: "norte", nome: "Norte", fill: "#1f6b34", d: "M45,165 Q40,155 38,140 Q36,125 33,110 Q30,95 28,80 Q26,65 24,50 Q22,38 24,32 Q28,28 31,26 Q36,26 42,30 Q48,34 51,40 Q46,55 42,70 Q38,85 34,100 Q30,115 34,130 Q38,145 42,155 Q47,165 45,165 Z" },
-    { id: "nordeste", nome: "Nordeste", fill: "#f2b705", d: "M51,165 Q47,155 43,145 Q40,135 40,125 Q40,115 44,105 Q53,90 68,80 Q83,72 98,75 Q113,78 128,85 Q143,92 158,100 Q173,108 183,115 Q193,122 198,130 Q195,140 188,150 Q178,160 168,170 Q158,175 148,175 Q138,175 128,170 Q118,165 108,160 Q98,155 93,160 Q83,165 73,170 Q63,175 53,165 Z" },
-    { id: "centro-oeste", nome: "Centro-Oeste", fill: "#2f9e4f", d: "M108,160 Q118,165 128,170 Q138,175 148,175 Q158,175 168,170 Q178,160 188,150 Q193,140 193,130 Q190,120 185,110 Q180,100 170,90 Q160,85 150,85 Q140,90 130,95 Q122,105 116,120 Q110,135 110,150 Q110,160 108,160 Z" },
-    { id: "sudeste", nome: "Sudeste", fill: "#fff8e6", d: "M168,170 Q178,175 188,172 Q195,175 200,170 Q198,160 192,150 Q185,140 178,130 Q170,120 162,115 Q155,110 150,105 Q145,100 142,95 Q140,100 138,108 Q138,120 140,135 Q145,150 150,160 Q155,165 160,170 Q165,170 168,170 Z" },
-    { id: "sul", nome: "Sul", fill: "#d7352b", d: "M51,165 Q60,170 70,172 Q80,175 90,175 Q100,175 110,172 Q115,170 120,165 Q125,160 130,155 Q135,150 140,145 Q145,140 150,135 Q155,130 160,125 Q165,120 170,115 Q170,110 165,105 Q160,100 155,100 Q145,100 140,105 Q135,110 130,115 Q125,120 120,130 Q115,140 110,150 Q105,160 100,165 Q90,170 75,170 Q65,170 55,165 Z" },
-  ];
+export interface ShippingZoneInfo {
+  key: ShippingZoneKey;
+  label: string;
+  prazo: string;
+  destaque: string;
+  fill: string;
+}
 
-  const regiãoAtiva = hovered ? regioes.find((r) => r.id === hovered) : null;
+const ZONES: Record<ShippingZoneKey, ShippingZoneInfo> = {
+  sul: {
+    key: "sul",
+    label: "Sul",
+    prazo: "5 dias úteis",
+    destaque: "Base estadual & frete grátis conforme regra do kit",
+    fill: "var(--leaf-bright)",
+  },
+  sudeste: {
+    key: "sudeste",
+    label: "Sudeste",
+    prazo: "4 a 5 dias úteis",
+    destaque: "Envio rápido com rastreio",
+    fill: "var(--sun)",
+  },
+  "centro-oeste": {
+    key: "centro-oeste",
+    label: "Centro-Oeste",
+    prazo: "6 dias úteis",
+    destaque: "Despacho em embalagem discreta",
+    fill: "#e09f3e",
+  },
+  nordeste: {
+    key: "nordeste",
+    label: "Nordeste",
+    prazo: "7 dias úteis",
+    destaque: "Entrega para todo o litoral e interior",
+    fill: "var(--fire)",
+  },
+  norte: {
+    key: "norte",
+    label: "Norte",
+    prazo: "9 dias úteis",
+    destaque: "Envio protegido para kits e acessórios",
+    fill: "var(--leaf)",
+  },
+};
+
+interface BrazilMapProps {
+  selectedZone?: ShippingZoneKey;
+  onSelectZone?: (zone: ShippingZoneKey) => void;
+}
+
+export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
+  const [hoveredZone, setHoveredZone] = useState<ShippingZoneKey | null>(null);
+  const [internalZone, setInternalZone] = useState<ShippingZoneKey>("sul");
+
+  const activeKey = selectedZone ?? internalZone;
+  const inspectedKey = hoveredZone ?? activeKey;
+  const currentInfo = ZONES[inspectedKey];
+
+  const handlePick = (key: ShippingZoneKey) => {
+    setInternalZone(key);
+    onSelectZone?.(key);
+  };
 
   return (
-    <section id="entregas" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-20 card">
-      <div className="flex flex-col sm:flex-row gap-8 items-center">
-        <div className="relative sm:w-1/2 w-full">
+    <div className="card p-4 sm:p-6 text-ink">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <span className="badge" style={{ background: "var(--sun)" }}>
+            Mapa de Entregas
+          </span>
+          <h3 className="mt-2 text-2xl text-ink">Cobertura por Região</h3>
+        </div>
+        <span className="text-xs font-extrabold uppercase text-muted">
+          Clique ou passe o mouse
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        {/* Contorno limpo e proporcional do Brasil */}
+        <div className="md:col-span-7 flex justify-center">
           <svg
-            viewBox="0 0 220 200"
-            className="w-full h-auto sm:h-72 block"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 420 440"
+            role="img"
+            aria-label="Mapa ilustrado do Brasil com regiões de entrega"
+            className="w-full max-w-[340px] h-auto select-none overflow-visible"
+            style={{ filter: "drop-shadow(5px 5px 0 var(--ink))" }}
           >
-            <rect x="0" y="0" width="220" height="200" fill="#fff8e6" stroke="#17110b" strokeWidth={2} />
-
-            {regioes.map((r) => (
-              <path
-                key={r.id}
-                id={`regiao-${r.id}`}
-                d={r.d}
-                fill={hovered === r.id ? "#fff8e6" : r.fill}
-                stroke="#17110b"
-                strokeWidth={hovered === r.id ? 3 : 2}
-                onMouseEnter={() => setHovered(r.id)}
-                onMouseLeave={() => setHovered(null)}
-                className="cursor-pointer transition-all duration-150"
-              />
-            ))}
-
+            {/* Contorno externo principal do Brasil */}
             <path
-              d="M24,50 Q22,38 24,32 Q28,28 31,26 Q36,26 42,30 Q48,34 51,40 Q53,90 68,80 Q83,72 98,75 Q113,78 128,85 Q143,92 158,100 Q173,108 183,115 Q193,122 198,130 Q195,140 188,150 Q178,160 168,170 Q158,175 148,175 Q138,175 128,170 Q118,165 108,160 Q98,155 93,160 Q83,165 73,170 Q63,175 53,165 Q51,165 Q47,155 43,145 Q40,135 40,125 Q40,115 44,105 Q53,90 Q68,80 Q98,75 Q158,100 Q198,130 Q193,140 Q188,150 Q168,170 Q148,175 Q128,170 Q108,160 Q93,160 Q73,170 Q53,165 Q45,165 Q42,155 Q38,145 Q34,130 Q30,100 Q34,85 Q38,70 Q42,55 Q47,40 Q51,40 Q48,34 Q42,30 Q36,26 Q31,26 Q28,28 Q24,32 Q22,38 Q24,50 Z"
-              fill="none"
-                            stroke="#17110b"
-                            strokeWidth={2}
-                          />
-          </svg>
+              d="M118 32 L156 26 L192 44 L232 48 L268 78 L314 102 L352 128 L366 156 L346 184 L356 218 L334 252 L302 282 L274 316 L248 358 L224 398 L198 416 L184 392 L182 362 L162 342 L134 318 L114 282 L126 248 L102 222 L64 206 L34 176 L26 142 L54 114 L84 82 Z"
+              fill="var(--bg)"
+              stroke="var(--ink)"
+              strokeWidth="4"
+              strokeLinejoin="round"
+            />
 
-          {regiãoAtiva && (
-            <div className="mt-4 card p-4">
-              <h3 className="text-ink">{regiãoAtiva.nome}</h3>
-              <p className="text-sm text-muted">Envio rápido e rastreado para esta região.</p>
-            </div>
-          )}
+            {/* Norte */}
+            <path
+              d="M118 32 L156 26 L192 44 L232 48 L244 96 L216 146 L166 168 L112 162 L64 206 L34 176 L26 142 L54 114 L84 82 Z"
+              fill={ZONES.norte.fill}
+              fillOpacity={inspectedKey === "norte" ? 0.95 : 0.68}
+              stroke="var(--ink)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredZone("norte")}
+              onMouseLeave={() => setHoveredZone(null)}
+              onClick={() => handlePick("norte")}
+            />
+
+            {/* Nordeste */}
+            <path
+              d="M232 48 L268 78 L314 102 L352 128 L366 156 L346 184 L318 192 L274 174 L244 136 L244 96 Z"
+              fill={ZONES.nordeste.fill}
+              fillOpacity={inspectedKey === "nordeste" ? 0.95 : 0.72}
+              stroke="var(--ink)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredZone("nordeste")}
+              onMouseLeave={() => setHoveredZone(null)}
+              onClick={() => handlePick("nordeste")}
+            />
+
+            {/* Centro-Oeste */}
+            <path
+              d="M166 168 L216 146 L244 136 L268 174 L264 236 L226 266 L176 262 L142 232 L112 162 Z"
+              fill={ZONES["centro-oeste"].fill}
+              fillOpacity={inspectedKey === "centro-oeste" ? 0.95 : 0.74}
+              stroke="var(--ink)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredZone("centro-oeste")}
+              onMouseLeave={() => setHoveredZone(null)}
+              onClick={() => handlePick("centro-oeste")}
+            />
+
+            {/* Sudeste */}
+            <path
+              d="M268 174 L318 192 L346 184 L356 218 L334 252 L296 276 L264 266 L264 236 Z"
+              fill={ZONES.sudeste.fill}
+              fillOpacity={inspectedKey === "sudeste" ? 0.95 : 0.8}
+              stroke="var(--ink)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredZone("sudeste")}
+              onMouseLeave={() => setHoveredZone(null)}
+              onClick={() => handlePick("sudeste")}
+            />
+
+            {/* Sul */}
+            <path
+              d="M176 262 L226 266 L264 266 L296 276 L274 316 L248 358 L224 398 L198 416 L184 392 L182 362 L162 342 L156 296 Z"
+              fill={ZONES.sul.fill}
+              fillOpacity={inspectedKey === "sul" ? 0.95 : 0.85}
+              stroke="var(--ink)"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              className="cursor-pointer transition-opacity"
+              onMouseEnter={() => setHoveredZone("sul")}
+              onMouseLeave={() => setHoveredZone(null)}
+              onClick={() => handlePick("sul")}
+            />
+          </svg>
         </div>
 
-        <div className="sm:w-1/2 w-full">
-          <h2 className="text-3xl mb-4">Entregamos em todo o Brasil</h2>
-          <p className="text-xl text-ink mb-6">
-            De norte a sul, sua compra chega onde você estiver. Frete calculado pelo CEP no checkout e rastreio disponível após o envio.
-          </p>
-          <ul className="space-y-3 text-muted">
-            <li className="flex items-start gap-3">
-              <span className="text-leaf font-bold">✓</span>
-              <span>Frete por região, baseado no seu CEP</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-leaf font-bold">✓</span>
-              <span>Frete grátis acima de R$ 299,00</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-leaf font-bold">✓</span>
-              <span>Pagamento via Mercado Pago (Pix ou cartão)</span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="text-leaf font-bold">✓</span>
-              <span>Ou finalize pelo WhatsApp, sem cartão</span>
-            </li>
-          </ul>
+        {/* Seletor e resumo da região */}
+        <div className="md:col-span-5 space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(ZONES) as ShippingZoneKey[]).map((key) => {
+              const z = ZONES[key];
+              const pressed = inspectedKey === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => handlePick(key)}
+                  className="size-btn !min-h-9 !px-3 !py-1 text-xs"
+                >
+                  {z.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="rounded-[14px] border-[3px] border-ink bg-bg p-4 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-display text-xl text-ink">
+                {currentInfo.label}
+              </span>
+              <span className="badge badge-pago text-xs">
+                {currentInfo.prazo}
+              </span>
+            </div>
+            <p className="text-sm font-medium text-ink">
+              {currentInfo.destaque}
+            </p>
+          </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
+
+export default BrazilMap;
