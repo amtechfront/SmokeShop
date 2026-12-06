@@ -83,7 +83,7 @@ export default function Faq() {
                   aria-controls={controlsId}
                   onClick={() => toggle(item.id)}
                 >
-                  <span className="text-xl font-bold">{item.question}</span>
+                  <span className="text-xl font-bold text-ink">{item.question}</span>
                   <span
                     aria-hidden="true"
                     className={`shrink-0 text-ink transition-transform duration-200 ease-in-out ${
@@ -97,8 +97,8 @@ export default function Faq() {
                   id={controlsId}
                   role="region"
                   aria-labelledby={`faq-${item.id}`}
-                  className="px-5 pb-4 border-t border-ink/20"
-                  style={{ maxHeight: isOpen ? 1000 : 0, overflow: "hidden" }}
+                  hidden={!isOpen}
+                  className="px-5 pt-3 pb-4 border-t border-ink/20"
                 >
                   <p className="text-muted leading-relaxed">{item.answer}</p>
                 </div>
