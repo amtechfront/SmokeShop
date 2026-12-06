@@ -92,7 +92,7 @@ export default function CheckoutPage() {
       return;
     }
     try {
-      const res = await fetch(`/api/frete?cep=${cepLimpo}&subtotal=${total}`);
+      const res = await fetch(`/api/frete?cep=${cepLimpo}&subtotal=${Math.round(total * 100)}`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setFreteErro(data.error || "Erro ao calcular frete");
