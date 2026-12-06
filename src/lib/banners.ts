@@ -1,5 +1,5 @@
 import "server-only";
-import { createClient, type Client, type InArgs } from "@libsql/client";
+import { type InArgs } from "@libsql/client";
 import { getDb } from "@/lib/db";
 import type { Banner } from "@/types";
 

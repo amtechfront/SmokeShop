@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useCart } from "@/components/CartProvider";
 import type { Product } from "@/types";
-import { formatBRL } from "@/lib/format";
 
 export function CartAddedModal({ product, onClose }: { product: Product; onClose: () => void }) {
   const { count } = useCart();

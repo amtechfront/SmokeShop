@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { recordFailedAttempt, isIpBanned } from "@/lib/ip-ban";
 
 interface RateLimitEntry {

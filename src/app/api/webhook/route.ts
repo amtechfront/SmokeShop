@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
 import { mpSignatureIsValid } from "@/lib/mp-signature";
-import { setOrderStatus } from "@/lib/orders";
+import { applyOrderStatus } from "@/lib/orders";
 import { logSecurityEvent } from "@/lib/security-log";
 import { getDb } from "@/lib/db";
 import { client, Payment } from "@/lib/mercadopago";
@@ -99,7 +99,7 @@ export async function POST(req: Request) {
   const tipo = (body as { type?: string })?.type;
   const action = (body as { action?: string })?.action;
 
-  if (tipo === "payment" && action === "payment.created") {
+  if (tipo === "payment" && (action === "payment.created" || action === "payment.updated")) {
     const paymentId = (body as { data?: { id?: string } })?.data?.id;
     try {
       const payment = await new Payment(client).get({ id: String(paymentId) });
@@ -116,25 +116,36 @@ export async function POST(req: Request) {
       else if (statusMp === "rejected" || statusMp === "cancelled") statusLoja = "cancelado";
       else statusLoja = "aguardando_pagamento";
 
-      // Idempotência: se este payment_id já foi registrado neste pedido, não processa novamente.
       const db = await getDb();
       const existing = await db.execute({
         sql: "SELECT mp_payment_id, status FROM orders WHERE id = ?",
         args: [orderId] as InArgs,
       });
       const row = existing.rows[0] as unknown as Record<string, unknown> | undefined;
-      if (row && String(row.mp_payment_id ?? "") === dataIdStr) {
+      if (!row) {
         await logSecurityEvent({
           eventType: "webhook_idempotent_skip",
           path: "/api/webhook",
-          description: `Payment MP ${dataIdStr} já processado no pedido ${orderId}`,
+          description: `Pedido ${orderId} não encontrado para payment MP ${dataIdStr}`,
           severity: "low",
           metadata: { mpPaymentId: dataIdStr, orderId },
         });
         return NextResponse.json({ ok: true });
       }
 
-      await setOrderStatus(orderId, statusLoja);
+      const statusAtual = String(row.status ?? "");
+      if (statusAtual !== "aguardando_pagamento" || statusLoja === "aguardando_pagamento") {
+        await logSecurityEvent({
+          eventType: "webhook_idempotent_skip",
+          path: "/api/webhook",
+          description: `Pedido ${orderId} já está em ${statusAtual}; ignorando transição para ${statusLoja}`,
+          severity: "low",
+          metadata: { mpPaymentId: dataIdStr, orderId, statusAtual, statusLoja },
+        });
+        return NextResponse.json({ ok: true });
+      }
+
+      await applyOrderStatus(orderId, statusLoja);
 
       // Grava o payment_id para idempotência futura.
       await db.execute({

@@ -1,5 +1,4 @@
 import { getConfig } from "@/lib/stats";
-import { formatBRL } from "@/lib/format";
 
 export default async function CupomBanner() {
   const config = await getConfig();

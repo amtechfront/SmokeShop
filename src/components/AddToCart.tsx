@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { MAX_QTY_PER_LINE } from "@/data/categories";

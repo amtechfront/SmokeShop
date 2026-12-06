@@ -136,6 +136,15 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
 
 export async function setOrderStatus(id: string, next: OrderStatus, trackingCode?: string, ip = "unknown") {
   await requireAdmin();
+  return applyOrderStatus(id, next, trackingCode, ip);
+}
+
+/**
+ * Aplica a mudança de status de um pedido sem exigir sessão de admin.
+ * Destinada ao uso do webhook do Mercado Pago (que não tem cookie de admin).
+ * Nunca deve ser chamada por ação pública (usa setOrderStatus para isso).
+ */
+export async function applyOrderStatus(id: string, next: OrderStatus, trackingCode?: string, ip = "unknown") {
   const db = await getDb();
   const tx = await db.transaction("write");
   try {

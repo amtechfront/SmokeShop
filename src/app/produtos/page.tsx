@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { ProductGrid } from "@/components/ProductGrid";
 import { CATEGORIES } from "@/data/categories";
 import CupomModal from "@/components/CupomModal";
-import { BRAND } from "@/lib/brand";
 
 export const metadata = async ({ searchParams }: { searchParams: Promise<{ categoria?: string }> }): Promise<Metadata> => {
   const { categoria } = await searchParams;
