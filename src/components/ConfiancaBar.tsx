@@ -12,7 +12,7 @@ const TRUST = [
 
 export function ConfiancaBar({ className }: ConfiancaBarProps) {
   return (
-    <section className={`mx-auto max-w-6xl px-5 sm:px-6 border-t border-ink/10 bg-bg-soft/30 ${className}`}>
+    <section className={`mx-auto max-w-6xl px-5 sm:px-6 spiral-leaf border-b-[3px] border-ink ${className}`}>
       <ul className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3 text-center items-center">
         {TRUST.map((t) => (
           <li key={t.label} className={`card p-3 ${t.bg} border-ink/30`}>

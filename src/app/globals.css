@@ -108,6 +108,59 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
+/* Espiral solar — mesma temática do Hero */
+.spiral-sun {
+  position: relative;
+}
+.spiral-sun::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(242, 183, 5, 0.35) 0 6deg, rgba(242, 183, 5, 0.08) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Espiral folha — variação verde */
+.spiral-leaf {
+  position: relative;
+}
+.spiral-leaf::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 15deg at 30% 40%, rgba(47, 158, 79, 0.35) 0 6deg, rgba(47, 158, 79, 0.08) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 0, transparent 68%);
+  mask-image: radial-gradient(circle at 30% 40%, #000 0, transparent 68%);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Espiral fogo — variação vermelha */
+.spiral-fire {
+  position: relative;
+}
+.spiral-fire::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 30deg at 70% 30%, rgba(215, 53, 43, 0.35) 0 6deg, rgba(215, 53, 43, 0.08) 6deg 12deg);
+  -webkit-mask-image: radial-gradient(circle at 70% 30%, #000 0, transparent 68%);
+  mask-image: radial-gradient(circle at 70% 30%, #000 0, transparent 68%);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Sem espiral — fundo limpo */
+.spiral-none {
+  position: relative;
+}
+
 .input {
   width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; color: var(--text); background: #fffdf4;
   border: 2px solid var(--ink); border-radius: 10px; font: inherit;

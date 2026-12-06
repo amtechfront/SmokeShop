@@ -3,7 +3,7 @@ import { ProductArt } from "@/components/ProductArt";
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden border-b-[3px] border-ink">
+    <section className="relative overflow-hidden">
       <div className="sunburst absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid max-w-6xl items-center gap-8 px-5 py-12 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:py-16">
         <div>
