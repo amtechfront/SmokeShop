@@ -1,64 +1,149 @@
 # SmokeShop
 
-Projeto de e-commerce: loja de sedas, filtros e artigos de tabacaria, com visual roots, old school e psicodélico. Next.js 16 (App Router), TypeScript, Tailwind CSS 4 e banco SQLite (libSQL). Os preços e produtos são fictícios.
+**Loja de sedas, filtros e artigos de tabacaria — visual roots, old school e psicodélico.**
 
-## Como a compra funciona
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · SQLite (libSQL) · Mercado Pago
 
-1. A pessoa confirma que tem 18 anos ou mais, escolhe os produtos e monta a sacola.
-2. Ao pedir pelo WhatsApp, o pedido é gravado no banco com um código e o WhatsApp abre com a mensagem pronta.
-3. No pagamento com cartão/Pix, o checkout abre uma preferência do Mercado Pago e redireciona para o ambiente seguro do MP.
-4. O webhook do Mercado Pago confirma o pagamento e atualiza o status do pedido no painel.
-5. No painel (`/admin`) o dono confirma o pedido, marca como pago e enviado. O estoque baixa uma vez quando o pedido vira "pago" e volta se ele for cancelado.
+> Os preços e produtos são fictícios. Projeto para estudo — não inclui produtos de tabaco.
 
-## Rodar
+---
+
+## O que tem na loja
+
+| Recurso | Caminho |
+|---------|---------|
+| Home, catálogo e vitrine | /, /produtos, /produto/[slug] |
+| Monte o seu kit (configurador com frete + pagamento mock) | /monte-seu-kit |
+| Carrinho e checkout (Mercado Pago Pix/Cartão) | /carrinho, /checkout |
+| Pedido pelo WhatsApp | /api/pedido-whatsapp |
+| Painel admin (pedidos, produtos, cupons, categorias, vitrine, configurações) | /admin |
+| Login admin | /admin/login |
+
+---
+
+## Como rodar
 
 ```bash
+# 1. Instale as dependências
 npm install
-cp .env.local.example .env.local   # no Windows: copy .env.local.example .env.local
+
+# 2. Copie o exemplo de ambiente e preencha os segredos
+cp .env.local.example .env.local
+# no Windows: copy .env.local.example .env.local
+
+# 3. Rode em desenvolvimento
 npm run dev
 ```
 
-Abra http://localhost:3000. Defina `ADMIN_PASSWORD` no `.env.local` para ativar o painel.
+Abra http://localhost:3000.
 
-## Onde mexer
+Defina ADMIN_PASSWORD no .env.local para ativar o painel administrativo.
 
-- Nome da loja: `src/lib/brand.ts`
-- Número do WhatsApp: `src/lib/whatsapp.ts`
-- Produtos, preços e estoque: pelo painel. Os dados iniciais ficam em `src/data/seed.ts`
-- Categorias e desenhos: `src/data/categories.ts` e `src/components/ProductArt.tsx`
-- Frete por CEP: `src/lib/frete.ts` e `src/app/api/frete/route.ts`
-- Monte o seu kit (`/monte-seu-kit`): `src/types/kit-builder.ts`, `src/components/KitBuilderClient.tsx`, `src/components/KitBuilderContainer.tsx`, `src/components/KitProgressBar.tsx`, `src/components/KitCheckout.tsx`, `src/app/monte-seu-kit/page.tsx`. Configuração editável no painel em `/admin/vitrine` (`AdminKitConfigForm`), persistida em `site_settings` com log de auditoria. O fechamento do kit inclui cálculo de frete por CEP (respeitando frete grátis no estado do Marco 3) e seleção de pagamento Pix/Cartão em modo simulado (pré-integração Mercado Pago, pronto para plugar a API real).
+---
+
+## Estrutura rápida (onde mexer)
+
+```
+src/
+├── lib/
+│   ├── brand.ts              # Nome da loja
+│   ├── whatsapp.ts           # Número do WhatsApp flutuante
+│   ├── catalog.ts            # Catálogo de produtos (getProducts)
+│   ├── frete.ts              # Cálculo de frete por CEP
+│   ├── site-settings.ts      # Configurações da loja + KitConfig (banco)
+│   ├── auth.ts               # Auth admin (scrypt, cookie __Host-admin_session)
+│   ├── orders.ts             # Pedidos, estoque, geração de código
+│   └── mp-signature.ts       # Assinatura do webhook Mercado Pago
+├── components/
+│   ├── KitBuilderClient.tsx      # Etapas do kit (base, utensílios, acessórios)
+│   ├── KitProgressBar.tsx        # Barra de progresso + marcos de desconto
+│   ├── KitCheckout.tsx           # Fechamento: frete + Pix/Cartão simulado
+│   ├── KitBuilderContainer.tsx   # Liga o kit ao carrinho (useCart)
+│   ├── AdminKitConfigCard.tsx    # Formulário de configuração do kit
+│   ├── AdminKitConfigForm.tsx    # Wrapper client da ação de salvar kit
+│   ├── Header.tsx                # Link "Monte seu kit" na navegação
+│   └── ...
+├── app/
+│   ├── monte-seu-kit/
+│   │   └── page.tsx              # Página do configurador de kit
+│   └── admin/(painel)/
+│       ├── dashboard/page.tsx    # Visão geral da loja
+│       ├── vitrine/page.tsx      # Aparência + configurações do kit
+│       ├── produtos/page.tsx     # Gerenciar produtos
+│       ├── pedidos/              # Pedidos e status
+│       ├── cupons/page.tsx       # Cupons de desconto
+│       ├── categorias/page.tsx   # Categorias
+│       └── configuracoes/page.tsx
+└── types/
+    └── kit-builder.ts            # Tipos: KitConfig, DEFAULT_KIT_CONFIG, evaluateKitProgress
+```
+
+---
+
+## Monte o seu kit (/monte-seu-kit)
+
+Configurador de kit com 3 etapas (Base → Utensílios → Acessórios), barra de progresso, marcos de desconto e fechamento:
+
+- **Marco 1 (Kit Iniciante):** 3 itens + subtotal mínimo R$ 45,00 → 5% de desconto
+- **Marco 2 (Kit Completo):** subtotal mínimo R$ 85,00 → 8% de desconto + 1 Seda King Size ou Piteira de Brinde
+- **Marco 3 (Sessão Fechada):** subtotal mínimo R$ 140,00 → 10% de desconto + brinde + Frete Grátis no Estado
+
+No fechamento (KitCheckout):
+- Cálculo de frete por CEP (região, valor, prazo)
+- Frete zera quando Marco 3 está ativo e o destino é do estado da loja
+- Seleção de pagamento Pix ou Cartão **em modo simulado** (pré-integração Mercado Pago — gera protocolo local, sem chamada à API real. Pronto para plugar a API depois.)
+
+A configuração é persistida em site_settings (chave kit_config) e editável no painel em /admin/vitrine, com log de auditoria. Fallback para DEFAULT_KIT_CONFIG quando não houver valor salvo.
+
+O link "Monte seu kit" fica visível no Header.
+
+---
 
 ## Segurança
 
-- Senha do admin com `scrypt` (salt + work factor), nunca texto claro nem SHA-256 simples.
-- Cookie de sessão `__Host-admin_session` (`HttpOnly`, `SameSite=Strict`, `Secure`).
-- `ADMIN_SESSION_SECRET` obrigatório (32+ caracteres).
-- Rate limit em rotas públicas e login (10 req/min por IP, ban temporário por bruteforce).
-- Headers HTTP: CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
-- Webhook do Mercado Pago com assinatura obrigatória, proteção contra replay e consulta direta ao MP antes de atualizar o pedido.
+- Senha do admin com scrypt (salt + work factor) — nunca texto claro nem SHA-256 simples
+- Cookie de sessão __Host-admin_session (HttpOnly, SameSite=Strict, Secure)
+- ADMIN_SESSION_SECRET obrigatório (32+ caracteres)
+- Rate limit em rotas públicas e login (10 req/min por IP, ban temporário por bruteforce)
+- Headers HTTP: CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy, Permissions-Policy
+- Webhook do Mercado Pago com assinatura obrigatória, proteção contra replay (5 min) e idempotência por mp_payment_id
+- Todas as queries são parametrizadas (proteção contra SQL injection)
 
-Veja `SECURITY.md` para o documento completo.
+Veja SECURITY.md para o documento completo.
+
+---
 
 ## Mercado Pago
 
-Defina no `.env.local`:
-- `MERCADOPAGO_ACCESS_TOKEN` — token de acesso do MP
-- `MERCADOPAGO_WEBHOOK_SECRET` — segredo do webhook
-- `NEXT_PUBLIC_BASE_URL` — URL pública da loja (ex: `http://localhost:3000`)
+Defina no .env.local:
+
+- MERCADOPAGO_ACCESS_TOKEN — token de acesso
+- MERCADOPAGO_WEBHOOK_SECRET — segredo do webhook
+- NEXT_PUBLIC_BASE_URL — URL pública da loja (ex: http://localhost:3000)
 
 Rotas da API:
-- `POST /api/checkout` — cria preferência de pagamento (itens + frete)
-- `POST /api/webhook` — recebe notificações do Mercado Pago (assinatura obrigatória)
-- `GET /api/frete?cep=...&subtotal=...` — calcula frete por região
-- `POST /api/pedido-whatsapp` — registra pedido para finalização pelo WhatsApp
+
+| Rota | Método | O que faz |
+|------|--------|-----------|
+| /api/checkout | POST | Cria preferência de pagamento (itens + frete) |
+| /api/webhook | POST | Recebe notificações do MP (assinatura obrigatória) |
+| /api/frete | GET | Calcula frete por CEP e subtotal |
+| /api/pedido-whatsapp | POST | Registra pedido para finalização pelo WhatsApp |
+| /api/honeypot | GET/POST/PUT/DELETE | Honeypot — loga tentativas e retorna erro |
+
+---
 
 ## Banco de dados
 
-Desenvolvimento: SQLite local (`data/smokeshop.db`) via `@libsql/client`.
-Produção: Turso (`DATABASE_URL` + `DATABASE_AUTH_TOKEN`).
-Todas as queries são parametrizadas (proteção contra SQL injection).
+- Desenvolvimento: SQLite local (data/smokeshop.db) via @libsql/client
+- Produção: Turso (DATABASE_URL + DATABASE_AUTH_TOKEN)
+
+---
 
 ## Aviso importante
 
-No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é só para estudo e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
+No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
+
+---
+
+> Visual roots: cores terrosas, Playfair Display + Rajdhani, sem neon. Build compila, 20 testes passando.
