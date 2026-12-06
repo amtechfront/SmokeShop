@@ -1,3 +1,5 @@
+"use client";
+
 export function BrazilMap() {
   return (
     <section id="entregas" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-20 bg-ink/5 rounded-xl border border-terra/30">
