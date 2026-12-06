@@ -16,29 +16,48 @@ export default async function Home() {
     .slice(0, 4);
 
   return (
-    <>
+    <div
+      className="h-screen overflow-y-auto scroll-snap-type-y-mandatory"
+      style={{ scrollBehavior: "smooth" }}
+    >
       {/* O Hero fica fora do ScrollReveal: é a primeira coisa que a pessoa vê e já tem a própria animação */}
-      <Hero />
+      <section className="h-screen scroll-snap-align-start">
+        <Hero />
+      </section>
 
-      <ConfiancaBar />
+      <section className="h-screen scroll-snap-align-start">
+        <ConfiancaBar />
+      </section>
 
-      <ScrollReveal delay={350} className="reveal-delay-3">
-        <BestSellers />
-      </ScrollReveal>
+      <section className="h-screen scroll-snap-align-start">
+        <ScrollReveal delay={350} className="reveal-delay-3 h-full">
+          <BestSellers />
+        </ScrollReveal>
+      </section>
 
-      <ScrollReveal delay={500} className="reveal-delay-3">
-        <HowItWorks />
-      </ScrollReveal>
+      <section className="h-screen scroll-snap-align-start">
+        <ScrollReveal delay={500} className="reveal-delay-3 h-full">
+          <HowItWorks />
+        </ScrollReveal>
+      </section>
 
-      <PromocoesSemana products={promoProducts} />
+      <section className="h-screen scroll-snap-align-start">
+        <PromocoesSemana products={promoProducts} />
+      </section>
 
-      <ScrollReveal delay={650} className="reveal-delay-3">
-        <BrazilMap />
-      </ScrollReveal>
+      <section className="h-screen scroll-snap-align-start">
+        <ScrollReveal delay={650} className="reveal-delay-3 h-full">
+          <BrazilMap />
+        </ScrollReveal>
+      </section>
 
-      <Faq />
+      <section className="h-screen scroll-snap-align-start">
+        <Faq />
+      </section>
 
-      <CupomModal />
-    </>
+      <section className="min-h-screen scroll-snap-align-start pb-24">
+        <CupomModal />
+      </section>
+    </div>
   );
 }
