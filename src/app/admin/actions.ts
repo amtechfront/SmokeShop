@@ -1,6 +1,6 @@
 "use server";
 
-import { type InArgs } from "@libsql/client";
+import { type Client, type InArgs } from "@libsql/client";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
@@ -98,10 +98,16 @@ export async function updateProductAction(formData: FormData) {
   if (!p) redirect(`/admin/produtos?erro=${id}`);
 
   const db = await getDb();
+  // Gera SKU automaticamente se estiver vazio (nao sobrescreve SKU existente)
+  let sku = p.sku;
+  if (!sku) {
+    sku = await generateNextSku(db, p.categoryId, p.category);
+  }
+
   await db.execute({
     sql: `UPDATE products SET name = ?, unit = ?, description = ?, category = ?, art = ?, sku = ?, price_cents = ?, price_promo_cents = ?, stock = ?, weight_g = ?, width_cm = ?, height_cm = ?, depth_cm = ?, category_id = ?, image = ?, images_json = ?, variants_json = ?, available = ?, featured = ? WHERE id = ?`,
     args: [
-      p.name, p.unit, p.description, p.category, p.art, p.sku,
+      p.name, p.unit, p.description, p.category, p.art, sku,
       p.priceCents, p.pricePromoCents, p.stock,
       p.weightG, p.widthCm, p.heightCm, p.depthCm, p.categoryId,
       p.image, p.imagesJson, p.variantsJson,
@@ -120,6 +126,28 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+/** Prefixo de 3 letras do SKU com base na categoria. */
+function skuPrefix(category: string): string {
+  const map: Record<string, string> = {
+    sedas: "SED",
+    filtros: "FIL",
+    isqueiros: "ISO",
+    acessorios: "ACC",
+  };
+  return map[category] ?? "PRO";
+}
+
+/** Gera o proximo SKU disponível para a categoria (ex: SED-001). */
+async function generateNextSku(db: Client, categoryId: string | undefined, category: string): Promise<string> {
+  const prefix = skuPrefix(category);
+  const already = await db.execute({
+    sql: `SELECT COUNT(*) AS n FROM products WHERE (category_id = ? OR (category_id IS NULL AND category = ?))`,
+    args: [categoryId ?? null, category] as InArgs,
+  });
+  const n = Number((already.rows[0] as Record<string, unknown>).n) + 1;
+  return `${prefix}-${String(n).padStart(3, "0")}`;
+}
+
 export async function createProductAction(formData: FormData) {
   await requireAdmin();
   const p = readProduct(formData);
@@ -127,6 +155,12 @@ export async function createProductAction(formData: FormData) {
   if (!p || !base) redirect("/admin/produtos?erro=novo");
 
   const db = await getDb();
+  // Gera SKU automaticamente se estiver vazio: PREFIX-001 baseado na categoria
+  let sku = p.sku;
+  if (!sku) {
+    sku = await generateNextSku(db, p.categoryId, p.category);
+  }
+
   let slug = base;
   for (let n = 2; (await db.execute({ sql: "SELECT 1 FROM products WHERE slug = ?", args: [slug] })).rows.length > 0; n++) {
     slug = `${base}-${n}`;
@@ -137,7 +171,7 @@ export async function createProductAction(formData: FormData) {
     sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, price_promo_cents, sku, stock, weight_g, width_cm, height_cm, depth_cm, category_id, art, image, images_json, variants_json, available, position, featured)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
-      id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.pricePromoCents, p.sku,
+      id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.pricePromoCents, sku,
       p.stock, p.weightG, p.widthCm, p.heightCm, p.depthCm, p.categoryId,
       p.art, p.image, p.imagesJson, p.variantsJson, p.available ? 1 : 0, pos, p.featured ? 1 : 0
     ].filter((a): a is string | number | null => a !== undefined),
