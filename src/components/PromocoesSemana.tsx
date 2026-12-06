@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { ProductArt } from "@/components/ProductArt";
 import { getCategory } from "@/data/categories";
@@ -11,7 +9,7 @@ interface PromocoesSemanaProps {
   products: Product[];
 }
 
-export default function PromocoesSemana({ products }: PromocoesSemanaProps) {
+export default async function PromocoesSemana({ products }: PromocoesSemanaProps) {
   if (products.length === 0) return null;
 
   return (
