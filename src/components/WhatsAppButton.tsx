@@ -15,7 +15,7 @@ export function WhatsAppButton({ message, label = "Comprar pelo WhatsApp", class
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center justify-center gap-2 rounded-md px-6 py-3 font-display text-sm font-bold text-[#04170c] shadow-[0_0_18px_rgba(67,160,71,0.6)] transition-transform hover:-translate-y-0.5 hover:brightness-110 ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-md px-6 py-3 font-display text-sm font-bold text-ink border-2 border-ink shadow-[3px_3px_0_#17110b] transition-transform hover:-translate-y-0.5 hover:brightness-110 ${className}`}
       style={{ backgroundColor: "#25D366" }}
     >
       {label}

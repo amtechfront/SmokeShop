@@ -1,10 +1,14 @@
-# See https://help.github.com/articles/ignoring-files/ for more information about ignoring files.
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 /node_modules
 /.pnp
-.pnp.js
-.yarn/install-state.gz
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
 # testing
 /coverage
@@ -24,9 +28,17 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+.pnpm-debug.log*
+build-log.txt
+estrutura.txt
 
-# local env files
-.env*.local
+# arquivos de referencia nao versionados
+back-view-man-casual-clothes.jpg
+blank-isolated-white-black-tshirt-front-view.zip
+pretty-woman-wearing-tshirt.jpg
+
+# env files (can opt-in for committing if needed)
+.env*
 
 # vercel
 .vercel
@@ -36,7 +48,4 @@ yarn-error.log*
 next-env.d.ts
 
 # banco de dados local
-data/*.db
-data/*.db.bak
-data/ip-bans.json
-data/security-incidents.json
+/data

@@ -9,7 +9,6 @@ export interface OrderRow {
   totalCents: number;
   createdAt: string;
   paidAt: string | null;
-  mpPaymentId: string | null;
 }
 
 const toOrder = (r: Record<string, unknown>): OrderRow => ({
@@ -19,7 +18,6 @@ const toOrder = (r: Record<string, unknown>): OrderRow => ({
   totalCents: Number(r.total_cents),
   createdAt: String(r.created_at),
   paidAt: r.paid_at ? String(r.paid_at) : null,
-  mpPaymentId: r.mp_payment_id ? String(r.mp_payment_id) : null,
 });
 
 export async function listOrders(status?: string): Promise<OrderRow[]> {
@@ -40,8 +38,7 @@ export async function getOrder(id: string) {
     stockApplied: Number(order.stock_applied) === 1,
     items: items.map((i) => ({
       productName: String(i.product_name),
-      details: String(i.details),
-      size: String(i.size),
+      unit: String(i.unit),
       quantity: Number(i.quantity),
       unitCents: Number(i.unit_cents),
     })),
@@ -54,7 +51,7 @@ export async function orderSummary() {
   const by = new Map(rows.map((r) => [String(r.status), { n: Number(r.n), cents: Number(r.cents) }]));
   const get = (s: string) => by.get(s) ?? { n: 0, cents: 0 };
   return {
-    waiting: get("aguardando_pagamento").n + get("aguardando_contato").n,
+    waiting: get("aguardando_contato").n,
     paid: get("pago").n + get("enviado").n,
     paidCents: get("pago").cents + get("enviado").cents,
   };

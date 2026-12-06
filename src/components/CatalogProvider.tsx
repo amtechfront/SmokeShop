@@ -10,18 +10,9 @@ interface CatalogContextType {
 
 const CatalogContext = createContext<CatalogContextType | undefined>(undefined);
 
-export function CatalogProvider({
-  products,
-  children,
-}: {
-  products: Product[];
-  children: React.ReactNode;
-}) {
+export function CatalogProvider({ products, children }: { products: Product[]; children: React.ReactNode }) {
   const value = useMemo<CatalogContextType>(
-    () => ({
-      products,
-      getProduct: (id) => products.find((p) => p.id === id),
-    }),
+    () => ({ products, getProduct: (id) => products.find((p) => p.id === id) }),
     [products]
   );
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;

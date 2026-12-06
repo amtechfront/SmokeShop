@@ -1,26 +1,26 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
-import { getDb } from "@/lib/db";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { recordFailedAttempt } from "@/lib/ip-ban";
+import { ART_KEYS, CATEGORIES } from "@/data/categories";
+import { getDb } from "@/lib/db";
 import { isOrderStatus } from "@/lib/order-labels";
 import { setOrderStatus } from "@/lib/orders";
-import { SIZES } from "@/data/customize";
 
 export async function loginAction(formData: FormData) {
   const headersList = await headers();
   const rl = rateLimit(headersList);
   if (!rl.ok) {
-    redirect("/admin/login?erro=rate_limit");
+    redirect("/admin/login?erro=limite");
   }
   if (!adminEnabled()) redirect("/admin/login?erro=desativado");
   if (!passwordMatches(String(formData.get("senha") ?? ""))) {
     const ip = getClientIp(headersList);
-    const { recordFailedAttempt } = await import("@/lib/ip-ban");
-    await recordFailedAttempt(ip, "admin_login_failed");
-    await new Promise((r) => setTimeout(r, 600));
+    recordFailedAttempt(ip, "admin_login_failed");
+    await new Promise((r) => setTimeout(r, 600)); // atrasa quem tenta adivinhar a senha
     redirect("/admin/login?erro=senha");
   }
   await startSession();
@@ -41,30 +41,66 @@ export async function updateOrderStatusAction(formData: FormData) {
   redirect(`/admin/pedidos/${id}?${result.ok ? "ok=1" : "erro=pedido"}`);
 }
 
+function readProduct(formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  const unit = String(formData.get("unit") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const category = String(formData.get("category") ?? "");
+  const art = String(formData.get("art") ?? "");
+  const price = Number(String(formData.get("price") ?? "").replace(",", "."));
+  const stock = Number(formData.get("stock"));
+  const valid =
+    name.length > 0 && name.length <= 60 &&
+    unit.length > 0 && unit.length <= 40 &&
+    description.length <= 400 &&
+    CATEGORIES.some((c) => c.id === category) &&
+    (ART_KEYS as readonly string[]).includes(art) &&
+    Number.isFinite(price) && price > 0 && price <= 10000 &&
+    Number.isInteger(stock) && stock >= 0 && stock <= 100000;
+  return valid ? { name, unit, description, category, art, priceCents: Math.round(price * 100), stock } : null;
+}
+
 export async function updateProductAction(formData: FormData) {
   await requireAdmin();
   const id = String(formData.get("id") ?? "");
-  const price = Number(String(formData.get("price") ?? "").replace(",", "."));
-  if (!Number.isFinite(price) || price <= 0 || price > 10000) redirect(`/admin/produtos?erro=${id}`);
-
-  const stocks = SIZES.map((size) => ({ size, stock: Number(formData.get(`stock_${size}`)) }));
-  if (stocks.some((s) => !Number.isInteger(s.stock) || s.stock < 0 || s.stock > 100000)) {
-    redirect(`/admin/produtos?erro=${id}`);
-  }
+  const p = readProduct(formData);
+  if (!p) redirect(`/admin/produtos?erro=${id}`);
 
   const db = await getDb();
-  await db.batch(
-    [
-      {
-        sql: "UPDATE products SET price_cents = ?, available = ? WHERE id = ?",
-        args: [Math.round(price * 100), formData.get("available") ? 1 : 0, id],
-      },
-      ...stocks.map((s) => ({
-        sql: "UPDATE variants SET stock = ? WHERE product_id = ? AND size = ?",
-        args: [s.stock, id, s.size],
-      })),
-    ],
-    "write"
-  );
+  await db.execute({
+    sql: `UPDATE products SET name = ?, unit = ?, description = ?, category = ?, art = ?, price_cents = ?, stock = ?, available = ?
+          WHERE id = ?`,
+    args: [p.name, p.unit, p.description, p.category, p.art, p.priceCents, p.stock, formData.get("available") ? 1 : 0, id],
+  });
+  redirect(`/admin/produtos?salvo=${id}`);
+}
+
+function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export async function createProductAction(formData: FormData) {
+  await requireAdmin();
+  const p = readProduct(formData);
+  const base = p ? slugify(p.name) : "";
+  if (!p || !base) redirect("/admin/produtos?erro=novo");
+
+  const db = await getDb();
+  let slug = base;
+  for (let n = 2; (await db.execute({ sql: "SELECT 1 FROM products WHERE slug = ?", args: [slug] })).rows.length > 0; n++) {
+    slug = `${base}-${n}`;
+  }
+  const id = `prod_${slug}`;
+  const pos = Number((await db.execute("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM products")).rows[0].p);
+  await db.execute({
+    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?)`,
+    args: [id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.stock, p.art, pos],
+  });
   redirect(`/admin/produtos?salvo=${id}`);
 }

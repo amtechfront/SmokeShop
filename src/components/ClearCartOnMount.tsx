@@ -1,16 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useCart } from "@/components/CartProvider";
 
+/** Esvazia a sacola quando a pessoa volta do pagamento. */
 export function ClearCartOnMount() {
-  const [cleared, setCleared] = useState(false);
-
+  const { clear, ready } = useCart();
   useEffect(() => {
-    if (!cleared) {
-      localStorage.removeItem("cart");
-      setCleared(true);
-    }
-  }, [cleared]);
-
+    if (ready) clear();
+  }, [ready, clear]);
   return null;
 }

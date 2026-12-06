@@ -1,19 +1,33 @@
-import { getProducts } from "@/lib/catalog";
+import Link from "next/link";
 import { ProductCard } from "@/components/ProductCard";
+import { CATEGORIES } from "@/data/categories";
+import { getProducts } from "@/lib/catalog";
 
-export async function ProductGrid() {
-  const available = await getProducts(true);
+export async function ProductGrid({ categoria }: { categoria?: string }) {
+  const filter = CATEGORIES.find((c) => c.id === categoria)?.id;
+  const all = (await getProducts()).filter((p) => p.available);
+  const products = filter ? all.filter((p) => p.category === filter) : all;
+
   return (
-    <section id="disponiveis" className="mx-auto max-w-6xl px-5 py-20 sm:px-6 wrap">
-      <h2 className="text-3xl font-extrabold sm:text-4xl mb-3">Escolha o seu produto</h2>
-      <p className="mt-3 max-w-xl text-xl text-ink-muted leading-relaxed">
-        Toque em um produto para ver detalhes e adicionar ao carrinho.
-      </p>
-      <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-        {available.map((p) => (
-          <ProductCard key={p.id} product={p} />
+    <section id="produtos" className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+      <h2 className="text-3xl font-extrabold sm:text-4xl">Produtos</h2>
+      <nav aria-label="Filtrar por categoria" className="mt-6 flex flex-wrap gap-2">
+        <Link href="/#produtos" scroll={false} className="size-btn inline-flex items-center" aria-current={!filter ? "page" : undefined}>Todos</Link>
+        {CATEGORIES.map((c) => (
+          <Link key={c.id} href={`/?categoria=${c.id}#produtos`} scroll={false} className="size-btn inline-flex items-center" aria-current={filter === c.id ? "page" : undefined}>
+            {c.label}
+          </Link>
         ))}
-      </div>
+      </nav>
+      {products.length === 0 ? (
+        <p className="mt-8 text-xl text-muted">Nenhum produto por aqui no momento.</p>
+      ) : (
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {products.map((p) => (
+            <ProductCard key={p.id} product={p} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

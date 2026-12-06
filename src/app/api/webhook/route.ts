@@ -1,0 +1,128 @@
+import { NextResponse } from "next/server";
+import { rateLimit } from "@/lib/rate-limit";
+import { mpSignatureIsValid } from "@/lib/mp-signature";
+import { setOrderStatus } from "@/lib/orders";
+import { logSecurityEvent } from "@/lib/security-log";
+import { client, Payment } from "@/lib/mercadopago";
+
+export const dynamic = "force-dynamic";
+
+export async function POST(req: Request) {
+  const SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  if (!SECRET) {
+    return NextResponse.json({ error: "Servidor não configurado para webhook." }, { status: 500 });
+  }
+
+  const rl = rateLimit(req.headers);
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },
+      { status: 429 },
+    );
+  }
+
+  const signature = req.headers.get("x-signature") ?? "";
+  const requestId = req.headers.get("x-request-id") ?? "";
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    await logSecurityEvent({
+      eventType: "webhook_invalid_json",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago com JSON inválido",
+      severity: "medium",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown" },
+    });
+    return NextResponse.json({ error: "JSON inválido" }, { status: 400 });
+  }
+
+  const dataId = (body as { data?: { id?: string } })?.data?.id;
+  if (!dataId || typeof dataId !== "string") {
+    await logSecurityEvent({
+      eventType: "webhook_missing_fields",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago sem data.id",
+      severity: "medium",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown" },
+    });
+    return NextResponse.json({ error: "Campos obrigatórios ausentes" }, { status: 401 });
+  }
+  const tsMatch = signature.match(/ts=(\d+)/);
+  if (!tsMatch) {
+    await logSecurityEvent({
+      eventType: "webhook_missing_fields",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago sem data.id ou timestamp",
+      severity: "medium",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown" },
+    });
+    return NextResponse.json({ error: "Campos obrigatórios ausentes" }, { status: 401 });
+  }
+
+  const dataIdStr = dataId as string;
+
+  if (!mpSignatureIsValid({ secret: SECRET as string, signature, requestId, dataId: dataIdStr })) {
+    await logSecurityEvent({
+      eventType: "webhook_invalid_signature",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago com assinatura inválida",
+      severity: "high",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown", dataId: dataIdStr },
+    });
+    return NextResponse.json({ error: "Assinatura inválida" }, { status: 401 });
+  }
+
+  const ts = Number(tsMatch[1]) * 1000;
+  const now = Date.now();
+  if (Math.abs(now - ts) > 5 * 60 * 1000) {
+    await logSecurityEvent({
+      eventType: "webhook_replay",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago fora da janela de tempo (replay)",
+      severity: "high",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown", dataId },
+    });
+    return NextResponse.json({ error: "Timestamp fora da janela permitida" }, { status: 401 });
+  }
+
+  const tipo = (body as { type?: string })?.type;
+  const action = (body as { action?: string })?.action;
+
+  if (tipo === "payment" && action === "payment.created") {
+    const paymentId = (body as { data?: { id?: string } })?.data?.id;
+    try {
+      const payment = await new Payment(client).get({ id: String(paymentId) });
+      const externalReference = String(payment.external_reference ?? "");
+      const orderId = externalReference.replace(/^smokeshop_/, "");
+
+      if (!orderId) {
+        return NextResponse.json({ ok: true });
+      }
+
+      const statusMp = String(payment.status);
+      let statusLoja: "aguardando_contato" | "pago" | "enviado" | "cancelado";
+      if (statusMp === "approved") statusLoja = "pago";
+      else if (statusMp === "rejected" || statusMp === "cancelled") statusLoja = "cancelado";
+      else statusLoja = "aguardando_contato";
+
+      await setOrderStatus(orderId, statusLoja);
+
+      await logSecurityEvent({
+        eventType: "webhook_processed",
+        path: "/api/webhook",
+        description: `Pagamento MP processado: ${paymentId} -> pedido ${orderId} (${statusLoja})`,
+        severity: "low",
+        metadata: { mpPaymentId: paymentId ?? "", orderId, status: statusLoja },
+      });
+
+      return NextResponse.json({ ok: true });
+    } catch (err) {
+      console.error("Erro ao processar webhook MP:", err);
+      return NextResponse.json({ error: "Erro ao processar pagamento" }, { status: 500 });
+    }
+  }
+
+  return NextResponse.json({ ok: true });
+}

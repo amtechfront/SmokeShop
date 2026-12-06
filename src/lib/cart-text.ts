@@ -1,5 +1,4 @@
-import type { CartItem } from "@/types";
 
-export function describeItem(item: { size: string }): string {
-  return `Tamanho ${item.size}`;
+export function describeItem(item: { unit: string }): string {
+  return `Unidade ${item.unit}`;
 }

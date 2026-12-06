@@ -1,21 +1,21 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import type { CartItem, Product, Variant } from "@/types";
+import type { CartItem, Product } from "@/types";
 
 interface CartContextType {
   items: CartItem[];
   ready: boolean;
-  addItem: (product: Product, variant: Variant, quantity?: number) => void;
-  removeItem: (variantId: string) => void;
-  updateQty: (variantId: string, quantity: number) => void;
+  addItem: (product: Product, quantity?: number) => void;
+  removeItem: (productId: string) => void;
+  updateQty: (productId: string, quantity: number) => void;
   clear: () => void;
   total: number;
   count: number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
-const STORAGE_KEY = "cart";
+const STORAGE_KEY = "cart-tabacaria";
 
 function loadCart(): CartItem[] {
   try {
@@ -32,6 +32,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // Carregar o carrinho salvo no navegador é a sincronização com um sistema externo (localStorage).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(loadCart());
     setReady(true);
   }, []);
@@ -40,48 +42,44 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (ready) localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
   }, [items, ready]);
 
-  const addItem = useCallback(
-    (product: Product, variant: Variant, quantity = 1) => {
-      const id = variant.id;
-      setItems((prev) => {
-        const existing = prev.find((i) => i.variantId === id);
-        if (existing) {
-          return prev.map((i) =>
-            i.variantId === id ? { ...i, quantity: Math.min(i.quantity + quantity, variant.stock) } : i
-          );
-        }
-        return [
-          ...prev,
-          {
-            productId: product.id,
-            variantId: id,
-            name: product.name,
-            size: variant.size,
-            price: product.price,
-            quantity: Math.min(quantity, variant.stock),
-            stock: variant.stock,
-          },
-        ];
-      });
-    },
-    []
-  );
-
-  const removeItem = useCallback((variantId: string) => {
-    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  const addItem = useCallback((product: Product, quantity = 1) => {
+    setItems((prev) => {
+      const existing = prev.find((i) => i.productId === product.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.productId === product.id ? { ...i, quantity: Math.min(i.quantity + quantity, product.stock) } : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          name: product.name,
+          unit: product.unit,
+          price: product.price,
+          quantity: Math.min(quantity, product.stock),
+          stock: product.stock,
+        },
+      ];
+    });
   }, []);
 
-  const updateQty = useCallback((variantId: string, quantity: number) => {
-    if (!Number.isFinite(quantity) || quantity <= 0) {
-      removeItem(variantId);
-      return;
-    }
-    setItems((prev) =>
-      prev.map((i) =>
-        i.variantId === variantId ? { ...i, quantity: Math.min(Math.floor(quantity), i.stock) } : i
-      )
-    );
-  }, [removeItem]);
+  const removeItem = useCallback((productId: string) => {
+    setItems((prev) => prev.filter((i) => i.productId !== productId));
+  }, []);
+
+  const updateQty = useCallback(
+    (productId: string, quantity: number) => {
+      if (!Number.isFinite(quantity) || quantity <= 0) {
+        removeItem(productId);
+        return;
+      }
+      setItems((prev) =>
+        prev.map((i) => (i.productId === productId ? { ...i, quantity: Math.min(Math.floor(quantity), i.stock) } : i))
+      );
+    },
+    [removeItem]
+  );
 
   const clear = useCallback(() => setItems([]), []);
 

@@ -1,162 +1,30 @@
 # SmokeShop
 
-E-commerce de produtos para tabacaria — sedas, piteiras, dichavadores, isqueiros, cinzeiros e acessórios artesanais.
+Projeto de treino de e-commerce: loja de sedas, filtros e artigos de tabacaria, com visual roots (verde, amarelo e vermelho), old school e psicodélico. Next.js (App Router), TypeScript, Tailwind CSS 4 e banco SQLite (libSQL). Os preços e produtos são fictícios.
 
-## Direção visual: FEIRA DA MADRUGADA
+## Como a compra funciona
 
-Loja virtual com identidade de tabacaria roots, inspirada em pôsteres de show psicodélico dos anos 70, capas de disco stoner/doom e zines xerocadas. Paleta de cores terrosas (fumaça e ferrugem), tipografia psicodélica (Bungee Shade, Bebas Neue, Space Grotesk), textura de grão de serigrafia, micro-interações de "carimbo" e microcopy direta.
+1. A pessoa confirma que tem 18 anos ou mais, escolhe os produtos e monta a sacola.
+2. Ao tocar em "Pedir pelo WhatsApp", o pedido é gravado no banco com um código e o WhatsApp abre com a mensagem pronta.
+3. No painel (`/admin`) o dono confirma o pedido, marca como pago e enviado. O estoque baixa uma vez quando o pedido vira "pago" e volta se ele for cancelado.
 
-**Stack:** Next.js 16.4.6, React 19.3, TypeScript, Tailwind 4.3.3 (@tailwindcss/postcss), SQLite local (@libsql/client), Mercado Pago SDK.
-
-**Produtos iniciais (10 itens):**
-- Seda King Size Slim — R$ 4,90
-- Seda King Size Regular — R$ 4,50
-- Piteira de Vidro — R$ 12,90
-- Piteira de Madeira — R$ 15,90
-- Dichavador de Metal 4 Partes — R$ 35,90
-- Dichavador de Acrílico 2 Partes — R$ 18,90
-- Isqueiro Clipper — R$ 14,90
-- Cinzeiro de Vidro — R$ 22,90
-- Cachimpo de Vidro — R$ 29,90
-- Moedor Elétrico de Ervas — R$ 89,90
-
-## Stack
-
-| Camada | Tecnologia | Versão |
-|--------|-----------|--------|
-| Framework | Next.js (App Router) | 16.4.6 |
-| React | React | 19.3.0 |
-| Linguagem | TypeScript | ^5 |
-| Estilização | Tailwind CSS | 4.3.3 |
-| Banco de dados | @libsql/client (SQLite local / Turso) | ^0.18.0 |
-| Pagamentos | Mercado Pago SDK | ^3.6.2 |
-| Testes | Vitest + jsdom | ^2.0.0 / ^24.0.0 |
-
-## Estrutura de pastas
-
-```
-src/
-├── app/                    # Next.js App Router
-│   ├── page.tsx            # Home (loja)
-│   ├── layout.tsx          # Root layout
-│   ├── globals.css         # Design system + tokens (@theme)
-│   ├── carrinho/page.tsx   # Sacola
-│   ├── checkout/page.tsx   # Checkout → Mercado Pago
-│   ├── confirmacao/page.tsx# Pós-pagamento
-│   ├── produto/[slug]/page.tsx # Detalhe do produto
-│   ├── api/
-│   │   ├── checkout/route.ts     # Cria pedido + preferência MP
-│   │   ├── webhook/route.ts      # Webhook MP (assinatura validada)
-│   │   └── pedido-whatsapp/route.ts # Pedido via WhatsApp
-│   └── admin/
-│       ├── login/page.tsx        # Login admin
-│       ├── (painel)/layout.tsx   # Layout protegido do painel
-│       ├── (painel)/page.tsx     # Dashboard pedidos + resumo
-│       ├── (painel)/produtos/page.tsx # CRUD preço/estoque
-│       ├── (painel)/pedidos/[id]/page.tsx # Detalhe + status
-│       └── actions.ts            # Server Actions (login, logout, atualizar produto, status)
-├── components/             # Componentes React
-│   ├── CartProvider.tsx    # Carrinho (localStorage)
-│   ├── CatalogProvider.tsx # Catálogo (server → client)
-│   ├── ProductGrid.tsx     # Grade de produtos
-│   ├── ProductCard.tsx     # Card individual (SVG)
-│   ├── ProductPreview.tsx  # Preview SVG do produto
-│   ├── AddToCartButton.tsx # Botão adicionar ao carrinho (cliente)
-│   ├── Header.tsx          # Cabeçalho com contador de sacola
-│   ├── Footer.tsx
-│   ├── Hero.tsx
-│   ├── Perks.tsx
-│   ├── ClearCartOnMount.tsx
-│   └── WhatsAppButton.tsx
-│   └── WhatsAppOrderButton.tsx
-├── data/
-│   ├── seed.ts             # 10 produtos iniciais
-│   └── customize.ts        # Cores, tamanhos, variantes
-├── lib/
-│   ├── db.ts               # Conexão SQLite, schema, seed automático
-│   ├── catalog.ts          # Leitura produtos do banco
-│   ├── orders.ts           # Criação de pedidos, estoque, webhook status
-│   ├── admin-data.ts       # Listagem pedidos, resumo
-│   ├── auth.ts             # Sessão admin (scrypt + cookie assinado)
-│   ├── mercadopago.ts      # Cliente Mercado Pago
-│   ├── mp-signature.ts     # Validação de assinatura webhook MP
-│   ├── order-labels.ts     # Status de pedido e rótulos
-│   ├── format.ts           # Formatação BRL e data/hora (pt-BR)
-│   ├── cart-text.ts        # Descrição de item do carrinho
-│   ├── rate-limit.ts       # Rate limit em memória (IP)
-│   ├── ip-ban.ts           # Bloqueio de IP por tentativas falhas
-│   ├── security-log.ts     # Log de eventos de segurança
-│   └── migrations.ts       # Controle de migrações versionadas
-└── types/index.ts          # Tipos: Product, Variant, CartItem, Size, etc.
-
-public/
-├── assets/products/svg/    # SVGs vetoriais de cada produto
-└── css/style.css           # CSS estático (fallback)
-```
-
-## Fluxo de dados
-
-### Carrinho (cliente)
-- `CartProvider` gerencia estado em React + persistência em `localStorage`.
-- Itens têm: `productId`, `variantId`, `name`, `size`, `price`, `quantity`, `stock`.
-
-### Checkout (site)
-1. Cliente envia itens (`variantId` + `quantity`) para `POST /api/checkout`.
-2. Servidor valida preços/estoque no banco (`resolveLines`), nunca confia no preço do cliente.
-3. Cria o pedido com status `aguardando_pagamento` (transação com checagem de estoque).
-4. Cria preferência no Mercado Pago com `external_reference = order.id`.
-5. Redireciona o cliente para o `init_point` do MP.
-6. Webhook do MP valida assinatura, consulta o pagamento no MP, atualiza status do pedido e baixa/estorna estoque.
-7. Página `/confirmacao` exibe resultado e limpa o carrinho.
-
-### Pedido via WhatsApp
-`POST /api/pedido-whatsapp` recebe itens, cria pedido com status `aguardando_contato`, gera mensagem pronta.
-
-### Pedidos (admin)
-- Listagem com filtro por status, resumo (aguardando, pagos/enviados, valor vendido).
-- Detalhe do pedido com itens, total, status do pagamento MP.
-- Mudança de status via Server Action, que acerta estoque automaticamente.
-
-## Painel Admin
-
-**Autenticação:** senha única (`ADMIN_PASSWORD`), hash scrypt em `ADMIN_PASSWORD_HASH`, sessão via cookie `__Host-admin_session` (assinado HMAC-SHA256, expiração 10h).
-
-**Rotas:**
-| Rota | Função |
-|------|--------|
-| `/admin/login` | Login (senha) |
-| `/admin` | Dashboard: pedidos, filtro por status, cards resumo |
-| `/admin/produtos` | CRUD preço, disponibilidade, estoque por variante |
-
-**Variáveis de ambiente necessárias (`.env.local`):**
-```env
-MERCADOPAGO_ACCESS_TOKEN=seu_token_aqui
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
-MERCADOPAGO_WEBHOOK_SECRET=seu_segredo_webhook
-ADMIN_PASSWORD=senha_forte
-ADMIN_SESSION_SECRET=texto_longo_aleatorio_32_plus_caracteres
-DATABASE_URL=
-DATABASE_AUTH_TOKEN=
-```
-
-## Scripts
+## Rodar
 
 ```bash
-npm run dev    # Servidor de desenvolvimento
-npm run build  # Build de produção
-npm run start  # Servidor de produção
-npm run lint   # ESLint
-npm run test   # Vitest
+npm install
+cp .env.local.example .env.local   # no Windows: copy .env.local.example .env.local
+npm run dev
 ```
 
-## Segurança
+Abra http://localhost:3000. Defina `ADMIN_PASSWORD` no `.env.local` para ativar o painel.
 
-Consulte `SECURITY.md` para a arquitetura completa de segurança (cabeçalhos HTTP, autenticação admin, webhook MP, banco de dados, checkout, variáveis de ambiente e roadmap).
+## Onde mexer
 
-## Versionamento
+- Nome da loja: `src/lib/brand.ts`
+- Número do WhatsApp: `src/lib/whatsapp.ts`
+- Produtos, preços e estoque: pelo painel. Os dados iniciais ficam em `src/data/seed.ts`
+- Categorias e desenhos: `src/data/categories.ts` e `src/components/ProductArt.tsx`
 
-Este projeto segue versionamento semântico (SemVer). Cada release recebe uma tag git (ex: `v1.0.0`). O changelog é mantido no commit de cada versão.
+## Aviso importante
 
-## Licença
-
-Privado.
+No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é só para estudo e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.

@@ -1,44 +1,25 @@
-export type Size = "P" | "M" | "G" | "GG" | "U";
-
-export type ProductKind =
-  | "seda"
-  | "piteira"
-  | "dichavador"
-  | "isqueiro"
-  | "cinzeiro"
-  | "cachimpo"
-  | "moedor";
-
-export interface Variant {
-  id: string;
-  size: Size;
-  color: string;
-  stock: number;
-}
+export type CategoryId = "sedas" | "filtros" | "isqueiros" | "acessorios";
+export type ArtKey = "seda" | "filtro" | "isqueiro" | "bandeja" | "grinder" | "piteira" | "estojo";
 
 export interface Product {
   id: string;
   slug: string;
   name: string;
+  category: CategoryId;
   description: string;
+  /** Como o produto é vendido, por exemplo "pacote com 150" */
+  unit: string;
   price: number;
-  /** Caminho do SVG do produto em public/ */
+  stock: number;
+  art: ArtKey;
   image: string;
-  /** Tipo de produto para categorização */
-  kind: ProductKind;
-  /** Cor principal do produto (hex) */
-  color: string;
-  /** Cor secundária / destaque (hex) */
-  accent: string;
-  variants: Variant[];
   available: boolean;
 }
 
 export interface CartItem {
   productId: string;
-  variantId: string;
   name: string;
-  size: Size;
+  unit: string;
   price: number;
   quantity: number;
   stock: number;

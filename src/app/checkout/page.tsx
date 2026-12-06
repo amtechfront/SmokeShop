@@ -32,7 +32,7 @@ export default function CheckoutPage() {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })) }),
+        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Erro ao criar pagamento");
@@ -59,7 +59,7 @@ export default function CheckoutPage() {
         <h2 id="itens" className="text-base font-bold mb-4">{count} {count === 1 ? "item" : "itens"}</h2>
         <ul className="mt-4 divide-y divide-terra/30">
           {items.map((item) => (
-            <li key={item.variantId} className="flex justify-between gap-4 py-4">
+            <li key={item.productId} className="flex justify-between gap-4 py-4">
               <div>
                 <p className="font-semibold text-ink">{item.quantity}x {item.name}</p>
                 <p className="text-xs text-ink-muted">{describeItem(item)}</p>
