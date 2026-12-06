@@ -3,13 +3,20 @@ import { ProductCard } from "@/components/ProductCard";
 import { getProducts } from "@/lib/catalog";
 
 export default async function BestSellers() {
-  const products = (await getProducts({ featured: true })).filter((p) => p.available).slice(0, 3);
+  const products = await getProducts();
+  const available = products.filter((p) => p.available);
+
+  // 1 produto de cada categoria (4 categorias = 4 itens), mantendo a ordem das categorias
+  const categorias = ["sedas", "filtros", "isqueiros", "acessorios"];
+  const destaques = categorias.flatMap((cat) =>
+    available.filter((p) => p.category === cat).slice(0, 1)
+  );
 
   return (
     <section id="mais-vendidos" className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
-      <h2 className="text-3xl sm:text-4xl">Mais Vendidos</h2>
+      <h2 className="text-3xl sm:text-4xl text-center">Mais Vendidos</h2>
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-center">
-        {products.map((p) => (
+        {destaques.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
       </div>
