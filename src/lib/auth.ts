@@ -3,10 +3,16 @@ import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-const COOKIE = "__Host-admin_session";
 const SESSION_MS = 8 * 60 * 60 * 1000;
 const SALT_LEN = 16;
 const KEY_LEN = 64;
+
+// O prefixo __Host- exige o atributo Secure (especificação). Em desenvolvimento
+// local (localhost sobre HTTP) o navegador rejeita o cookie sem Secure,
+// impossibilitando a sessão do admin. Usamos o prefixo apenas em produção; em
+// desenvolvimento usamos um nome simples que funciona sobre HTTP.
+const COOKIE =
+  process.env.NODE_ENV === "production" ? "__Host-admin_session" : "admin_session";
 
 export function adminEnabled(): boolean {
   return Boolean(process.env.ADMIN_PASSWORD);
