@@ -1,16 +1,17 @@
+"use client";
+
 import Link from "next/link";
 import { ProductArt } from "@/components/ProductArt";
 import { getCategory } from "@/data/categories";
-import { getProducts } from "@/lib/catalog";
 import { formatBRL } from "@/lib/format";
 import type { Product } from "@/types";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
-export default async function PromocoesSemana() {
-  const products = (await getProducts())
-    .filter((p) => p.available && p.pricePromo && p.pricePromo < p.price)
-    .slice(0, 4);
+interface PromocoesSemanaProps {
+  products: Product[];
+}
 
+export default function PromocoesSemana({ products }: PromocoesSemanaProps) {
   if (products.length === 0) return null;
 
   return (

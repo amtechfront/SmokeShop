@@ -1,3 +1,5 @@
+"use client";
+
 const TRUST = [
   { label: "Pedido pelo WhatsApp", icon: "💬" },
   { label: "Entrega combinada com você", icon: "🚚" },
