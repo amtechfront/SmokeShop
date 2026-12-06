@@ -56,7 +56,6 @@ function Fields({
             <option
               key={c.id}
               value={c.id}
-              selected={c.id === p?.category}
             >
               {c.parentId ? "↳ " : ""}{c.name}
             </option>
