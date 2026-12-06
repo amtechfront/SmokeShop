@@ -8,7 +8,9 @@ export default async function PainelLayout({ children }: { children: React.React
 
   const links = [
     { href: "/admin", label: "Pedidos" },
+    { href: "/admin/dashboard", label: "Dashboard" },
     { href: "/admin/produtos", label: "Produtos" },
+    { href: "/admin/configuracoes", label: "Configurações" },
   ];
 
   return (

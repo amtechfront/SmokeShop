@@ -99,8 +99,32 @@ export async function createProductAction(formData: FormData) {
   const pos = Number((await db.execute("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM products")).rows[0].p);
   await db.execute({
     sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position, featured)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, ?)`,
-    args: [id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.stock, p.art, pos, p.featured ? 1 : 0],
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+    args: [id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.stock, p.art, String(formData.get("image") ?? ""), pos, p.featured ? 1 : 0],
   });
   redirect(`/admin/produtos?salvo=${id}`);
+}
+
+export async function deleteProductAction(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id") ?? "");
+  if (!id) redirect("/admin/produtos?erro=sem-id");
+
+  const db = await getDb();
+  await db.execute({ sql: "DELETE FROM products WHERE id = ?", args: [id] });
+  redirect("/admin/produtos?removido=1");
+}
+
+export async function setConfigAction(formData: FormData) {
+  await requireAdmin();
+  const key = String(formData.get("key") ?? "");
+  const value = String(formData.get("value") ?? "");
+  if (!key) redirect("/admin/configuracoes?erro=sem-chave");
+
+  const db = await getDb();
+  await db.execute({
+    sql: `INSERT INTO config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    args: [key, value],
+  });
+  redirect(`/admin/configuracoes?salvo=${key}`);
 }

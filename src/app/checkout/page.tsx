@@ -11,6 +11,9 @@ export default function CheckoutPage() {
   const [cep, setCep] = useState("");
   const [frete, setFrete] = useState<{ valor: number; prazoDias: number; gratis: boolean; regiao: string } | null>(null);
   const [freteErro, setFreteErro] = useState<string | null>(null);
+  const [cupom, setCupom] = useState("");
+  const [cupomValido, setCupomValido] = useState<{ codigo: string; desconto: number } | null>(null);
+  const [cupomErro, setCupomErro] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +31,58 @@ export default function CheckoutPage() {
     );
   }
 
-  const totalComFrete = total + (frete?.valor ?? 0);
+  const totalComFrete = total + (frete?.valor ?? 0) - (cupomValido?.desconto ?? 0);
+
+  const aplicarCupom = async () => {
+    const codigo = cupom.trim().toUpperCase();
+    if (!codigo) {
+      setCupomValido(null);
+      setCupomErro(null);
+      return;
+    }
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), cep: cep.replace(/\D/g, "") || undefined, coupon: codigo }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCupomErro(data.error || "Cupom inválido");
+        setCupomValido(null);
+        return;
+      }
+      if (data.couponApplied) {
+        setCupomValido({ codigo, desconto: data.discountCents ?? 0 });
+        setCupomErro(null);
+      } else {
+        setCupomErro("Cupom não aplicável a este valor");
+        setCupomValido(null);
+      }
+    } catch {
+      setCupomErro("Não foi possível validar o cupom");
+      setCupomValido(null);
+    }
+  };
+
+  const handleCheckout = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), cep: cep.replace(/\D/g, "") || undefined, coupon: cupom.trim().toUpperCase() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Erro ao criar pagamento");
+      if (!data.init_point) throw new Error("Resposta inválida do Mercado Pago");
+      window.location.href = data.init_point;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível iniciar o pagamento. Tente novamente.");
+      setLoading(false);
+    }
+  };
 
   const calcularFreteCep = async () => {
     const cepLimpo = cep.replace(/\D/g, "");
@@ -59,25 +113,6 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleCheckout = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), cep: cep.replace(/\D/g, "") || undefined }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Erro ao criar pagamento");
-      if (!data.init_point) throw new Error("Resposta inválida do Mercado Pago");
-      window.location.href = data.init_point;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Não foi possível iniciar o pagamento. Tente novamente.");
-      setLoading(false);
-    }
-  };
-
   return (
     <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 md:py-16 wrap">
       <ol aria-label="Etapas da compra" className="mb-8 flex gap-3 text-base text-ink-muted">
@@ -102,6 +137,30 @@ export default function CheckoutPage() {
             </li>
           ))}
         </ul>
+
+        {/* Cupom */}
+        <div className="mt-6 p-4 border border-terra/30 rounded">
+          <div className="flex gap-2 mb-2">
+            <input
+              id="cupom"
+              type="text"
+              maxLength={20}
+              placeholder="Cupom de desconto"
+              value={cupom}
+              onChange={(e) => setCupom(e.target.value)}
+              className="input flex-1"
+            />
+            <button type="button" className="btn-secondary" onClick={aplicarCupom} disabled={loading}>
+              Aplicar
+            </button>
+          </div>
+          {cupomErro && <span className="text-xs text-red-600 mt-1 block">{cupomErro}</span>}
+          {cupomValido && (
+            <span className="text-xs text-folha-700 font-bold mt-1 block">
+              Cupom {cupomValido.codigo}: -{formatBRL(cupomValido.desconto / 100)}
+            </span>
+          )}
+        </div>
 
         {/* Frete */}
         <div className="mt-6 p-4 border border-terra/30 rounded">
@@ -136,6 +195,14 @@ export default function CheckoutPage() {
             </div>
             <span className="font-bold text-terra-800">{formatBRL(total)}</span>
           </li>
+          {cupomValido && (
+            <li className="flex justify-between gap-4 py-4">
+              <div>
+                <p className="font-semibold text-ink">Desconto cupom</p>
+              </div>
+              <span className="font-bold text-folha-700">-{formatBRL(cupomValido.desconto / 100)}</span>
+            </li>
+          )}
           {frete && !frete.gratis && (
             <li className="flex justify-between gap-4 py-4">
               <div>

@@ -34,6 +34,42 @@ const MIGRATIONS: Migration[] = [
       });
     },
   },
+  {
+    id: 3,
+    name: "add_config_table",
+    up: async (db) => {
+      await db.execute({
+        sql: `CREATE TABLE IF NOT EXISTS config (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL DEFAULT ''
+        )`,
+        args: [],
+      });
+      // Valores padrão de configuração
+      await db.batch([
+        {
+          sql: `INSERT INTO config (key, value) VALUES ('hero_title', 'Tudo pro seu rolê, com alma roots.') ON CONFLICT(key) DO NOTHING`,
+          args: [],
+        },
+        {
+          sql: `INSERT INTO config (key, value) VALUES ('hero_subtitle', 'Escolha os produtos, monte a sacola e peça pelo WhatsApp. A gente confirma o pagamento e combina a entrega com você.') ON CONFLICT(key) DO NOTHING`,
+          args: [],
+        },
+        {
+          sql: `INSERT INTO config (key, value) VALUES ('coupon_code', 'PRIMEIRACOMPRA') ON CONFLICT(key) DO NOTHING`,
+          args: [],
+        },
+        {
+          sql: `INSERT INTO config (key, value) VALUES ('coupon_discount', '5') ON CONFLICT(key) DO NOTHING`,
+          args: [],
+        },
+        {
+          sql: `INSERT INTO config (key, value) VALUES ('coupon_min_subtotal', '10000') ON CONFLICT(key) DO NOTHING`,
+          args: [],
+        },
+      ], "write");
+    },
+  },
 ];
 
 export async function runMigrations(db: Client): Promise<void> {

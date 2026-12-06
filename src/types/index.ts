@@ -26,3 +26,11 @@ export interface CartItem {
   quantity: number;
   stock: number;
 }
+
+export interface Config {
+  heroTitle: string;
+  heroSubtitle: string;
+  couponCode: string;
+  couponDiscount: number;
+  couponMinSubtotal: number;
+}

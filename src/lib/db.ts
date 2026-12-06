@@ -20,6 +20,10 @@ const SCHEMA = [
     position INTEGER NOT NULL DEFAULT 0,
     featured INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS config (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+  )`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     channel TEXT NOT NULL,

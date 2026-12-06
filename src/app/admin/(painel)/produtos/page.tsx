@@ -1,4 +1,4 @@
-import { createProductAction, updateProductAction } from "@/app/admin/actions";
+import { createProductAction, deleteProductAction, updateProductAction } from "@/app/admin/actions";
 import { ART_KEYS, CATEGORIES } from "@/data/categories";
 import { getProducts } from "@/lib/catalog";
 import type { Product } from "@/types";
@@ -23,6 +23,7 @@ function Fields({ p, prefix }: { p?: Product; prefix: string }) {
         </select>
       </div>
       <div><label htmlFor={id("stock")} className="text-muted">Estoque</label><input id={id("stock")} name="stock" type="number" min={0} defaultValue={p?.stock ?? 0} required className="input mt-1" /></div>
+      <div><label htmlFor={id("image")} className="text-muted">Caminho da imagem (ex: /assets/produtos/xxx.svg)</label><input id={id("image")} name="image" defaultValue={p?.image ?? ""} placeholder="deixe vazio para usar o desenho" className="input mt-1" /></div>
       <div className="sm:col-span-2 lg:col-span-4"><label htmlFor={id("desc")} className="text-muted">Descrição</label><textarea id={id("desc")} name="description" defaultValue={p?.description} maxLength={400} rows={2} className="input mt-1" /></div>
     </div>
   );
@@ -54,6 +55,10 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
             <div className="mt-5 flex flex-wrap items-center gap-6">
               <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="available" defaultChecked={p.available} className="input" />À venda</label>
               <button type="submit" className="btn-primary">Salvar</button>
+              <form action={deleteProductAction} className="ml-2 inline">
+                <input type="hidden" name="id" value={p.id} />
+                <button type="submit" className="btn-secondary">Remover</button>
+              </form>
             </div>
           </form>
         ))}

@@ -5,6 +5,7 @@ import { TopSellers } from "@/components/TopSellers";
 import { BrazilMap } from "@/components/BrazilMap";
 import { Faq } from "@/components/Faq";
 import { SocialLinks } from "@/components/SocialLinks";
+import CupomBanner from "@/components/CupomBanner";
 import { ScrollReveal } from "@/components/ScrollReveal";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ categoria?: string }> }) {
@@ -13,6 +14,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
     <>
       <ScrollReveal delay={50} className="reveal-delay-1">
         <Hero />
+      </ScrollReveal>
+      <ScrollReveal delay={150} className="reveal-delay-2">
+        <CupomBanner />
       </ScrollReveal>
       <ScrollReveal delay={200} className="reveal-delay-2">
         <ProductGrid featured={true} />
