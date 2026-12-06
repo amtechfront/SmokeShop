@@ -1,8 +1,10 @@
 import { createProductAction, deleteProductAction, duplicateProductAction, updateProductAction } from "@/app/admin/actions";
-import { ART_KEYS, CATEGORIES } from "@/data/categories";
-import { getProducts } from "@/lib/catalog";
+import { ART_KEYS } from "@/data/categories";
+import { getCategories } from "@/lib/categories";
+import { getAdminProducts } from "@/lib/catalog";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { Category } from "@/types";
 import type { Product } from "@/types";
 
 function id(prefix: string, f: string) {
@@ -14,7 +16,15 @@ function currencyInput(value?: number) {
   return (value / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 }
 
-function Fields({ p, prefix }: { p?: Product; prefix: string }) {
+function Fields({
+  p,
+  prefix,
+  cats,
+}: {
+  p?: Product;
+  prefix: string;
+  cats: Category[];
+}) {
   const isEdit = !!p;
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -42,8 +52,14 @@ function Fields({ p, prefix }: { p?: Product; prefix: string }) {
       <div>
         <label htmlFor={id(prefix, "category")} className="text-muted block mb-1">Categoria</label>
         <select id={id(prefix, "category")} name="category" defaultValue={p?.category} required className="input mt-1">
-          {CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
+          {cats.map((c) => (
+            <option
+              key={c.id}
+              value={c.id}
+              selected={c.id === p?.category}
+            >
+              {c.parentId ? "↳ " : ""}{c.name}
+            </option>
           ))}
         </select>
       </div>
@@ -115,7 +131,7 @@ function Fields({ p, prefix }: { p?: Product; prefix: string }) {
 
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string; removido?: string; duplicado?: string }> }) {
   const { salvo, erro, removido, duplicado } = await searchParams;
-  const products = await getProducts();
+  const [products, cats] = await Promise.all([getAdminProducts(), getCategories()]);
 
   async function createAction(formData: FormData) {
     "use server";
@@ -154,44 +170,169 @@ export default async function ProdutosPage({ searchParams }: { searchParams: Pro
 
       <form action={createProductAction} className="card mt-6 p-5">
         <h2 className="text-base font-bold mb-4">Novo produto</h2>
-        <Fields prefix="novo" />
+        <Fields prefix="novo" cats={cats} />
         <button type="submit" className="btn-primary mt-5">Adicionar produto</button>
       </form>
 
-      <div className="mt-6 space-y-5">
-        {products.map((p) => (
-          <form key={p.id} action={updateProductAction} className="card p-5">
-            <input type="hidden" name="id" value={p.id} />
-            <div className="flex items-center justify-between gap-4 mb-4">
-              <div>
-                <h2 className="text-base font-bold">{p.name}</h2>
-                <span className="text-muted text-sm">{p.sku}</span>
-              </div>
-              {salvo === p.id && <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">Salvo</span>}
-            </div>
-            <Fields p={p} prefix={p.id} />
-            <div className="mt-5 flex flex-wrap items-center gap-4">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="available" defaultChecked={p.available} className="input" />
-                À venda
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" name="featured" defaultChecked={p.featured} className="input" />
-                Destaque
-              </label>
-              <button type="submit" className="btn-primary">Salvar</button>
-              <button formAction={duplicateProductAction} type="submit" className="btn-secondary">
-                <input type="hidden" name="id" value={p.id} />
-                Duplicar
-              </button>
-              <button formAction={deleteProductAction} type="submit" className="btn-secondary text-rose-600">
-                Remover
-              </button>
-            </div>
-          </form>
-        ))}
-        {products.length === 0 && (
-          <p className="text-muted text-center py-8">Nenhum produto cadastrado.</p>
+      <div className="mt-6 space-y-8">
+        {cats.length === 0 ? (
+          <p className="text-muted text-center py-8">
+            Nenhuma categoria cadastrada. Cadastre categorias em{" "}
+            <Link href="/admin/categorias">Categorias</Link> antes de adicionar produtos.
+          </p>
+        ) : (
+          <>
+            {cats.map((cat) => {
+              const prods = products.filter((p) => p.categoryId === cat.id);
+              return (
+                <section key={cat.id} className="card p-5">
+                  <div className="flex items-center justify-between gap-4 mb-4">
+                    <div>
+                      <h2 className="text-lg font-bold">{cat.name}</h2>
+                      <p className="text-muted text-sm">{prods.length} produto(s)</p>
+                    </div>
+                    {prods.length === 0 && <span className="text-xs text-muted">Vazia</span>}
+                  </div>
+                  {prods.length > 0 ? (
+                    <div className="space-y-5">
+                      {prods.map((p) => (
+                        <form key={p.id} action={updateProductAction} className="card p-4">
+                          <input type="hidden" name="id" value={p.id} />
+                          <div className="flex items-center justify-between gap-4 mb-3">
+                            <div>
+                              <h3 className="text-base font-bold">{p.name}</h3>
+                              <span className="text-muted text-sm">{p.sku || "—"}</span>
+                            </div>
+                            {salvo === p.id && (
+                              <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
+                                Salvo
+                              </span>
+                            )}
+                          </div>
+                          <Fields p={p} prefix={p.id} cats={cats} />
+                          <div className="mt-4 flex flex-wrap items-center gap-4">
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                name="available"
+                                defaultChecked={p.available}
+                                className="input"
+                              />
+                              À venda
+                            </label>
+                            <label className="flex items-center gap-2">
+                              <input
+                                type="checkbox"
+                                name="featured"
+                                defaultChecked={p.featured}
+                                className="input"
+                              />
+                              Destaque
+                            </label>
+                            <button type="submit" className="btn-primary">
+                              Salvar
+                            </button>
+                            <button
+                              formAction={duplicateProductAction}
+                              type="submit"
+                              className="btn-secondary"
+                            >
+                              <input type="hidden" name="id" value={p.id} />
+                              Duplicar
+                            </button>
+                            <button
+                              formAction={deleteProductAction}
+                              type="submit"
+                              className="btn-secondary text-rose-600"
+                            >
+                              Remover
+                            </button>
+                          </div>
+                        </form>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted">Nenhum produto nesta categoria.</p>
+                  )}
+                </section>
+              );
+            })}
+
+            {/* Produtos sem categoria */}
+            {(() => {
+              const semCategoria = products.filter((p) => !p.categoryId);
+              if (semCategoria.length === 0) return null;
+              return (
+                <section className="card p-5">
+                  <div className="flex items-center justify-between gap-4 mb-4">
+                    <div>
+                      <h2 className="text-lg font-bold">Sem categoria</h2>
+                      <p className="text-muted text-sm">
+                        {semCategoria.length} produto(s) sem categoria definida
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-5">
+                    {semCategoria.map((p) => (
+                      <form key={p.id} action={updateProductAction} className="card p-4">
+                        <input type="hidden" name="id" value={p.id} />
+                        <div className="flex items-center justify-between gap-4 mb-3">
+                          <div>
+                            <h3 className="text-base font-bold">{p.name}</h3>
+                            <span className="text-muted text-sm">{p.sku || "—"}</span>
+                          </div>
+                          {salvo === p.id && (
+                            <span className="text-xs bg-folha/20 text-folha-700 px-2 py-1 rounded">
+                              Salvo
+                            </span>
+                          )}
+                        </div>
+                        <Fields p={p} prefix={p.id} cats={cats} />
+                        <div className="mt-4 flex flex-wrap items-center gap-4">
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              name="available"
+                              defaultChecked={p.available}
+                              className="input"
+                            />
+                            À venda
+                          </label>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              name="featured"
+                              defaultChecked={p.featured}
+                              className="input"
+                            />
+                            Destaque
+                          </label>
+                          <button type="submit" className="btn-primary">
+                            Salvar
+                          </button>
+                          <button
+                            formAction={duplicateProductAction}
+                            type="submit"
+                            className="btn-secondary"
+                          >
+                            <input type="hidden" name="id" value={p.id} />
+                            Duplicar
+                          </button>
+                          <button
+                            formAction={deleteProductAction}
+                            type="submit"
+                            className="btn-secondary text-rose-600"
+                          >
+                            Remover
+                          </button>
+                        </div>
+                      </form>
+                    ))}
+                  </div>
+                </section>
+              );
+            })()}
+          </>
         )}
       </div>
 
