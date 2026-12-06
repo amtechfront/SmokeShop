@@ -3,7 +3,9 @@ import { rateLimit } from "@/lib/rate-limit";
 import { mpSignatureIsValid } from "@/lib/mp-signature";
 import { setOrderStatus } from "@/lib/orders";
 import { logSecurityEvent } from "@/lib/security-log";
+import { getDb } from "@/lib/db";
 import { client, Payment } from "@/lib/mercadopago";
+import type { InArgs } from "@libsql/client";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +109,31 @@ export async function POST(req: Request) {
       else if (statusMp === "rejected" || statusMp === "cancelled") statusLoja = "cancelado";
       else statusLoja = "aguardando_pagamento";
 
+      // Idempotência: se este payment_id já foi registrado neste pedido, não processa novamente.
+      const db = await getDb();
+      const existing = await db.execute({
+        sql: "SELECT mp_payment_id, status FROM orders WHERE id = ?",
+        args: [orderId] as InArgs,
+      });
+      const row = existing.rows[0] as unknown as Record<string, unknown> | undefined;
+      if (row && String(row.mp_payment_id ?? "") === dataIdStr) {
+        await logSecurityEvent({
+          eventType: "webhook_idempotent_skip",
+          path: "/api/webhook",
+          description: `Payment MP ${dataIdStr} já processado no pedido ${orderId}`,
+          severity: "low",
+          metadata: { mpPaymentId: dataIdStr, orderId },
+        });
+        return NextResponse.json({ ok: true });
+      }
+
       await setOrderStatus(orderId, statusLoja);
+
+      // Grava o payment_id para idempotência futura.
+      await db.execute({
+        sql: "UPDATE orders SET mp_payment_id = ? WHERE id = ?",
+        args: [dataIdStr, orderId] as InArgs,
+      });
 
       await logSecurityEvent({
         eventType: "webhook_processed",

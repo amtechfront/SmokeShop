@@ -76,7 +76,8 @@ const SCHEMA = [
     stock_applied INTEGER NOT NULL DEFAULT 0,
     stock_restored INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
-    paid_at TEXT
+    paid_at TEXT,
+    mp_payment_id TEXT DEFAULT ''
   )`,
   `CREATE TABLE IF NOT EXISTS order_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -120,6 +121,7 @@ const MIGRATE_EXISTING = [
   `ALTER TABLE orders ADD COLUMN customer_email TEXT DEFAULT ''`,
   `ALTER TABLE orders ADD COLUMN shipping_address TEXT DEFAULT ''`,
   `ALTER TABLE orders ADD COLUMN stock_restored INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE orders ADD COLUMN mp_payment_id TEXT DEFAULT ''`,
 ];
 
 // Uma conexão só por processo. O arquivo local serve para desenvolvimento;
