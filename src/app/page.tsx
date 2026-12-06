@@ -3,6 +3,7 @@ import { HowItWorks } from "@/components/HowItWorks";
 import BestSellers from "@/components/BestSellers";
 import { BrazilMap } from "@/components/BrazilMap";
 import PromocoesSemana from "@/components/PromocoesSemana";
+import Faq from "@/components/Faq";
 import { ConfiancaBar } from "@/components/ConfiancaBar";
 import CupomModal from "@/components/CupomModal";
 import { ScrollReveal } from "@/components/ScrollReveal";
@@ -34,6 +35,8 @@ export default async function Home() {
       <ScrollReveal delay={650} className="reveal-delay-3">
         <BrazilMap />
       </ScrollReveal>
+
+      <Faq />
 
       <CupomModal />
     </>

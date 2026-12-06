@@ -1,49 +1,112 @@
-export function Faq() {
-  const faqs = [
-    {
-      q: "Como faço uma compra?",
-      a: "Escolha os produtos, monte a sacola e finalize pelo WhatsApp ou pelo Mercado Pago (Pix ou cartão). Em seguida, confirmamos o pagamento e combinamos a entrega com você.",
-    },
-    {
-      q: "Como o frete é calculado?",
-      a: "O frete é calculado pelo seu CEP no checkout. Temos faixas por região e frete grátis acima de R$ 299,00.",
-    },
-    {
-      q: "Vocês vendem para menores de 18 anos?",
-      a: "Não. A loja é restrita a maiores de 18 anos. Você confirma a maioridade antes de navegar pelos produtos.",
-    },
-    {
-      q: "Posso pagar pelo WhatsApp?",
-      a: "Sim. Você pode finalizar o pedido pelo WhatsApp e combinar o pagamento diretamente com a loja, sem precisar de cartão.",
-    },
-    {
-      q: "Vocês entregam em todo o Brasil?",
-      a: "Sim. Enviamos de norte a sul. O valor e o prazo dependem da sua região e aparecem no checkout depois de informar o CEP.",
-    },
-  ];
+"use client";
+
+import { useState, useCallback } from "react";
+import { ScrollReveal } from "@/components/ScrollReveal";
+
+interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+const FAQS: FaqItem[] = [
+  {
+    id: "kit",
+    question: "Como funciona o Monte o seu kit?",
+    answer:
+      "No Monte o seu kit você escolhe os produtos que quer (seda, filtro, isqueiro, piteira e outros acessórios) e monta a sua sacola personalizada. Quando chegar ao valor do desconto ou brinde válido para o seu estado, o benefício é aplicado automaticamente. Atenção: os descontos do kit não acumulam com cupons de desconto extras — valide qual oferece mais vantagem antes de finalizar o pedido.",
+  },
+  {
+    id: "frete",
+    question: "Como é o cálculo de frete e o prazo de entrega?",
+    answer:
+      "O frete é calculado pelo seu CEP no checkout, com base nas faixas de região (Norte, Nordeste, Centro-Oeste, Sudeste, Sul). O prazo varia conforme a região e a transportadora. Em compras dentro do estado quando aplicável, o frete pode ser grátis — confira a regra no carrinho antes de finalizar. O pagamento é feito pelo Mercado Pago (Pix ou Cartão) e o rastreio é liberado após o envio.",
+  },
+  {
+    id: "pagamento",
+    question: "Posso pagar com Pix ou Cartão?",
+    answer:
+      "Sim. O pagamento é processado pelo Mercado Pago, aceitando Pix à vista ou cartão de crédito (com parcelamento, quando disponível). Após a confirmação do pagamento, seu pedido entra em produção e você recebe o código de rastreio por e-mail/WhatsApp.",
+  },
+  {
+    id: "idade",
+    question: "Preciso ter 18 anos para comprar?",
+    answer:
+      "Sim. Este site vende produtos de tabacaria e o acesso é restrito a maiores de 18 anos. Na primeira visita, você é perguntado se tem 18 anos ou mais. Se não tiver, não poderá navegar pela loja nem finalizar compras.",
+  },
+  {
+    id: "estoque",
+    question: "O que acontece se um produto esgotar enquanto estou comprando?",
+    answer:
+      "O estoque é atualizado em tempo real. Se um produto esgotar enquanto você preenche a sacola, ele será removido automaticamente no checkout e você será avisado. Produtos com estoque baixo (últimas unidades) são sinalizados com o selo “Últimas X”.",
+  },
+  {
+    id: "trocas",
+    question: "Posso trocar ou devolver um produto?",
+    answer:
+      "Sim. Você tem 30 dias para solicitar a primeira troca, grátis, desde que o produto esteja em condições originais de uso. Entre em contato pelo WhatsApp ou e-mail de suporte para iniciar a troca. O atendimento combina a coleta ou devolução com você.",
+  },
+  {
+    id: "sacola",
+    question: "Como monto a sacola e finalizo o pedido?",
+    answer:
+      "Escolha os produtos nas páginas de categoria ou no Monte o seu kit, adicione à sacola com a quantidade desejada e revise o resumo. No carrinho, você vê o total, o frete calculado pelo CEP e as opções de pagamento. Para finalizar, toque em “Pedir pelo WhatsApp” ou “Pagar com Pix ou Cartão” — o pedido sai pronto com um código e a entrega é combinada com você.",
+  },
+];
+
+export default function Faq() {
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const toggle = useCallback((id: string) => {
+    setOpenId((prev) => (prev === id ? null : id));
+  }, []);
 
   return (
-    <section id="duvidas" className="mx-auto max-w-6xl px-5 py-14 sm:px-6 sm:py-20 bg-ink/5 border-[4px] border-ink rounded-xl">
-      <div className="text-center mb-12">
-        <h2 className="text-4xl font-extrabold text-ink mb-4">Perguntas frequentes</h2>
-        <p className="text-lg text-ink-muted">Tudo que você precisa saber antes de pedir.</p>
-      </div>
-      <div className="space-y-3">
-        {faqs.map(({ q, a }, i) => (
-          <div
-            key={i}
-            className="group relative flex items-start gap-4 border-2 border-ink bg-paper rounded-lg p-5 duration-100 hover:translate-y-[-2px] hover:shadow-[6px_6px_0_var(--ink)] active:translate-y-[2px] active:shadow-[1px_1px_0_var(--ink)]"
-          >
-            <span className="flex shrink-0 items-center justify-center w-8 h-8 rounded-full border-2 border-ink bg-ink text-paper font-extrabold text-sm">
-              {i + 1}
-            </span>
-            <div>
-              <h3 className="font-bold text-terra-800 mb-1">{q}</h3>
-              <p className="text-ink text-sm leading-relaxed">{a}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
+    <ScrollReveal delay={800} className="reveal-delay-3">
+      <section id="perguntas-frequentes" className="mx-auto max-w-6xl px-5 py-16 sm:px-6 md:py-24 border-t-[3px] border-ink">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl sm:text-4xl font-extrabold">Perguntas frequentes</h2>
+          <p className="mt-4 text-xl text-muted">
+            Tudo o que você precisa saber antes de pedir.
+          </p>
+        </div>
+        <dl className="space-y-3" role="list">
+          {FAQS.map((item) => {
+            const isOpen = openId === item.id;
+            const controlsId = `faq-panel-${item.id}`;
+            return (
+              <div key={item.id} className="card overflow-hidden">
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-sun/50 transition-colors"
+                  aria-expanded={isOpen}
+                  aria-controls={controlsId}
+                  onClick={() => toggle(item.id)}
+                >
+                  <span className="text-xl font-bold">{item.question}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`shrink-0 text-ink transition-transform duration-200 ease-in-out ${
+                      isOpen ? "rotate-180" : ""
+                    }`}
+                  >
+                    ▾
+                  </span>
+                </button>
+                <div
+                  id={controlsId}
+                  role="region"
+                  aria-labelledby={`faq-${item.id}`}
+                  className="px-5 pb-4 border-t border-ink/20"
+                  style={{ maxHeight: isOpen ? 1000 : 0, overflow: "hidden" }}
+                >
+                  <p className="text-muted leading-relaxed">{item.answer}</p>
+                </div>
+              </div>
+            );
+          })}
+        </dl>
+      </section>
+    </ScrollReveal>
   );
 }
