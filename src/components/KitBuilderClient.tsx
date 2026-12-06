@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import KitProgressBar from "@/components/KitProgressBar";
+import KitCheckout from "@/components/KitCheckout";
 import {
   evaluateKitProgress,
   KitCatalogProduct,
@@ -82,6 +83,7 @@ export default function KitBuilderClient({
     {}
   );
   const [addedFeedback, setAddedFeedback] = useState<string | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const evaluation = useMemo(
     () => evaluateKitProgress(selectedItems, config),
@@ -187,12 +189,26 @@ export default function KitBuilderClient({
 
   const handleConfirmKit = () => {
     if (selectedItems.length === 0) return;
-    if (onAddKitToCart) {
-      onAddKitToCart(selectedItems, evaluation);
-    }
+    setAddedFeedback(null);
+    setCheckoutOpen(true);
+  };
+
+  const handleKitFinish = (resumo: {
+    items: SelectedKitItem[];
+    subtotalCents: number;
+    descontoCents: number;
+    freteCents: number;
+    totalCents: number;
+    pagamento: "pix" | "cartao";
+    protocolo: string;
+  }) => {
+    setCheckoutOpen(false);
     setAddedFeedback(
-      "Kit enviado para a sacola! Confira o desconto do kit e o brinde no resumo."
+      `Kit finalizado (protocolo ${resumo.protocolo}) e enviado para a sacola!`
     );
+    if (onAddKitToCart) {
+      onAddKitToCart(resumo.items, evaluation);
+    }
   };
 
   if (!config.enabled) {
@@ -202,6 +218,16 @@ export default function KitBuilderClient({
           A montagem personalizada de kit está temporariamente pausada.
         </p>
       </div>
+    );
+  }
+
+  if (checkoutOpen) {
+    return (
+      <KitCheckout
+        items={selectedItems}
+        config={config}
+        onFinish={handleKitFinish}
+      />
     );
   }
 
