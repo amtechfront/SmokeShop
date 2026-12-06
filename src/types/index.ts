@@ -14,6 +14,8 @@ export interface Product {
   art: ArtKey;
   image: string;
   available: boolean;
+  /** Destaque na home (mais vendidos) */
+  featured: boolean;
 }
 
 export interface CartItem {

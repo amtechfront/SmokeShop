@@ -47,6 +47,7 @@ function readProduct(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "");
   const art = String(formData.get("art") ?? "");
+  const featured = formData.get("featured") === "on";
   const price = Number(String(formData.get("price") ?? "").replace(",", "."));
   const stock = Number(formData.get("stock"));
   const valid =
@@ -57,7 +58,7 @@ function readProduct(formData: FormData) {
     (ART_KEYS as readonly string[]).includes(art) &&
     Number.isFinite(price) && price > 0 && price <= 10000 &&
     Number.isInteger(stock) && stock >= 0 && stock <= 100000;
-  return valid ? { name, unit, description, category, art, priceCents: Math.round(price * 100), stock } : null;
+  return valid ? { name, unit, description, category, art, priceCents: Math.round(price * 100), stock, featured } : null;
 }
 
 export async function updateProductAction(formData: FormData) {
@@ -68,9 +69,8 @@ export async function updateProductAction(formData: FormData) {
 
   const db = await getDb();
   await db.execute({
-    sql: `UPDATE products SET name = ?, unit = ?, description = ?, category = ?, art = ?, price_cents = ?, stock = ?, available = ?
-          WHERE id = ?`,
-    args: [p.name, p.unit, p.description, p.category, p.art, p.priceCents, p.stock, formData.get("available") ? 1 : 0, id],
+    sql: `UPDATE products SET name = ?, unit = ?, description = ?, category = ?, art = ?, price_cents = ?, stock = ?, available = ?, featured = ? WHERE id = ?`,
+    args: [p.name, p.unit, p.description, p.category, p.art, p.priceCents, p.stock, formData.get("available") ? 1 : 0, p.featured ? 1 : 0, id],
   });
   redirect(`/admin/produtos?salvo=${id}`);
 }
@@ -98,9 +98,9 @@ export async function createProductAction(formData: FormData) {
   const id = `prod_${slug}`;
   const pos = Number((await db.execute("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM products")).rows[0].p);
   await db.execute({
-    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?)`,
-    args: [id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.stock, p.art, pos],
+    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position, featured)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?, ?)`,
+    args: [id, slug, p.name, p.category, p.description, p.unit, p.priceCents, p.stock, p.art, pos, p.featured ? 1 : 0],
   });
   redirect(`/admin/produtos?salvo=${id}`);
 }

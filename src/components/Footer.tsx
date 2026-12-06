@@ -15,9 +15,6 @@ export function Footer() {
         <span className="font-display text-2xl">
           {BRAND.name}<span className="text-sun">{BRAND.suffix}</span>
         </span>
-        <p className="w-full text-paper/70 sm:w-auto text-sm italic mt-2">
-          Seda na mão, atitude na veia.
-        </p>
         <nav aria-label="Rodapé" className="flex flex-wrap gap-x-6 gap-y-1 font-medium">
           <Link href="/#produtos" className="hover:text-sun">Produtos</Link>
           <Link href="/#como-funciona" className="hover:text-sun">Como funciona</Link>

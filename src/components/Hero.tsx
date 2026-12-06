@@ -16,10 +16,10 @@ export function Hero() {
             <span className="accent-text">com alma roots.</span>
           </h1>
           <p className="mt-6 max-w-lg text-xl leading-snug text-muted">
-            Escolha os produtos, monte a sacola e peça pelo WhatsApp. A gente confirma o pagamento e combina a entrega com você.
+            Tudo para a sua sessão em um só lugar. Confira nosso catálogo!
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
-            <Link href="#produtos" className="btn-primary">Ver os produtos</Link>
+            <Link href="/produtos" className="btn-primary">Ver todos os produtos</Link>
             <Link href="#como-funciona" className="btn-secondary">Como funciona</Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-medium">

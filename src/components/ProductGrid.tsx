@@ -3,9 +3,9 @@ import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES } from "@/data/categories";
 import { getProducts } from "@/lib/catalog";
 
-export async function ProductGrid({ categoria }: { categoria?: string }) {
+export async function ProductGrid({ categoria, featured }: { categoria?: string; featured?: boolean }) {
   const filter = CATEGORIES.find((c) => c.id === categoria)?.id;
-  const all = (await getProducts()).filter((p) => p.available);
+  const all = (await getProducts({ featured })).filter((p) => p.available);
   const products = filter ? all.filter((p) => p.category === filter) : all;
 
   return (

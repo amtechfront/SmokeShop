@@ -17,7 +17,8 @@ const SCHEMA = [
     art TEXT NOT NULL,
     image TEXT NOT NULL DEFAULT '',
     available INTEGER NOT NULL DEFAULT 1,
-    position INTEGER NOT NULL DEFAULT 0
+    position INTEGER NOT NULL DEFAULT 0,
+    featured INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
@@ -66,9 +67,9 @@ async function init(): Promise<Client> {
 
 async function seed(db: Client) {
   const stmts: InStatement[] = seedProducts.map((p, i) => ({
-    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [p.id, p.slug, p.name, p.category, p.description, p.unit, Math.round(p.price * 100), p.stock, p.art, p.image, p.available ? 1 : 0, i],
+    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position, featured)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [p.id, p.slug, p.name, p.category, p.description, p.unit, Math.round(p.price * 100), p.stock, p.art, p.image, p.available ? 1 : 0, i, p.featured ? 1 : 0],
   }));
   await db.batch(stmts, "write");
 }

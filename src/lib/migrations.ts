@@ -24,6 +24,16 @@ const MIGRATIONS: Migration[] = [
       });
     },
   },
+  {
+    id: 2,
+    name: "add_featured_column",
+    up: async (db) => {
+      await db.execute({
+        sql: `ALTER TABLE products ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
+        args: [],
+      });
+    },
+  },
 ];
 
 export async function runMigrations(db: Client): Promise<void> {

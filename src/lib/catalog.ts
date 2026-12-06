@@ -15,12 +15,16 @@ function toProduct(r: Record<string, unknown>): Product {
     art: r.art as ArtKey,
     image: String(r.image),
     available: Number(r.available) === 1,
+    featured: Number(r.featured) === 1,
   };
 }
 
-export async function getProducts(): Promise<Product[]> {
+export async function getProducts({ featured }: { featured?: boolean } = {}): Promise<Product[]> {
   const db = await getDb();
-  const { rows } = await db.execute("SELECT * FROM products ORDER BY position, name");
+  const sql = featured
+    ? "SELECT * FROM products WHERE featured = 1 AND available = 1 ORDER BY position, name"
+    : "SELECT * FROM products WHERE available = 1 ORDER BY position, name";
+  const { rows } = await db.execute(sql);
   return rows.map(toProduct);
 }
 
