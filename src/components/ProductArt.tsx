@@ -92,6 +92,9 @@ function glyphs(color: string): Record<ArtKey, ReactNode> {
 
 /** Desenho de produto em estilo adesivo: cor chapada e contorno preto grosso. */
 export function ProductArt({ art, ink, className, label }: { art: ArtKey; ink: string; className?: string; label?: string }) {
+  const glyphMap = glyphs(ink);
+  const glyph = glyphMap[art] ?? glyphMap["seda"];
+
   return (
     <svg
       viewBox="0 0 100 100"
@@ -101,7 +104,7 @@ export function ProductArt({ art, ink, className, label }: { art: ArtKey; ink: s
       className={className}
     >
       <g stroke={INK} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-        {glyphs(ink)[art]}
+        {glyph}
       </g>
     </svg>
   );
