@@ -20,9 +20,9 @@ async function BestSellers() {
   }
 
   return (
-    <section id="mais-vendidos" className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
+    <section id="mais-vendidos" className="mx-auto max-w-6xl px-5 py-10 sm:py-14">
       <h2 className="text-3xl sm:text-4xl text-center">Mais Vendidos</h2>
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-center">
+      <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-center">
         {destaques.map((p) => (
           <ProductCard key={p.id} product={p} />
         ))}
