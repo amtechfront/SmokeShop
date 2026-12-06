@@ -64,6 +64,29 @@ function glyphs(color: string): Record<ArtKey, ReactNode> {
         <rect x="43" y="42" width="14" height="14" rx="3" fill="#f2b705" />
       </>
     ),
+    tesoura: (
+      <>
+        <path d="M30 30Q50 10 70 30L80 40Q90 50 90 65Q90 80 80 85L45 85Q30 85 20 65Q10 45 20 35Z" fill={color} />
+        <path d="M50 45L60 55" fill="none" />
+        <circle cx="30" cy="75" r="3" fill={INK} />
+        <circle cx="70" cy="75" r="3" fill={INK} />
+      </>
+    ),
+    slick: (
+      <>
+        <circle cx="50" cy="50" r="22" fill={color} />
+        <circle cx="50" cy="50" r="18" fill={CREAM} stroke={INK} strokeWidth="2" />
+        <path d="M34 50Q50 32 66 50Q50 68 34 50Z" fill={CREAM} />
+        <circle cx="50" cy="50" r="2" fill={INK} />
+      </>
+    ),
+    cuia: (
+      <>
+        <path d="M30 40Q50 20 70 40Q90 60 90 80Q90 95 70 95L30 95Q10 95 10 80Q10 60 30 40Z" fill={color} />
+        <path d="M30 45Q50 30 70 45Q50 55 30 45Z" fill={CREAM} />
+        <rect x="42" y="62" width="16" height="22" rx="4" fill={color} />
+      </>
+    ),
   };
 }
 

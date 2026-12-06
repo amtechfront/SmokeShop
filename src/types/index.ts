@@ -1,5 +1,5 @@
 export type CategoryId = "sedas" | "filtros" | "isqueiros" | "acessorios";
-export type ArtKey = "seda" | "filtro" | "isqueiro" | "bandeja" | "grinder" | "piteira" | "estojo";
+export type ArtKey = "seda" | "filtro" | "isqueiro" | "bandeja" | "grinder" | "piteira" | "estojo" | "tesoura" | "slick" | "cuia";
 
 export interface Product {
   id: string;
