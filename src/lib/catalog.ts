@@ -14,6 +14,9 @@ function toProduct(r: Record<string, unknown>): Product {
     stock: Number(r.stock),
     art: r.art as ArtKey,
     image: String(r.image),
+    images: JSON.parse(String(r.images_json ?? '[]')),
+    variants: JSON.parse(String(r.variants_json ?? '[]')),
+    sku: String(r.sku ?? ''),
     available: Number(r.available) === 1,
     featured: Number(r.featured) === 1,
   };

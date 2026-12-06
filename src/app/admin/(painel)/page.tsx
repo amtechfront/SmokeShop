@@ -42,7 +42,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                   <td><Link href={`/admin/pedidos/${o.id}`} className="font-bold text-leaf underline underline-offset-4">#{o.id}</Link></td>
                   <td>{formatDateTime(o.createdAt)}</td>
                   <td>{CHANNEL_LABEL[o.channel] ?? o.channel}</td>
-                  <td><span className={`badge badge-${o.status}`}>{STATUS_LABEL[o.status]}</span></td>
+                  <td><span className={`badge badge-${o.status}`}>{(STATUS_LABEL as Record<string, string>)[o.status]}</span></td>
                   <td>{formatBRL(o.totalCents / 100)}</td>
                 </tr>
               ))}

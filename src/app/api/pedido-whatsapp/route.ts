@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const resolved = await resolveLines(body?.items);
     if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: resolved.status });
 
-    const order = await createOrder(resolved.lines, resolved.totalCents);
+    const order = await createOrder({ lines: resolved.lines, totalCents: resolved.totalCents });
     return NextResponse.json({
       orderId: order.id,
       message: orderMessage(order.id, resolved.lines, resolved.totalCents),

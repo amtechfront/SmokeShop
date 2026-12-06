@@ -23,7 +23,7 @@ export default async function PedidoPage({
       <Link href="/admin" className="text-muted hover:text-leaf">← Voltar para os pedidos</Link>
       <h1 className="mt-4 text-2xl font-extrabold">Pedido #{order.id}</h1>
       <p className="mt-2 flex flex-wrap items-center gap-3 text-lg">
-        <span className={`badge badge-${order.status}`}>{STATUS_LABEL[order.status]}</span>
+        <span className={`badge badge-${order.status}`}>{(STATUS_LABEL as Record<string, string>)[order.status]}</span>
         <span className="text-muted">{CHANNEL_LABEL[order.channel] ?? order.channel} · criado em {formatDateTime(order.createdAt)}</span>
       </p>
 

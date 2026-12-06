@@ -102,10 +102,10 @@ export async function POST(req: Request) {
       }
 
       const statusMp = String(payment.status);
-      let statusLoja: "aguardando_contato" | "pago" | "enviado" | "cancelado";
-      if (statusMp === "approved") statusLoja = "pago";
+      let statusLoja: "aguardando_pagamento" | "pagamento_confirmado" | "enviado" | "cancelado";
+      if (statusMp === "approved") statusLoja = "pagamento_confirmado";
       else if (statusMp === "rejected" || statusMp === "cancelled") statusLoja = "cancelado";
-      else statusLoja = "aguardando_contato";
+      else statusLoja = "aguardando_pagamento";
 
       await setOrderStatus(orderId, statusLoja);
 

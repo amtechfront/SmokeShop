@@ -13,23 +13,68 @@ const SCHEMA = [
     description TEXT NOT NULL,
     unit TEXT NOT NULL,
     price_cents INTEGER NOT NULL,
+    price_promo_cents INTEGER DEFAULT NULL,
+    sku TEXT DEFAULT '',
     stock INTEGER NOT NULL DEFAULT 0,
+    weight_g INTEGER DEFAULT NULL,
+    width_cm INTEGER DEFAULT NULL,
+    height_cm INTEGER DEFAULT NULL,
+    depth_cm INTEGER DEFAULT NULL,
+    category_id TEXT DEFAULT NULL,
     art TEXT NOT NULL,
     image TEXT NOT NULL DEFAULT '',
+    images_json TEXT NOT NULL DEFAULT '[]',
+    variants_json TEXT NOT NULL DEFAULT '[]',
     available INTEGER NOT NULL DEFAULT 1,
     position INTEGER NOT NULL DEFAULT 0,
     featured INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS categories (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    slug TEXT NOT NULL UNIQUE,
+    parent_id TEXT DEFAULT NULL,
+    position INTEGER NOT NULL DEFAULT 0
+  )`,
   `CREATE TABLE IF NOT EXISTS config (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE TABLE IF NOT EXISTS site_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+  )`,
+  `CREATE TABLE IF NOT EXISTS coupons (
+    code TEXT PRIMARY KEY,
+    type TEXT NOT NULL CHECK (type IN ('percent','fixed')),
+    value_cents INTEGER NOT NULL,
+    min_subtotal_cents INTEGER NOT NULL DEFAULT 0,
+    max_uses INTEGER DEFAULT NULL,
+    used_count INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT DEFAULT NULL,
+    active INTEGER NOT NULL DEFAULT 1
+  )`,
+  `CREATE TABLE IF NOT EXISTS banners (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL DEFAULT '',
+    image_desktop TEXT NOT NULL DEFAULT '',
+    image_mobile TEXT NOT NULL DEFAULT '',
+    link_url TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS orders (
     id TEXT PRIMARY KEY,
     channel TEXT NOT NULL,
     status TEXT NOT NULL,
     total_cents INTEGER NOT NULL,
+    tracking_code TEXT DEFAULT '',
+    customer_name TEXT DEFAULT '',
+    customer_phone TEXT DEFAULT '',
+    customer_email TEXT DEFAULT '',
+    shipping_address TEXT DEFAULT '',
     stock_applied INTEGER NOT NULL DEFAULT 0,
+    stock_restored INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     paid_at TEXT
   )`,
@@ -40,10 +85,32 @@ const SCHEMA = [
     product_name TEXT NOT NULL,
     unit TEXT NOT NULL,
     quantity INTEGER NOT NULL,
-    unit_cents INTEGER NOT NULL
+    unit_cents INTEGER NOT NULL,
+    variant_label TEXT DEFAULT ''
   )`,
   `CREATE INDEX IF NOT EXISTS idx_orders_created ON orders (created_at)`,
   `CREATE INDEX IF NOT EXISTS idx_items_order ON order_items (order_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories (parent_id)`,
+];
+
+// ALTER TABLEs para bancos existentes (bancos criados antes desta migration)
+const MIGRATE_EXISTING = [
+  `ALTER TABLE products ADD COLUMN price_promo_cents INTEGER DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN sku TEXT DEFAULT ''`,
+  `ALTER TABLE products ADD COLUMN weight_g INTEGER DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN width_cm INTEGER DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN height_cm INTEGER DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN depth_cm INTEGER DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN category_id TEXT DEFAULT NULL`,
+  `ALTER TABLE products ADD COLUMN images_json TEXT NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE products ADD COLUMN variants_json TEXT NOT NULL DEFAULT '[]'`,
+  `ALTER TABLE order_items ADD COLUMN variant_label TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN tracking_code TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN customer_name TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN customer_phone TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN customer_email TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN shipping_address TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN stock_restored INTEGER NOT NULL DEFAULT 0`,
 ];
 
 // Uma conexão só por processo. O arquivo local serve para desenvolvimento;
@@ -63,6 +130,15 @@ async function init(): Promise<Client> {
   const db = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
   await db.execute("PRAGMA foreign_keys = ON");
   await db.batch(SCHEMA, "write");
+
+  // Aplica ALTER TABLEs em bancos existentes (ignora erro se coluna já existir)
+  for (const stmt of MIGRATE_EXISTING) {
+    try {
+      await db.execute({ sql: stmt, args: [] });
+    } catch {
+      // coluna já existe — ignora
+    }
+  }
 
   const { rows } = await db.execute("SELECT COUNT(*) AS n FROM products");
   if (Number(rows[0].n) === 0) await seed(db);
