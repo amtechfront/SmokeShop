@@ -19,7 +19,7 @@ export function Hero() {
             Tudo para a sua sessão em um só lugar. Confira nosso catálogo!
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
-            <Link href="/produtos" className="btn-primary">Ver todos os produtos</Link>
+            <Link href="/produtos" className="btn-primary">Tudo para a sua sessão em um só lugar. Confira nosso catálogo!</Link>
             <Link href="#como-funciona" className="btn-secondary">Como funciona</Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-medium">
