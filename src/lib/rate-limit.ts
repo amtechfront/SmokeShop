@@ -10,15 +10,29 @@ const store = new Map<string, RateLimitEntry>();
 const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS = 10;
 
+// Headers injetados apenas por proxies confiáveis (Vercel, Cloudflare).
+// O cliente NÃO pode falsificar esses headers quando a aplicação está atrás
+// desses proxies, porque o proxy sobrescreve ou ignora o valor enviado pelo cliente.
+const TRUSTED_HEADERS = ["x-vercel-ip", "cf-connecting-ip", "x-real-ip"];
+
 function getIdentifier(reqHeaders: Headers): string {
-  const vercelIp = reqHeaders.get("x-vercel-ip");
-  const cfIp = reqHeaders.get("cf-connecting-ip");
-  if (vercelIp) return vercelIp.trim();
-  if (cfIp) return cfIp.trim();
+  // 1. Proxies confiáveis (não spoofáveis pelo cliente quando atrás deles)
+  for (const header of TRUSTED_HEADERS) {
+    const value = reqHeaders.get(header);
+    if (value) {
+      const first = value.split(",")[0]?.trim();
+      if (first) return first;
+    }
+  }
+
+  // 2. x-forwarded-for é spoofável pelo cliente. Só usamos como fallback
+  //    quando não há proxy confiável na frente da aplicação.
   const forwarded = reqHeaders.get("x-forwarded-for");
-  const real = reqHeaders.get("x-real-ip");
-  const ip = forwarded?.split(",")[0]?.trim() || real || "unknown";
-  return ip;
+  if (forwarded) {
+    return "forwarded:" + forwarded.split(",")[0]?.trim();
+  }
+
+  return "unknown";
 }
 
 export function getClientIp(reqHeaders: Headers): string {

@@ -12,7 +12,14 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET;
   if (!SECRET) {
-    return NextResponse.json({ error: "Servidor não configurado para webhook." }, { status: 500 });
+    await logSecurityEvent({
+      eventType: "webhook_missing_secret",
+      path: "/api/webhook",
+      description: "Webhook do Mercado Pago chamado sem MERCADOPAGO_WEBHOOK_SECRET configurado.",
+      severity: "high",
+      metadata: { ip: req.headers.get("x-forwarded-for") ?? "unknown" },
+    });
+    return NextResponse.json({ error: "Erro interno do servidor." }, { status: 500 });
   }
 
   const rl = rateLimit(req.headers);

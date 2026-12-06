@@ -105,6 +105,9 @@ O link "Monte seu kit" fica visível no Header.
 - Cookie de sessão __Host-admin_session (HttpOnly, SameSite=Strict, Secure)
 - ADMIN_SESSION_SECRET obrigatório (32+ caracteres)
 - Rate limit em rotas públicas e login (10 req/min por IP, ban temporário por bruteforce)
+  - Prioriza headers injetados por proxy confiável (x-vercel-ip, cf-connecting-ip, x-real-ip)
+  - x-forwarded-for só é usado como fallback quando não há proxy na frente — evitando bypass por IP spoofável
+- Webhook do Mercado Pago retorna erro genérico quando MERCADOPAGO_WEBHOOK_SECRET não está configurado (não vaza motivo interno)
 - Headers HTTP: CSP, X-Frame-Options: DENY, X-Content-Type-Options: nosniff, Referrer-Policy, Permissions-Policy
 - Webhook do Mercado Pago com assinatura obrigatória, proteção contra replay (5 min) e idempotência por mp_payment_id
 - Todas as queries são parametrizadas (proteção contra SQL injection)
