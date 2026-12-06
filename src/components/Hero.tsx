@@ -1,8 +1,5 @@
 import Link from "next/link";
 import { ProductArt } from "@/components/ProductArt";
-import { ConfiancaBar } from "@/components/ConfiancaBar";
-
-const TRUST = ["Pedido pelo WhatsApp", "Entrega combinada com você", "Só para maiores de 18 anos"];
 
 export function Hero() {
   return (
@@ -23,22 +20,6 @@ export function Hero() {
               Ver catálogo e comprar
             </Link>
           </div>
-          <div className="mt-8 grid gap-3 sm:grid-cols-3 text-center">
-            {TRUST.map((t, i) => {
-              const bg = i === 0 ? "bg-leaf/10" : i === 1 ? "bg-sun/10" : "bg-fire/10";
-              return (
-                <div key={t} className={`card p-3 ${bg} border-ink/30`}>
-                  <span aria-hidden="true" className="text-2xl mb-2 block">
-                    {i === 0 ? "💬" : i === 1 ? "🚚" : "🔞"}
-                  </span>
-                  <p className="text-sm font-bold text-ink uppercase tracking-wide leading-tight">
-                    {t}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-          <ConfiancaBar className="mt-8 pt-0 border-t border-ink/20" />
         </div>
 
         <div className="relative mx-auto grid aspect-square w-full max-w-md place-items-center" aria-hidden="true">
