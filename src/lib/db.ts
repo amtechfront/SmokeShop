@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client, type InStatement } from "@libsql/client";
 import { seedProducts } from "@/data/seed";
+import { CATEGORIES } from "@/data/categories";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS products (
@@ -176,10 +177,34 @@ async function init(): Promise<Client> {
 }
 
 async function seed(db: Client) {
+  // 1. Popular categorias (idempotente)
+  const catStmts: InStatement[] = CATEGORIES.map((c, i) => ({
+    sql: `INSERT INTO categories (id, name, slug, parent_id, position) VALUES (?, ?, ?, NULL, ?)
+          ON CONFLICT(id) DO NOTHING`,
+    args: [`cat_${c.id}`, c.label, c.id, i],
+  }));
+  await db.batch(catStmts, "write");
+
+  const catBySlug: Record<string, string> = {};
+  for (const c of CATEGORIES) catBySlug[c.id] = `cat_${c.id}`;
+
+  // 2. Popular produtos
   const stmts: InStatement[] = seedProducts.map((p, i) => ({
-    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position, featured)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [p.id, p.slug, p.name, p.category, p.description, p.unit, Math.round(p.price * 100), p.stock, p.art, p.image, p.available ? 1 : 0, i, p.featured ? 1 : 0],
+    sql: `INSERT INTO products (id, slug, name, category, description, unit, price_cents, stock, art, image, available, position, featured, category_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    args: [p.id, p.slug, p.name, p.category, p.description, p.unit, Math.round(p.price * 100), p.stock, p.art, p.image, p.available ? 1 : 0, i, p.featured ? 1 : 0, catBySlug[p.category] ?? null],
   }));
   await db.batch(stmts, "write");
+
+  // 3. Vincular produtos existentes a categorias (bancos já criados)
+  for (const [slug, catId] of Object.entries(catBySlug)) {
+    try {
+      await db.execute({
+        sql: `UPDATE products SET category_id = ? WHERE category = ? AND (category_id IS NULL OR category_id = '')`,
+        args: [catId, slug],
+      });
+    } catch {
+      // ignora se coluna não existir em bancos muito antigos
+    }
+  }
 }
