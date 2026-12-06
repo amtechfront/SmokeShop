@@ -23,7 +23,7 @@ export function Hero() {
               Ver catálogo e comprar
             </Link>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-medium">
+          <ul className="mt-8 flex flex-wrap justify-between gap-x-6 gap-y-2 font-medium text-center">
             {TRUST.map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink bg-[#2f9e4f] text-xs font-extrabold text-paper">
