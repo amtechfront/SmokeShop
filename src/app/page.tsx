@@ -4,7 +4,6 @@ import BestSellers from "@/components/BestSellers";
 import { BrazilMap } from "@/components/BrazilMap";
 import PromocoesSemana from "@/components/PromocoesSemana";
 import Faq from "@/components/Faq";
-import { ConfiancaBar } from "@/components/ConfiancaBar";
 import CupomModal from "@/components/CupomModal";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { getProducts } from "@/lib/catalog";
@@ -23,10 +22,6 @@ export default async function Home() {
       {/* O Hero fica fora do ScrollReveal: é a primeira coisa que a pessoa vê e já tem a própria animação */}
       <section className="scroll-snap-align-start py-14 sm:py-20">
         <Hero />
-      </section>
-
-      <section className="scroll-snap-align-start py-10 sm:py-14">
-        <ConfiancaBar />
       </section>
 
       <section className="scroll-snap-align-start py-14 sm:py-20">
