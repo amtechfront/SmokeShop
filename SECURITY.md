@@ -42,15 +42,15 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 
 ### Camada 4 — Banco de dados (`src/lib/db.ts`)
 
-- **Desenvolvimento:** SQLite local (`data/tabacaria.db`) via `@libsql/client`.
+- **Desenvolvimento:** SQLite local (`data/smokeshop.db`) via `@libsql/client`.
 - **Produção:** Turso (`DATABASE_URL` + `DATABASE_AUTH_TOKEN`) com conexão TLS.
 - **Queries:** Todas parametrizadas (args bind), sem concatenação de strings SQL → proteção contra SQL injection.
-- **Schema:** `products`, `variants`, `orders`, `order_items` com chaves estrangeiras e índices.
+- **Schema:** `products`, `orders`, `order_items` com chaves estrangeiras e índices.
 - **Seed:** Popula automaticamente se o banco estiver vazio.
 
 ### Camada 5 — Checkout e pedidos (`src/app/api/checkout/route.ts`, `src/lib/orders.ts`)
 
-- **Preço e estoque:** Vêm sempre do banco; o cliente envia apenas `variantId` e `quantity`. O servidor valida estoque real e limites (quantidade 1–10).
+- **Preço e estoque:** Vêm sempre do banco; o cliente envia apenas `productId` e `quantity`. O servidor valida estoque real e limites (quantidade 1–20).
 - **Transações:** Criação de pedido e baixa de estoque em transação ACID.
 - **Código do pedido:** `randomBytes(6)` com alfabeto sem caracteres ambíguos, com retry em caso de colisão.
 
@@ -107,7 +107,7 @@ Copie a saída para `ADMIN_PASSWORD_HASH` no `.env.local`.
 
 | Prioridade | Item | Detalhe |
 |------------|------|---------|
-| 1 | Rate limiting | Login e rotas públicas (`/api/checkout`, `/api/pedido-whatsapp`) já têm limite de IP (10 req/min). |
-| 2 | Banco criptografado em repouso | `data/tabacaria.db` é um arquivo SQLite comum no disco. Em produção, usar Turso com TLS + auth token. |
+| 1 | Rate limiting | Login e rotas públicas (`/api/checkout`, `/api/pedido-whatsapp`, `/api/frete`) já têm limite de IP (10 req/min) com ban temporário por bruteforce. |
+| 2 | Banco criptografado em repouso | `data/smokeshop.db` é um arquivo SQLite comum no disco. Em produção, usar Turso com TLS + auth token. |
 | 3 | Auditoria | Log de quem alterou status de pedidos/produtos no admin (quando, qual IP, qual ação). |
 | 4 | Dependências | Rodar `npm audit` periodicamente e manter `@libsql/client` e `mercadopago` atualizados. |
