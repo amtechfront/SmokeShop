@@ -22,7 +22,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <input
               id="hero-title"
               name="key"
-              value="hero_title"
+              defaultValue="hero_title"
               hidden
             />
             <input
@@ -42,7 +42,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <input
               id="hero-subtitle-key"
               name="key"
-              value="hero_subtitle"
+              defaultValue="hero_subtitle"
               hidden
             />
             <input
@@ -67,7 +67,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <input
               id="coupon-code-key"
               name="key"
-              value="coupon_code"
+              defaultValue="coupon_code"
               hidden
             />
             <input
@@ -83,7 +83,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <input
               id="coupon-discount-key"
               name="key"
-              value="coupon_discount"
+              defaultValue="coupon_discount"
               hidden
             />
             <input
@@ -101,7 +101,7 @@ export default async function ConfigPage({ searchParams }: { searchParams: Promi
             <input
               id="coupon-min-key"
               name="key"
-              value="coupon_min_subtotal"
+              defaultValue="coupon_min_subtotal"
               hidden
             />
             <input
