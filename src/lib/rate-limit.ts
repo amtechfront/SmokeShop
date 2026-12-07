@@ -1,13 +1,35 @@
+import "server-only";
+import fs from "node:fs";
+import path from "node:path";
 import { recordFailedAttempt, isIpBanned } from "@/lib/ip-ban";
+import { setStoreEntry, clearExpiredStoreEntries } from "@/lib/rate-limit-store";
 
 interface RateLimitEntry {
   count: number;
   resetAt: number;
 }
 
-const store = new Map<string, RateLimitEntry>();
+// Cache em memória para leitura rápida durante a execução do processo.
+// É carregado do store persistente ao iniciar e mantido sincronizado com ele
+// a cada operação, de forma que um reinício do servidor não zerá os contadores
+// (achado Medium do pentest: rate limit em memória perdido em restart).
+const memoryStore = new Map<string, RateLimitEntry>();
 const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS = 10;
+
+// Popula o cache a partir do disco (ignora erros de leitura, começa vazio).
+const RATE_LIMIT_FILE = path.resolve(process.cwd(), "data", "rate-limit.json");
+try {
+  const raw = fs.readFileSync(RATE_LIMIT_FILE, "utf8");
+  const parsed = JSON.parse(raw);
+  if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+    for (const [ip, entry] of Object.entries(parsed as Record<string, RateLimitEntry>)) {
+      memoryStore.set(ip, entry);
+    }
+  }
+} catch {
+  // começa vazio se não houver arquivo ainda
+}
 
 // Headers injetados apenas por proxies confiáveis (Vercel, Cloudflare).
 // O cliente NÃO pode falsificar esses headers quando a aplicação está atrás
@@ -61,9 +83,11 @@ export function rateLimit(reqHeaders: Headers): {
     };
   }
   const now = Date.now();
-  const entry = store.get(ip);
+  const entry = memoryStore.get(ip);
   if (!entry || now > entry.resetAt) {
-    store.set(ip, { count: 1, resetAt: now + WINDOW_MS });
+    const fresh = { count: 1, resetAt: now + WINDOW_MS };
+    memoryStore.set(ip, fresh);
+    setStoreEntry(ip, fresh);
     return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS, ip, banned: false };
   }
   if (entry.count >= MAX_REQUESTS) {
@@ -79,26 +103,31 @@ export function rateLimit(reqHeaders: Headers): {
     };
   }
   entry.count++;
+  setStoreEntry(ip, entry);
   return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt, ip, banned: false };
 }
 
 export function rateLimitKey(key: string): { ok: boolean; remaining: number; resetAt: number } {
   const now = Date.now();
-  const entry = store.get(key);
+  const entry = memoryStore.get(key);
   if (!entry || now > entry.resetAt) {
-    store.set(key, { count: 1, resetAt: now + WINDOW_MS });
+    const fresh = { count: 1, resetAt: now + WINDOW_MS };
+    memoryStore.set(key, fresh);
+    setStoreEntry(key, fresh);
     return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS };
   }
   if (entry.count >= MAX_REQUESTS) {
     return { ok: false, remaining: 0, resetAt: entry.resetAt };
   }
   entry.count++;
+  setStoreEntry(key, entry);
   return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt };
 }
 
 setInterval(() => {
   const now = Date.now();
-  for (const [key, entry] of store.entries()) {
-    if (now > entry.resetAt) store.delete(key);
+  for (const [key, entry] of memoryStore.entries()) {
+    if (now > entry.resetAt) memoryStore.delete(key);
   }
+  clearExpiredStoreEntries(now);
 }, WINDOW_MS);

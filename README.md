@@ -242,6 +242,26 @@ Rotas da API:
 
 ---
 
+## Relatório — Rate limit persistente (anti-bruteforce sobrevive a reinício)
+
+**O que mudou:** o rate limit de rotas públicas e login não usa mais um `Map` apenas em memória. Agora mantém um cache em memória (leitura rápida) **sincronizado com um arquivo JSON persistente** (`data/rate-limit.json`), de forma que um reinício do servidor não zera os contadores nem os bans de IP.
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/lib/rate-limit-store.ts` | Novo módulo: leitura/escrita síncrona de contadores de rate limit em `data/rate-limit.json`, com limpeza de entradas expiradas. |
+| `src/lib/rate-limit.ts` | Carrega contadores do disco no início do processo; persiste cada atualização (`setStoreEntry`) no arquivo; limpa expirados do disco no interval periódico. API mantida síncrona (mesma assinatura), todos os chamadores continuam funcionando sem mudança. |
+
+**Comportamento:**
+
+- Antes: reiniciar o servidor zerava todos os contadores de requisição e bans de IP, liberando bruteforce imediatamente após o restart (achado Medium do pentest).
+- Depois: contadores e bans sobrevivem a reinício porque são gravados em `data/rate-limit.json` a cada operação. O bans de IP já persistiam via `src/lib/ip-ban.ts`; agora o rate limit também persiste.
+
+**Verificação:** `npm test` (16 testes passando), `npm run lint` (0 erros), `npm run build` (compilou com TypeScript OK).
+
+---
+
 ## Relatório de segurança / pentest (rotas públicas)
 
 `PENTEST-RELATORIO.md` contém a análise de segurança estática das rotas públicas expostas do SmokeShop: `robots.txt`, sitemap, rotas de API pública (`/api/checkout`, `/api/frete`, `/api/pedido-whatsapp`, `/api/webhook`, `/api/honeypot`), área administrativa e pontos de atenção de baixo risco. Conclusão: não foram encontradas vulnerabilidades críticas nas rotas públicas; o `robots.txt` não expõe informações sensíveis.
