@@ -1,4 +1,4 @@
-import { getSecurityStats, getSecurityEvents } from "@/lib/security-log";
+import { getSecurityStats, getSecurityEvents, requireIncidentAuth } from "@/lib/security-log";
 import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 
@@ -17,6 +17,7 @@ const SEVERITY_BADGE: Record<string, string> = {
 };
 
 export default async function SegurancaPage() {
+  await requireIncidentAuth();
   const stats = await getSecurityStats();
   const events = await getSecurityEvents(50);
 

@@ -54,7 +54,7 @@ export async function resolveLines(incoming: unknown): Promise<Resolved> {
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 function newCode(): string {
-  return Array.from(randomBytes(6), (b) => ALPHABET[b % ALPHABET.length]).join("");
+  return Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
 export interface CreateOrderInput {
