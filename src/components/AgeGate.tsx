@@ -29,8 +29,9 @@ export function AgeGate({ confirmed }: { confirmed: boolean }) {
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center bg-ink/90 p-6">
       <div role="dialog" aria-modal="true" aria-labelledby="idade-titulo" className="card w-full max-w-md overflow-hidden text-center">
-        <div className="stripe" />
+        <div className="hazard h-3 border-b-[3px] border-ink" aria-hidden="true" />
         <div className="p-8">
+          <span aria-hidden="true" className="sticker mb-5 size-16 text-2xl">+18</span>
           <p className="font-display text-4xl leading-none">
             {BRAND.name}<span className="accent-text">{BRAND.suffix}</span>
           </p>

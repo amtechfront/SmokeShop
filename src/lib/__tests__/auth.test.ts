@@ -1,10 +1,10 @@
 import { describe, expect, it, beforeEach, afterEach } from "vitest";
 
-import { generateScryptHash } from "@/lib/auth";
-import { passwordMatches } from "@/lib/auth";
+import { generateScryptHash, passwordMatches } from "@/lib/auth";
 
 describe("auth.passwordMatches", () => {
   beforeEach(() => {
+    // Usa a mesma função do sistema para gerar o hash (ela aplica sha256 antes do scrypt).
     process.env.ADMIN_PASSWORD_HASH = generateScryptHash("senha123");
   });
 

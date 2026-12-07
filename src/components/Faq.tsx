@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
+import { SectionTitle } from "@/components/SectionTitle";
 
 interface FaqItem {
   id: string;
@@ -61,50 +62,37 @@ function Faq() {
     setOpenId((prev) => (prev === id ? null : id));
   }, []);
 
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.type = "application/ld+json";
-    script.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: FAQS.map((item) => ({
-        "@type": "Question",
-        name: item.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: item.answer,
-        },
-      })),
-    });
-    document.head.appendChild(script);
-    return () => {
-      document.head.removeChild(script);
-    };
-  }, []);
-
   return (
     <ScrollReveal delay={800} className="reveal-delay-3">
       <section id="perguntas-frequentes" className="mx-auto max-w-6xl px-5 py-16 sm:px-6 md:py-24 border-t-[3px] border-ink">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl sm:text-4xl font-extrabold">Perguntas frequentes</h2>
-          <p className="mt-4 text-xl text-muted">
-            Tudo o que você precisa saber antes de pedir.
-          </p>
+        <div className="mb-12">
+          <SectionTitle
+            kicker="Tira-dúvidas"
+            title="Perguntas frequentes"
+            subtitle="Tudo o que você precisa saber antes de pedir."
+            align="center"
+          />
         </div>
-        <dl className="space-y-3" role="list">
-          {FAQS.map((item) => {
+        <ul className="space-y-3">
+          {FAQS.map((item, index) => {
             const isOpen = openId === item.id;
             const controlsId = `faq-panel-${item.id}`;
             return (
-              <div key={item.id} className="card overflow-hidden">
+              <li key={item.id} className="card overflow-hidden">
                 <button
+                  id={`faq-${item.id}`}
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left bg-bg-soft/50 hover:bg-sun/50 transition-colors"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-sun/50 transition-colors"
                   aria-expanded={isOpen}
                   aria-controls={controlsId}
                   onClick={() => toggle(item.id)}
                 >
-                  <span className="text-xl font-bold text-ink">{item.question}</span>
+                  <span className="flex items-center gap-3 text-xl font-bold text-ink">
+                    <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-sun font-display text-base">
+                      {index + 1}
+                    </span>
+                    {item.question}
+                  </span>
                   <span
                     aria-hidden="true"
                     className={`shrink-0 text-ink transition-transform duration-200 ease-in-out ${
@@ -119,14 +107,14 @@ function Faq() {
                   role="region"
                   aria-labelledby={`faq-${item.id}`}
                   hidden={!isOpen}
-                  className="px-5 pt-3 pb-4 border-t border-ink/20 border-l-2 border-leaf bg-bg-soft/30"
+                  className="border-t-[3px] border-dashed border-ink px-5 pb-4 pt-3"
                 >
                   <p className="text-muted leading-relaxed">{item.answer}</p>
                 </div>
-              </div>
+              </li>
             );
           })}
-        </dl>
+        </ul>
       </section>
     </ScrollReveal>
   );

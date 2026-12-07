@@ -1,27 +1,19 @@
 "use client";
 
-interface ConfiancaBarProps {
-  className?: string;
-}
-
 const TRUST = [
-  { label: "Pedido pelo WhatsApp", icon: "💬", bg: "bg-leaf/10" },
-  { label: "Entrega combinada com você", icon: "🚚", bg: "bg-sun/10" },
-  { label: "Só para maiores de 18 anos", icon: "🔞", bg: "bg-fire/10" },
+  { label: "Pedido pelo WhatsApp", icon: "💬" },
+  { label: "Entrega combinada com você", icon: "🚚" },
+  { label: "Só para maiores de 18 anos", icon: "🔞" },
 ];
 
-export function ConfiancaBar({ className }: ConfiancaBarProps) {
+export function ConfiancaBar() {
   return (
-    <section className={`mx-auto max-w-6xl px-5 sm:px-6 spiral-leaf border-b-[3px] border-ink ${className}`}>
-      <ul className="grid gap-6 md:gap-8 grid-cols-1 md:grid-cols-3 text-center items-center">
+    <section className="mx-auto max-w-6xl px-5 py-10 sm:px-6 border-t-[3px] border-ink bg-paper/5">
+      <ul className="grid gap-4 sm:grid-cols-3 text-center items-center">
         {TRUST.map((t) => (
-          <li key={t.label} className={`card p-3 ${t.bg} border-ink/30`}>
-            <span className="text-2xl mb-2 block" aria-hidden="true">
-              {t.icon}
-            </span>
-            <p className="text-sm font-bold text-ink uppercase tracking-wide leading-tight">
-              {t.label}
-            </p>
+          <li key={t.label} className="flex flex-col items-center gap-2">
+            <span className="text-3xl" aria-hidden="true">{t.icon}</span>
+            <span className="text-sm font-bold text-ink uppercase tracking-wide">{t.label}</span>
           </li>
         ))}
       </ul>

@@ -134,15 +134,16 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
   throw new Error("Não foi possível gerar o código do pedido");
 }
 
+/** Versão do painel: só o administrador logado pode mudar o status. */
 export async function setOrderStatus(id: string, next: OrderStatus, trackingCode?: string, ip = "unknown") {
   await requireAdmin();
   return applyOrderStatus(id, next, trackingCode, ip);
 }
 
 /**
- * Aplica a mudança de status de um pedido sem exigir sessão de admin.
- * Destinada ao uso do webhook do Mercado Pago (que não tem cookie de admin).
- * Nunca deve ser chamada por ação pública (usa setOrderStatus para isso).
+ * Aplica a mudança de status sem checar sessão de admin.
+ * Usada pelo webhook do Mercado Pago, que chega sem cookie de login.
+ * Nunca chame direto de uma ação aberta ao público.
  */
 export async function applyOrderStatus(id: string, next: OrderStatus, trackingCode?: string, ip = "unknown") {
   const db = await getDb();

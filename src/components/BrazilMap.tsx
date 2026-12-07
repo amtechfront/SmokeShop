@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useId, useState } from "react";
+import type { KeyboardEvent } from "react";
 import { BRAZIL_REGIONS } from "./brazil-map-data";
 
 export type ShippingZoneKey = "sul" | "sudeste" | "centro-oeste" | "nordeste" | "norte";
@@ -11,47 +12,54 @@ export interface ShippingZoneInfo {
   prazo: string;
   destaque: string;
   fill: string;
+  /** 1 a 5: quanto maior, mais rápida a entrega */
+  rapidez: number;
 }
 
 const ZONES: Record<ShippingZoneKey, ShippingZoneInfo> = {
   sul: {
     key: "sul",
     label: "Sul",
-    prazo: "5 dias uteis",
-    destaque: "Base estadual & frete gratis conforme regra do kit",
-    fill: "var(--leaf-bright)",
+    prazo: "5 dias úteis",
+    destaque: "Base estadual & frete grátis conforme regra do kit",
+    fill: "#6cc280",
+    rapidez: 5,
   },
   sudeste: {
     key: "sudeste",
     label: "Sudeste",
-    prazo: "4 a 5 dias uteis",
-    destaque: "Envio rapido com rastreio",
-    fill: "var(--sun)",
+    prazo: "4 a 5 dias úteis",
+    destaque: "Envio rápido com rastreio",
+    fill: "#4cb064",
+    rapidez: 5,
   },
   "centro-oeste": {
     key: "centro-oeste",
     label: "Centro-Oeste",
-    prazo: "6 dias uteis",
+    prazo: "6 dias úteis",
     destaque: "Despacho em embalagem discreta",
-    fill: "#e09f3e",
+    fill: "#2f9e4f",
+    rapidez: 4,
   },
   nordeste: {
     key: "nordeste",
     label: "Nordeste",
-    prazo: "7 dias uteis",
+    prazo: "7 dias úteis",
     destaque: "Entrega para todo o litoral e interior",
-    fill: "var(--fire)",
+    fill: "#2a8143",
+    rapidez: 3,
   },
   norte: {
     key: "norte",
     label: "Norte",
-    prazo: "9 dias uteis",
-    destaque: "Envio protegido para kits e acessorios",
-    fill: "var(--leaf)",
+    prazo: "9 dias úteis",
+    destaque: "Envio protegido para kits e acessórios",
+    fill: "#1f6b34",
+    rapidez: 1,
   },
 };
 
-const REGION_ORDER: ShippingZoneKey[] = ["sul", "sudeste", "centro-oeste", "nordeste", "norte"];
+const REGION_KEYS: ShippingZoneKey[] = ["norte", "nordeste", "centro-oeste", "sudeste", "sul"];
 
 interface BrazilMapProps {
   selectedZone?: ShippingZoneKey;
@@ -59,203 +67,344 @@ interface BrazilMapProps {
 }
 
 export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
-  const mapId = useId().replace(/:/g, "");
+  const uid = useId().replace(/:/g, "");
   const [hoveredZone, setHoveredZone] = useState<ShippingZoneKey | null>(null);
   const [internalZone, setInternalZone] = useState<ShippingZoneKey>("sul");
-  const [focusedZone, setFocusedZone] = useState<ShippingZoneKey | null>(null);
 
   const activeKey = selectedZone ?? internalZone;
   const inspectedKey = hoveredZone ?? activeKey;
-  const focusedOrHovered = focusedZone ?? hoveredZone;
   const currentInfo = ZONES[inspectedKey];
-  const isFocused = (zone: ShippingZoneKey) => focusedOrHovered === zone;
 
   const handlePick = (key: ShippingZoneKey) => {
     setInternalZone(key);
-    setFocusedZone(key);
     onSelectZone?.(key);
   };
 
-  const handleKeyDown = (zone: ShippingZoneKey) => (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      handlePick(zone);
-    }
-  };
-
-  const allPaths = REGION_ORDER.flatMap((region) =>
-    BRAZIL_REGIONS[region].map((s) => ({ region, state: s }))
-  );
+  // "4 a 5 dias úteis" -> número grande "4 a 5" + legenda "dias úteis"
+  const prazoPartes = currentInfo.prazo.match(/^(.*?)\s+(dias.*)$/);
+  const prazoNumero = prazoPartes?.[1] ?? currentInfo.prazo;
+  const prazoLegenda = prazoPartes?.[2] ?? "";
 
   return (
-    <div className="card p-4 sm:p-6 text-ink" style={{ perspective: "900px" }}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <span className="badge" style={{ background: "var(--sun)" }}>
-            Mapa de Entregas
-          </span>
-          <h3 className="mt-2 text-2xl text-ink">Cobertura por Regiao</h3>
-        </div>
-        <span className="text-xs font-extrabold uppercase text-muted">
-          Clique ou passe o mouse
-        </span>
-      </div>
+    <section className="card overflow-hidden p-0 text-ink" aria-label="Mapa de entregas por região">
+      {/* Faixa de estrada no topo */}
+      <div
+        aria-hidden="true"
+        className="h-3 border-b-[3px] border-ink"
+        style={{
+          background:
+            "repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--sun) 10px 20px)",
+        }}
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        <div className="md:col-span-7 flex justify-center">
+      <div className="p-4 sm:p-6">
+        <div className="mb-5 flex items-start justify-between gap-3">
+          <div>
+            <span className="badge" style={{ background: "var(--sun)" }}>
+              ★ Mapa de Entregas
+            </span>
+            <h3 className="mt-2 text-2xl sm:text-3xl text-ink">Cobertura por Região</h3>
+            <p className="mt-1 text-sm font-medium text-muted">
+              Toque numa região do mapa e veja o prazo de chegada.
+            </p>
+          </div>
+
+          {/* Carimbo postal */}
+          <svg
+            viewBox="0 0 120 120"
+            aria-hidden="true"
+            className="size-[76px] sm:size-[92px] shrink-0"
+            style={{ transform: "rotate(-12deg)" }}
+          >
+            <defs>
+              <path
+                id={`${uid}-arco`}
+                d="M60,60 m-43,0 a43,43 0 1,1 86,0 a43,43 0 1,1 -86,0"
+              />
+            </defs>
+            <circle cx="60" cy="60" r="57" fill="none" stroke="var(--leaf)" strokeWidth="3.5" />
+            <circle cx="60" cy="60" r="51" fill="none" stroke="var(--leaf)" strokeWidth="1.2" strokeDasharray="3 3" />
+            <circle cx="60" cy="60" r="29" fill="var(--sun)" stroke="var(--leaf)" strokeWidth="3" />
+            <text
+              fontSize="10.5"
+              fontWeight="800"
+              fill="var(--leaf)"
+              style={{ fontFamily: "var(--font-rubik), sans-serif" }}
+            >
+              <textPath href={`#${uid}-arco`} textLength="262" lengthAdjust="spacing">
+                ENTREGA PARA TODO O BRASIL ★
+              </textPath>
+            </text>
+            <text
+              x="60"
+              y="70"
+              textAnchor="middle"
+              fontSize="26"
+              fill="var(--ink)"
+              style={{ fontFamily: "var(--font-shrikhand), Georgia, serif" }}
+            >
+              BR
+            </text>
+          </svg>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+          {/* Painel do mapa: raios de sol, pontilhado e parafusos, cara de letreiro antigo */}
           <div
-            className="w-full max-w-[400px] h-auto select-none overflow-visible"
+            className="relative md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
             style={{
-              transform: "rotateX(34deg) rotateZ(-7deg)",
-              transformOrigin: "50% 55%",
+              boxShadow: "5px 5px 0 var(--ink)",
+              backgroundColor: "var(--bg)",
+              backgroundImage:
+                "repeating-conic-gradient(from 0deg at 50% 58%, rgba(47,158,79,0.26) 0 7.5deg, rgba(242,183,5,0.2) 7.5deg 15deg)",
             }}
           >
+            {/* Pontilhado de impressão antiga */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 opacity-[0.14]"
+              style={{
+                backgroundImage: "radial-gradient(var(--ink) 1.1px, transparent 1.6px)",
+                backgroundSize: "13px 13px",
+              }}
+            />
+
+            {/* Parafusos nos cantos */}
+            {["left-2 top-2", "right-2 top-2", "left-2 bottom-2", "right-2 bottom-2"].map((pos) => (
+              <span
+                key={pos}
+                aria-hidden="true"
+                className={`absolute ${pos} size-3 rounded-full border-2 border-ink bg-bg-soft`}
+              >
+                <span className="absolute left-1/2 top-1/2 h-[2px] w-1.5 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink" />
+              </span>
+            ))}
+
+            {/* Bússola */}
             <svg
-              viewBox="-20 -20 653 699"
-              role="group"
-              aria-label="Mapa ilustrado do Brasil com regioes de entrega"
-              className="w-full h-auto block"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 48 48"
+              aria-hidden="true"
+              className="absolute right-4 top-4 size-11"
             >
-              <defs>
-                <g id={`mapa-brasil-${mapId}`}>
-                  {allPaths.map(({ state }) => (
-                    <path
-                      key={state.id}
-                      d={state.d}
+              <circle cx="24" cy="24" r="21" fill="var(--bg-soft)" stroke="var(--ink)" strokeWidth="3" />
+              <path d="M24 7 L29 24 L24 21 L19 24 Z" fill="var(--fire)" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" />
+              <path d="M24 41 L29 24 L24 27 L19 24 Z" fill="var(--bg)" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+
+            <div className="relative flex justify-center px-4 pb-12 pt-8" style={{ perspective: "900px" }}>
+              <svg
+                viewBox="-20 -20 653 699"
+                role="group"
+                aria-label="Mapa do Brasil com as regiões de entrega"
+                className="w-full max-w-[400px] h-auto select-none overflow-visible"
+                style={{
+                  transform: "rotateX(34deg) rotateZ(-7deg)",
+                  transformOrigin: "50% 55%",
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                <defs>
+                  {/* Silhueta do país, reaproveitada na sombra, na espessura e no brilho */}
+                  <g id={`${uid}-pais`}>
+                    {REGION_KEYS.flatMap((key) =>
+                      BRAZIL_REGIONS[key].map((st) => <path key={st.id} d={st.d} />)
+                    )}
+                  </g>
+                  <linearGradient id={`${uid}-brilho`} x1="0" y1="0" x2="0.7" y2="1">
+                    <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+                    <stop offset="0.35" stopColor="#fff" stopOpacity="0.08" />
+                    <stop offset="1" stopColor="#000" stopOpacity="0.22" />
+                  </linearGradient>
+                  <filter id={`${uid}-borrao`} x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="9" />
+                  </filter>
+                </defs>
+
+                {/* Sombra projetada no chão */}
+                <use
+                  href={`#${uid}-pais`}
+                  transform="translate(22 46)"
+                  fill="#17110b"
+                  opacity="0.35"
+                  filter={`url(#${uid}-borrao)`}
+                  aria-hidden="true"
+                />
+
+                {/* Espessura: várias cópias empilhadas para baixo, como um bloco de papelão */}
+                <g aria-hidden="true">
+                  {Array.from({ length: 12 }, (_, i) => (
+                    <use
+                      key={i}
+                      href={`#${uid}-pais`}
+                      transform={`translate(0 ${(12 - i) * 2})`}
+                      fill={i === 0 ? "#2a1d0e" : "#4a3418"}
                       stroke="var(--ink)"
-                      strokeWidth="2.2"
+                      strokeWidth={i === 0 ? 9 : 6}
                       strokeLinejoin="round"
-                      fill="none"
                     />
                   ))}
                 </g>
-                <linearGradient
-                  id={`brilho-${mapId}`}
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="white" stopOpacity="0.55" />
-                  <stop offset="50%" stopColor="white" stopOpacity="0.08" />
-                  <stop offset="100%" stopColor="black" stopOpacity="0.22" />
-                </linearGradient>
-                <filter id={`sombra-${mapId}`}>
-                  <feGaussianBlur stdDeviation="9" />
-                </filter>
-              </defs>
 
-              {/* (a) Sombra no chao */}
-              <use
-                href={`#mapa-brasil-${mapId}`}
-                transform="translate(22 46)"
-                fill="var(--ink)"
-                opacity="0.35"
-                filter={`url(#sombra-${mapId})`}
-              />
-
-              {/* (b) Espessura - 12 camadas empilhadas */}
-              {Array.from({ length: 12 }).map((_, i) => {
-                const offsetY = (12 - i) * 2;
-                return (
-                  <use
-                    key={i}
-                    href={`#mapa-brasil-${mapId}`}
-                    transform={`translate(0 ${offsetY})`}
-                    fill={i === 11 ? "#2a1d0e" : "#4a3418"}
-                    stroke="var(--ink)"
-                    strokeWidth="2.2"
-                    strokeLinejoin="round"
-                  />
-                );
-              })}
-
-              {/* (c) Regioes coloridas */}
-              {REGION_ORDER.map((region) => {
-                const zoneInfo = ZONES[region];
-                const pressed = inspectedKey === region;
-                const focused = isFocused(region);
-                const estados = BRAZIL_REGIONS[region];
-
-                return (
-                  <g
-                    key={region}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`Regiao ${zoneInfo.label}`}
-                    aria-pressed={pressed || focused ? "true" : "false"}
-                    onMouseEnter={() => setHoveredZone(region)}
-                    onMouseLeave={() => setHoveredZone(null)}
-                    onFocus={() => setFocusedZone(region)}
-                    onBlur={() => setFocusedZone(null)}
-                    onClick={() => handlePick(region)}
-                    onKeyDown={handleKeyDown(region)}
-                    className={`cursor-pointer transition-all duration-200 ${focused ? "translate-y-[-14px] filter-[brightness(1.12)_saturate(1.1)]" : ""}`}
-                  >
-                    {estados.map((state) => (
-                      <g key={state.id}>
-                        <path
-                          d={state.d}
-                          fill={zoneInfo.fill}
-                          fillOpacity={pressed || focused ? 0.95 : 0.72}
-                          stroke="var(--ink)"
-                          strokeWidth="2.2"
-                          strokeLinejoin="round"
-                          vectorEffect="non-scaling-stroke"
-                        />
-                        <title>{state.nome}</title>
-                        <g pointerEvents="none">
-                          <path
-                            d={state.d}
-                            fill={`url(#brilho-${mapId})`}
-                            fillOpacity={pressed || focused ? 0.6 : 0.4}
-                            stroke="none"
-                          />
-                        </g>
+                {/* Topo: regiões coloridas, clicáveis; a região em foco "salta" para cima */}
+                {REGION_KEYS.map((key) => {
+                  const zone = ZONES[key];
+                  const ativa = inspectedKey === key;
+                  return (
+                    <g
+                      key={key}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${zone.label}: ${zone.prazo}`}
+                      aria-pressed={activeKey === key}
+                      className="cursor-pointer outline-none"
+                      fill={zone.fill}
+                      stroke="var(--ink)"
+                      strokeWidth={2.2}
+                      strokeLinejoin="round"
+                      style={{
+                        transform: `translateY(${ativa ? -14 : 0}px)`,
+                        transition: "transform 0.2s ease-out, filter 0.2s",
+                        filter: ativa ? "brightness(1.12) saturate(1.1)" : "none",
+                      }}
+                      onMouseEnter={() => setHoveredZone(key)}
+                      onMouseLeave={() => setHoveredZone(null)}
+                      onFocus={() => setHoveredZone(key)}
+                      onBlur={() => setHoveredZone(null)}
+                      onClick={() => handlePick(key)}
+                      onKeyDown={(e: KeyboardEvent<SVGGElement>) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handlePick(key);
+                        }
+                      }}
+                    >
+                      {BRAZIL_REGIONS[key].map((st) => (
+                        <path key={st.id} d={st.d} vectorEffect="non-scaling-stroke">
+                          <title>{st.nome}</title>
+                        </path>
+                      ))}
+                      {/* Brilho de desenho animado por cima da cor */}
+                      <g
+                        fill={`url(#${uid}-brilho)`}
+                        stroke="none"
+                        pointerEvents="none"
+                        aria-hidden="true"
+                      >
+                        {BRAZIL_REGIONS[key].map((st) => (
+                          <path key={st.id} d={st.d} />
+                        ))}
                       </g>
-                    ))}
-                  </g>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+
+            {/* Plaquinha de rodapé */}
+            <div className="absolute bottom-3 left-4 flex items-center gap-2">
+              <span className="rounded-full border-2 border-ink bg-sun px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider">
+                27 estados
+              </span>
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
+                Clique ou passe o mouse
+              </span>
+            </div>
+          </div>
+
+          {/* Seletor + bilhete com os dados da região */}
+          <div className="md:col-span-5 flex flex-col gap-4">
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(ZONES) as ShippingZoneKey[]).map((key) => {
+                const z = ZONES[key];
+                const pressed = inspectedKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => handlePick(key)}
+                    className="size-btn !min-h-9 !px-3 !py-1 text-xs"
+                  >
+                    {z.label}
+                  </button>
                 );
               })}
-            </svg>
-          </div>
-        </div>
-
-        <div className="md:col-span-5 space-y-3">
-          <div className="flex flex-wrap gap-1.5">
-            {REGION_ORDER.map((key) => {
-              const z = ZONES[key];
-              const pressed = inspectedKey === key || focusedZone === key;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={pressed}
-                  onClick={() => handlePick(key)}
-                  className="size-btn !min-h-9 !px-3 !py-1 text-xs"
-                >
-                  {z.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="rounded-[14px] border-[3px] border-ink bg-bg p-4 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-display text-xl text-ink">
-                {currentInfo.label}
-              </span>
-              <span className="badge badge-pago text-xs">{currentInfo.prazo}</span>
             </div>
-            <p className="text-sm font-medium text-ink">
-              {currentInfo.destaque}
-            </p>
+
+            <div
+              className="flex flex-1 flex-col overflow-hidden rounded-[14px] border-[3px] border-ink bg-bg-soft"
+              style={{ boxShadow: "5px 5px 0 var(--ink)" }}
+              aria-live="polite"
+            >
+              {/* Cabeçalho do bilhete */}
+              <div className="flex items-center justify-between gap-2 border-b-[3px] border-dashed border-ink px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-muted">
+                    Destino
+                  </p>
+                  <p className="flex items-center gap-2 font-display text-2xl leading-none text-ink">
+                    <span
+                      aria-hidden="true"
+                      className="size-4 shrink-0 rounded-full border-[3px] border-ink"
+                      style={{ background: currentInfo.fill }}
+                    />
+                    <span className="truncate">{currentInfo.label}</span>
+                  </p>
+                </div>
+                <span className="badge badge-pago text-xs">Com rastreio</span>
+              </div>
+
+              {/* Prazo em destaque */}
+              <div className="px-4 pt-4">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-muted">
+                  Prazo estimado
+                </p>
+                <p className="flex items-baseline gap-2 text-ink">
+                  <span className="font-display text-5xl leading-none">{prazoNumero}</span>
+                  <span className="text-sm font-extrabold uppercase">{prazoLegenda}</span>
+                </p>
+              </div>
+
+              {/* Medidor de rapidez */}
+              <div className="px-4 pt-3">
+                <p className="mb-1 text-[10px] font-extrabold uppercase tracking-[0.2em] text-muted">
+                  Rapidez
+                </p>
+                <div
+                  role="img"
+                  aria-label={`Rapidez ${currentInfo.rapidez} de 5`}
+                  className="flex gap-1.5"
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span
+                      key={n}
+                      className="h-3.5 flex-1 rounded-[4px] border-2 border-ink"
+                      style={{
+                        background: n <= currentInfo.rapidez ? "var(--leaf-bright)" : "transparent",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <p className="px-4 pb-4 pt-3 text-sm font-medium text-ink">
+                ✓ {currentInfo.destaque}
+              </p>
+
+              {/* Código de barras decorativo */}
+              <div
+                aria-hidden="true"
+                className="mt-auto h-7 border-t-[3px] border-ink"
+                style={{
+                  background:
+                    "repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 11px, var(--ink) 11px 14px, transparent 14px 17px)",
+                }}
+              />
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

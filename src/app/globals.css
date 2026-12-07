@@ -108,175 +108,6 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
-/* Padrões harmônicos por seção — sequência de Fibonacci e proporção áurea (φ ≈ 1.618) */
-/* Ângulo áureo: 137.508°. Séries: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 */
-
-/* Hero — espiral áurea com raios em Fibonacci */
-.pattern-hero-golden {
-  position: relative;
-}
-.pattern-hero-golden::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    rgba(242, 183, 5, 0.10) 0 13.7508deg,
-    rgba(242, 183, 5, 0.02) 13.7508deg 27.5016deg,
-    rgba(47, 158, 79, 0.08) 27.5016deg 41.2524deg,
-    rgba(47, 158, 79, 0.02) 41.2524deg 55.0032deg,
-    rgba(215, 53, 43, 0.08) 55.0032deg 68.754deg,
-    rgba(215, 53, 43, 0.02) 68.754deg 82.5048deg
-  );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 70%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 70%);
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.6;
-}
-
-/* ConfiancaBar — ponto de fitofilotaxia (ângulo áureo) */
-.pattern-golden-dots {
-  position: relative;
-}
-.pattern-golden-dots::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at 50% 50%, rgba(23, 17, 11, 0.03) 0.8px, transparent 0.8px);
-  background-size: 14px 14px;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.4;
-}
-
-/* Mais Vendidos — círculos concêntricos em proporção áurea */
-.pattern-golden-circles {
-  position: relative;
-}
-.pattern-golden-circles::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 100vw;
-  height: 100vw;
-  max-width: 100vw;
-  max-height: 100vw;
-  border-radius: 50%;
-  border: 1px solid rgba(242, 183, 5, 0.06);
-  box-shadow:
-    0 0 0 calc(1px * 1.618) rgba(47, 158, 79, 0.04),
-    0 0 0 calc(1px * 2.618) rgba(215, 53, 43, 0.04),
-    0 0 0 calc(1px * 4.236) rgba(23, 17, 11, 0.03);
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.5;
-}
-
-/* Como Funciona — retângulos áureos sobrepostos */
-.pattern-golden-rect {
-  position: relative;
-}
-.pattern-golden-rect::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    137.5deg,
-    rgba(47, 158, 79, 0.03) 0 5px,
-    rgba(47, 158, 79, 0.01) 5px calc(5px * 1.618),
-    rgba(242, 183, 5, 0.03) calc(5px * 1.618) calc(5px * 2.618),
-    rgba(242, 183, 5, 0.01) calc(5px * 2.618) calc(5px * 4.236)
-  );
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.55;
-}
-
-/* Promoção da Semana — espiral de Fibonacci com cores */
-.pattern-fib-spiral {
-  position: relative;
-}
-.pattern-fib-spiral::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-conic-gradient(
-    from 0deg at 50% 50%,
-    rgba(215, 53, 43, 0.09) 0 13.7508deg,
-    rgba(215, 53, 43, 0.015) 13.7508deg 27.5016deg,
-    rgba(242, 183, 5, 0.09) 27.5016deg 41.2524deg,
-    rgba(242, 183, 5, 0.015) 41.2524deg 55.0032deg,
-    rgba(47, 158, 79, 0.09) 55.0032deg 68.754deg,
-    rgba(47, 158, 79, 0.015) 68.754deg 82.5048deg
-  );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.6;
-}
-
-/* Mapa Brasil — retângulos áureos verticais */
-.pattern-golden-vertical {
-  position: relative;
-}
-.pattern-golden-vertical::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(23, 17, 11, 0.04) 0 8px,
-    rgba(23, 17, 11, 0.01) 8px calc(8px * 1.618),
-    rgba(242, 183, 5, 0.03) calc(8px * 1.618) calc(8px * 2.618),
-    rgba(242, 183, 5, 0.01) calc(8px * 2.618) calc(8px * 4.236)
-  );
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.5;
-}
-
-/* FAQ — padrão de pontos em espiral áurea (fitofilotaxia) */
-.pattern-golden-seed {
-  position: relative;
-}
-.pattern-golden-seed::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(circle at 50% 50%, rgba(215, 53, 43, 0.04) 0.6px, transparent 0.6px);
-  background-size: 12px 12px;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.45;
-}
-
-/* Cupom — onda de Fibonacci (sequência 1,1,2,3,5,8) */
-.pattern-fib-wave {
-  position: relative;
-}
-.pattern-fib-wave::before {
-  content: "";
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: 56px;
-  background: url("data:image/svg+xml,%3Csvg width='34' height='56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 28 Q 8.5 10 17 28 T 34 28' stroke='%2317110b' stroke-width='1.2' fill='none'/%3E%3C/svg%3E") repeat-x;
-  background-size: 34px 56px;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.3;
-}
-
-/* Sem padrão — fundo limpo */
-.pattern-none {
-  position: relative;
-}
-
 .input {
   width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; color: var(--text); background: #fffdf4;
   border: 2px solid var(--ink); border-radius: 10px; font: inherit;
@@ -372,4 +203,66 @@ button, [role="button"] {
 
 @media (hover: hover) and (pointer: fine) {
   /* :hover rules live here — already scoped by Tailwind hover: variant */
+}
+
+/* ===== Retrô: peças reutilizáveis ===== */
+
+/* Título com marca-texto amarelo por baixo, como cartaz pintado à mão */
+.sec-title {
+  display: inline;
+  padding: 0 0.12em;
+  background: linear-gradient(transparent 60%, rgba(242, 183, 5, 0.85) 60% 90%, transparent 90%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.kicker {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.8rem; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: var(--leaf);
+}
+.kicker::before, .kicker::after { content: ""; width: 1.6rem; height: 3px; background: var(--ink); border-radius: 2px; }
+
+/* Faixa de estrada (listras pretas e amarelas) */
+.hazard { background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--sun) 10px 20px); }
+
+/* Pontilhado de impressão antiga */
+.dots {
+  background-image: radial-gradient(rgba(23, 17, 11, 0.14) 1.1px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+
+/* Letreiro que corre na horizontal */
+.marquee { overflow: hidden; background: var(--ink); color: var(--sun); border-block: 3px solid var(--ink); }
+.marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+.marquee-item { display: inline-flex; align-items: center; gap: 1.2rem; padding: 0.55rem 0.6rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.9rem; white-space: nowrap; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* Etiqueta de preço com furinho */
+.price-tag {
+  position: relative; display: inline-block; padding: 0.05rem 0.9rem 0.05rem 1.7rem;
+  background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: 8px 999px 999px 8px;
+  font-weight: 800; box-shadow: 3px 3px 0 var(--ink);
+}
+.price-tag::before {
+  content: ""; position: absolute; left: 0.6rem; top: 50%; width: 0.6rem; height: 0.6rem; margin-top: -0.3rem;
+  border-radius: 50%; background: var(--bg-soft); border: 2px solid var(--ink);
+}
+
+/* Selo redondo girado (oferta, +18, etc.) */
+.sticker {
+  display: inline-grid; place-items: center; text-align: center; line-height: 1.05;
+  background: var(--sun); color: var(--ink); border: 3px solid var(--ink); border-radius: 999px;
+  font-weight: 800; box-shadow: 3px 3px 0 var(--ink); outline: 2px dashed var(--ink); outline-offset: 3px;
+  transform: rotate(-10deg);
+}
+
+/* Bilhete: cabeçalho tracejado e código de barras no rodapé */
+.ticket { background: var(--bg-soft); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--ink); overflow: hidden; }
+.ticket-head { border-bottom: 3px dashed var(--ink); }
+.barcode {
+  height: 1.75rem; border-top: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 11px, var(--ink) 11px 14px, transparent 14px 17px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
 }

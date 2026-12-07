@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
+import { SectionTitle } from "@/components/SectionTitle";
 import { describeItem } from "@/lib/cart-text";
 import { formatBRL } from "@/lib/format";
 
@@ -23,15 +24,17 @@ export default function CheckoutPage() {
     return (
       <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
         <h1 className="text-3xl font-extrabold">Sua sacola está vazia</h1>
-        <p className="mt-3 text-xl text-ink-muted">Adicione um produto antes de finalizar a compra.</p>
-        <Link href="/#disponiveis" className="btn-primary mt-8">
+        <p className="mt-3 text-xl text-muted">Adicione um produto antes de finalizar a compra.</p>
+        <Link href="/produtos" className="btn-primary mt-8">
           Ver os produtos
         </Link>
       </div>
     );
   }
 
-  const totalComFrete = total + (frete?.valor ?? 0) - (cupomValido?.desconto ?? 0);
+  // total e frete.valor estão em reais; o desconto do cupom chega em centavos.
+  const descontoReais = (cupomValido?.desconto ?? 0) / 100;
+  const totalComFrete = Math.max(0, total + (frete?.valor ?? 0) - descontoReais);
 
   const aplicarCupom = async () => {
     const codigo = cupom.trim().toUpperCase();
@@ -113,127 +116,134 @@ export default function CheckoutPage() {
     }
   };
 
+  const etapas = ["Sacola", "Pagamento", "Confirmação"];
+
   return (
-    <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 md:py-16 wrap">
-      <ol aria-label="Etapas da compra" className="mb-8 flex gap-3 text-base text-ink-muted">
-        <li>1. Sacola</li>
-        <li aria-current="step" className="font-bold text-folha-700">2. Pagamento</li>
-        <li>3. Confirmação</li>
+    <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 md:py-16">
+      <ol aria-label="Etapas da compra" className="mb-8 flex flex-wrap gap-2 text-sm font-extrabold">
+        {etapas.map((e, i) => (
+          <li
+            key={e}
+            aria-current={i === 1 ? "step" : undefined}
+            className={`flex items-center gap-2 rounded-full border-[3px] border-ink px-3 py-1 ${i === 1 ? "bg-sun shadow-[3px_3px_0_var(--ink)]" : "bg-bg-soft text-muted"}`}
+          >
+            <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-ink text-xs text-paper">{i + 1}</span>
+            {e}
+          </li>
+        ))}
       </ol>
 
-      <h1 className="text-3xl font-extrabold mb-2">Revise e pague</h1>
-      <p className="mt-2 text-xl text-ink-muted">Confira os itens. Você paga no ambiente seguro do Mercado Pago.</p>
+      <SectionTitle as="h1" kicker="Quase lá" title="Revise e pague" subtitle="Confira os itens. Você paga no ambiente seguro do Mercado Pago." />
 
-      <section aria-labelledby="itens" className="hud mt-8 p-6">
-        <h2 id="itens" className="text-base font-bold mb-4">{count} {count === 1 ? "item" : "itens"}</h2>
-        <ul className="mt-4 divide-y divide-terra/30">
+      <section aria-labelledby="itens" className="ticket mt-8">
+        <div className="ticket-head flex items-center justify-between gap-3 px-5 py-3">
+          <h2 id="itens" className="font-display text-xl">Seu pedido</h2>
+          <span className="badge">{count} {count === 1 ? "item" : "itens"}</span>
+        </div>
+
+        <ul className="divide-y-2 divide-dashed divide-ink/40 px-5">
           {items.map((item) => (
             <li key={item.productId} className="flex justify-between gap-4 py-4">
               <div>
-                <p className="font-semibold text-ink">{item.quantity}x {item.name}</p>
-                <p className="text-xs text-ink-muted">{describeItem(item)}</p>
+                <p className="font-bold text-ink">{item.quantity}x {item.name}</p>
+                <p className="text-sm text-muted">{describeItem(item)}</p>
               </div>
-              <span className="font-bold text-terra-800">{formatBRL(item.price * item.quantity)}</span>
+              <span className="font-extrabold text-ink">{formatBRL(item.price * item.quantity)}</span>
             </li>
           ))}
         </ul>
 
-        {/* Cupom */}
-        <div className="mt-6 p-4 border border-terra/30 rounded">
-          <div className="flex gap-2 mb-2">
-            <input
-              id="cupom"
-              type="text"
-              maxLength={20}
-              placeholder="Cupom de desconto"
-              value={cupom}
-              onChange={(e) => setCupom(e.target.value)}
-              className="input flex-1"
-            />
-            <button type="button" className="btn-secondary" onClick={aplicarCupom} disabled={loading}>
-              Aplicar
-            </button>
+        <div className="space-y-4 border-t-[3px] border-dashed border-ink px-5 py-5">
+          {/* Cupom */}
+          <div>
+            <label htmlFor="cupom" className="mb-1 block text-sm font-extrabold uppercase tracking-wider">Cupom de desconto</label>
+            <div className="flex gap-2">
+              <input
+                id="cupom"
+                type="text"
+                maxLength={20}
+                placeholder="Digite o cupom"
+                value={cupom}
+                onChange={(e) => setCupom(e.target.value)}
+                className="input flex-1"
+              />
+              <button type="button" className="btn-secondary !min-h-11 !px-5 !py-2" onClick={aplicarCupom} disabled={loading}>
+                Aplicar
+              </button>
+            </div>
+            {cupomErro && <p role="alert" className="mt-1 text-sm font-bold text-ink">⚠ {cupomErro}</p>}
+            {cupomValido && (
+              <p className="mt-1 text-sm font-extrabold text-leaf">
+                ✓ Cupom {cupomValido.codigo}: -{formatBRL(cupomValido.desconto / 100)}
+              </p>
+            )}
           </div>
-          {cupomErro && <span className="text-xs text-red-600 mt-1 block">{cupomErro}</span>}
-          {cupomValido && (
-            <span className="text-xs text-folha-700 font-bold mt-1 block">
-              Cupom {cupomValido.codigo}: -{formatBRL(cupomValido.desconto / 100)}
-            </span>
-          )}
-        </div>
 
-        {/* Frete */}
-        <div className="mt-6 p-4 border border-terra/30 rounded">
-          <div className="flex items-center gap-3 mb-2">
-            <label htmlFor="cep" className="font-semibold text-ink">CEP</label>
+          {/* Frete */}
+          <div>
+            <label htmlFor="cep" className="mb-1 block text-sm font-extrabold uppercase tracking-wider">CEP para o frete</label>
             <input
               id="cep"
               type="text"
+              inputMode="numeric"
               maxLength={9}
               placeholder="00000-000"
               value={cep}
               onChange={(e) => setCep(e.target.value)}
               onBlur={calcularFreteCep}
-              className="input mt-1 flex-1"
+              className="input"
             />
-            {freteErro && <span className="text-xs text-red-600">{freteErro}</span>}
+            {freteErro && <p role="alert" className="mt-1 text-sm font-bold text-ink">⚠ {freteErro}</p>}
+            {frete && (
+              <p className="mt-2 text-sm font-medium text-muted">
+                {frete.regiao} · prazo de {frete.prazoDias} dias úteis
+              </p>
+            )}
           </div>
-          {frete && (
-            <div className="flex justify-between text-sm text-ink-muted mt-2">
-              <span>Frete ({frete.regiao}, {frete.prazoDias} dias úteis)</span>
-              <span className={frete.gratis ? "text-folha-700 font-bold" : "text-ink"}>
-                {frete.gratis ? "Grátis" : `R$ ${(frete.valor / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
-              </span>
-            </div>
-          )}
         </div>
 
-        <ul className="mt-4 divide-y divide-terra/30">
-          <li className="flex justify-between gap-4 py-4 border-t border-terra pt-4">
-            <div>
-              <p className="font-semibold text-ink">Subtotal</p>
-            </div>
-            <span className="font-bold text-terra-800">{formatBRL(total)}</span>
-          </li>
+        <dl className="space-y-2 border-t-[3px] border-dashed border-ink px-5 py-5 text-base">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">Subtotal</dt>
+            <dd className="font-bold">{formatBRL(total)}</dd>
+          </div>
           {cupomValido && (
-            <li className="flex justify-between gap-4 py-4">
-              <div>
-                <p className="font-semibold text-ink">Desconto cupom</p>
-              </div>
-              <span className="font-bold text-folha-700">-{formatBRL(cupomValido.desconto / 100)}</span>
-            </li>
-          )}
-          {frete && !frete.gratis && (
-            <li className="flex justify-between gap-4 py-4">
-              <div>
-                <p className="font-semibold text-ink">Frete</p>
-              </div>
-              <span className="font-bold text-terra-800">{formatBRL(frete.valor / 100)}</span>
-            </li>
-          )}
-          <li className="flex justify-between gap-4 py-4 border-t border-terra pt-4 font-bold text-ink">
-            <div>
-              <p className="font-semibold text-ink">Total</p>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Desconto do cupom</dt>
+              <dd className="font-bold text-leaf">-{formatBRL(descontoReais)}</dd>
             </div>
-            <span className="text-3xl">{formatBRL(totalComFrete / 100)}</span>
-          </li>
-        </ul>
+          )}
+          {frete && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted">Frete</dt>
+              <dd className={frete.gratis ? "font-extrabold text-leaf" : "font-bold"}>
+                {frete.gratis ? "Grátis" : formatBRL(frete.valor)}
+              </dd>
+            </div>
+          )}
+          <div className="flex items-baseline justify-between gap-4 border-t-2 border-ink pt-3">
+            <dt className="font-display text-xl">Total</dt>
+            <dd className="price-tag text-3xl">{formatBRL(totalComFrete)}</dd>
+          </div>
+        </dl>
+        <div className="barcode" aria-hidden="true" />
       </section>
 
       {error && (
         <p role="alert" className="alert mt-6">
-          {error} <Link href="/carrinho" className="font-semibold underline underline-offset-4 hover:text-folha-700">
+          {error}{" "}
+          <Link href="/carrinho" className="font-bold underline underline-offset-4">
             Voltar para a sacola
           </Link>
         </p>
       )}
 
       <button type="button" className="btn-primary mt-8 w-full" disabled={loading} aria-busy={loading} onClick={handleCheckout}>
-        {loading ? "Abrindo o Mercado Pago..." : `Pagar R$ ${(totalComFrete / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} com Pix ou cartão`}
+        {loading ? "Abrindo o Mercado Pago..." : `Pagar ${formatBRL(totalComFrete)} com Pix ou cartão`}
       </button>
-      <p className="mt-4 text-center text-sm text-ink-muted">
-        Não guardamos dados do seu cartão.
-        <Link href="/carrinho" className="underline underline-offset-4 hover:text-folha-700">Voltar para a sacola</Link>
+      <p className="mt-4 text-center text-sm text-muted">
+        Não guardamos dados do seu cartão.{" "}
+        <Link href="/carrinho" className="font-bold underline underline-offset-4 hover:text-leaf">Voltar para a sacola</Link>
       </p>
     </div>
   );

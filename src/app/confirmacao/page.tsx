@@ -14,12 +14,22 @@ export default async function ConfirmacaoPage({ searchParams }: { searchParams: 
   return (
     <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 py-10 text-center">
       <ClearCartOnMount />
-      {code && <p className="text-lg text-muted">Pedido <strong className="text-text">#{code}</strong></p>}
-      <h1 className="accent-text mt-2 text-3xl font-extrabold">Pedido registrado</h1>
-      <p className="mt-4 text-xl text-muted">Falta só enviar a mensagem que abriu no WhatsApp. Por lá combinamos o pagamento e a entrega.</p>
-      <ol className="mt-8 w-full space-y-2 text-left text-lg">
+      <span aria-hidden="true" className="sticker mb-6 size-20 text-4xl">✓</span>
+      <h1 className="text-3xl sm:text-4xl"><span className="sec-title">Pedido registrado</span></h1>
+      {code && (
+        <p className="mt-5 inline-block rounded-md border-[3px] border-dashed border-ink bg-bg-soft px-4 py-1 text-lg">
+          Código do pedido <strong className="font-display text-xl tracking-wider">#{code}</strong>
+        </p>
+      )}
+      <p className="mt-5 text-xl text-muted">Falta só enviar a mensagem que abriu no WhatsApp. Por lá combinamos o pagamento e a entrega.</p>
+      <ol className="mt-8 w-full space-y-3 text-left text-lg">
         {PASSOS.map((p, i) => (
-          <li key={p} className="card p-4">{i + 1}. {p}</li>
+          <li key={p} className="card flex items-center gap-4 p-4">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-sun font-display">
+              {i + 1}
+            </span>
+            {p}
+          </li>
         ))}
       </ol>
       <Link href="/" className="btn-primary mt-8">Voltar para a loja</Link>

@@ -1,4 +1,3 @@
-import { type InArgs } from "@libsql/client";
 import "server-only";
 import { getDb } from "@/lib/db";
 

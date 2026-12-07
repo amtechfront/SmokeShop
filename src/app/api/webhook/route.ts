@@ -99,6 +99,7 @@ export async function POST(req: Request) {
   const tipo = (body as { type?: string })?.type;
   const action = (body as { action?: string })?.action;
 
+  // O Mercado Pago avisa a aprovação em "payment.updated"; "payment.created" costuma chegar ainda pendente.
   if (tipo === "payment" && (action === "payment.created" || action === "payment.updated")) {
     const paymentId = (body as { data?: { id?: string } })?.data?.id;
     try {
@@ -123,24 +124,18 @@ export async function POST(req: Request) {
       });
       const row = existing.rows[0] as unknown as Record<string, unknown> | undefined;
       if (!row) {
-        await logSecurityEvent({
-          eventType: "webhook_idempotent_skip",
-          path: "/api/webhook",
-          description: `Pedido ${orderId} não encontrado para payment MP ${dataIdStr}`,
-          severity: "low",
-          metadata: { mpPaymentId: dataIdStr, orderId },
-        });
         return NextResponse.json({ ok: true });
       }
 
-      const statusAtual = String(row.status ?? "");
-      if (statusAtual !== "aguardando_pagamento" || statusLoja === "aguardando_pagamento") {
+      // Idempotência: só mexe em pedido que ainda aguarda pagamento e cujo status vai mudar.
+      // Assim um aviso repetido (ou atrasado) não derruba um pedido já enviado de volta para "confirmado".
+      if (String(row.status ?? "") !== "aguardando_pagamento" || statusLoja === "aguardando_pagamento") {
         await logSecurityEvent({
           eventType: "webhook_idempotent_skip",
           path: "/api/webhook",
-          description: `Pedido ${orderId} já está em ${statusAtual}; ignorando transição para ${statusLoja}`,
+          description: `Payment MP ${dataIdStr} ignorado no pedido ${orderId} (status atual: ${String(row.status ?? "")})`,
           severity: "low",
-          metadata: { mpPaymentId: dataIdStr, orderId, statusAtual, statusLoja },
+          metadata: { mpPaymentId: dataIdStr, orderId },
         });
         return NextResponse.json({ ok: true });
       }
