@@ -12,6 +12,28 @@ function isSecureUrl(url: string): boolean {
   return url.startsWith("https://");
 }
 
+interface PreferenceItem {
+  id: string;
+  title: string;
+  quantity: number;
+  unit_price: number;
+  currency_id: string;
+}
+
+interface PreferenceBackUrls {
+  success: string;
+  failure: string;
+  pending: string;
+}
+
+interface PreferenceData {
+  items: PreferenceItem[];
+  external_reference: string;
+  notification_url?: string;
+  back_urls?: PreferenceBackUrls;
+  auto_return?: string;
+}
+
 export async function POST(req: Request) {
   const rl = rateLimit(req.headers);
   if (!rl.ok) {
@@ -28,6 +50,12 @@ export async function POST(req: Request) {
     const items = body?.items;
     const couponCode = body?.coupon;
 
+    console.error("[CHECKOUT] etapa 1: dados recebidos", {
+      itemsCount: items?.length ?? 0,
+      hasCustomer: !!body?.customer,
+      coupon: couponCode,
+    });
+
     // Dados de entrega: o servidor confere de novo, mesmo que o navegador já tenha conferido.
     const customer = cleanCustomer(body?.customer);
     const customerErrors = validateCustomer(customer);
@@ -36,10 +64,17 @@ export async function POST(req: Request) {
     }
     const cep = customer.cep.replace(/\D/g, "");
 
+    console.error("[CHECKOUT] etapa 2: cliente validado", { cep, nome: customer.nome });
+
     const resolved = await resolveLines(items);
     if (!resolved.ok) {
       return NextResponse.json({ error: resolved.error }, { status: resolved.status });
     }
+
+    console.error("[CHECKOUT] etapa 3: linhas resolvidas", {
+      linesCount: resolved.lines.length,
+      totalCents: resolved.totalCents,
+    });
 
     // Validar cupom 100% no servidor
     let discountCents = 0;
@@ -54,6 +89,12 @@ export async function POST(req: Request) {
 
     const subtotalComDesconto = resolved.totalCents - discountCents;
     const freteCents = cep ? calcularFreteCep(cep, subtotalComDesconto) : 0;
+
+    console.error("[CHECKOUT] etapa 4: preço calculado", {
+      subtotalComDesconto,
+      freteCents,
+      totalCents: subtotalComDesconto + freteCents,
+    });
 
     // Registra o pedido ANTES de abrir o Mercado Pago. É esse id que o webhook usa depois para
     // confirmar o pagamento e baixar o estoque. Sem isso o pagamento aprovava, mas a loja não via nada.
@@ -70,11 +111,15 @@ export async function POST(req: Request) {
     });
     orderId = order.id;
 
+    console.error("[CHECKOUT] etapa 5: pedido criado", { orderId });
+
     // Sem NEXT_PUBLIC_BASE_URL (ou definida só depois do build) o Mercado Pago recusa as back_urls.
     // Usa o endereço do próprio site como plano B.
     const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || new URL(req.url).origin).replace(/\/$/, "");
 
     const isSecure = isSecureUrl(baseUrl);
+
+    console.error("[CHECKOUT] etapa 6: inicializando cliente MP", { baseUrl, isSecure });
 
     const preference = new Preference(getMercadoPagoClient());
     const itemsMp = resolved.lines.map((l) => ({
@@ -85,8 +130,6 @@ export async function POST(req: Request) {
       currency_id: "BRL",
     }));
 
-    // Itens de desconto com preço negativo podem ser rejeitados pelo Mercado Pago.
-    // Se houver cupom, ajustamos o total sem criar um item negativo.
     const preferenceItems = [...itemsMp];
     if (freteCents > 0) {
       preferenceItems.push({
@@ -98,30 +141,34 @@ export async function POST(req: Request) {
       });
     }
 
-    const preferenceData = {
+    const backUrls = {
+      success: `${baseUrl}/confirmacao?status=approved`,
+      failure: `${baseUrl}/confirmacao?status=failure`,
+      pending: `${baseUrl}/confirmacao?status=pending`,
+    };
+
+    const preferenceData: PreferenceData = {
       items: preferenceItems,
       external_reference: `smokeshop_${order.id}`,
-      ...(isSecure
-        ? {
-            notification_url: `${baseUrl}/api/webhook`,
-            back_urls: {
-              success: `${baseUrl}/confirmacao?status=approved`,
-              failure: `${baseUrl}/confirmacao?status=failure`,
-              pending: `${baseUrl}/confirmacao?status=pending`,
-            },
-            auto_return: "approved",
-          }
-        : {
-            back_urls: {
-              success: `${baseUrl}/confirmacao?status=approved`,
-              failure: `${baseUrl}/confirmacao?status=failure`,
-              pending: `${baseUrl}/confirmacao?status=pending`,
-            },
-          }),
     };
+    if (isSecure) {
+      preferenceData.notification_url = `${baseUrl}/api/webhook`;
+      preferenceData.back_urls = backUrls;
+      preferenceData.auto_return = "approved";
+    } else {
+      preferenceData.back_urls = backUrls;
+    }
+
+    console.error("[CHECKOUT] etapa 7: criando preferência MP", {
+      itemsCount: preferenceItems.length,
+      external_reference: preferenceData.external_reference,
+      hasNotificationUrl: !!preferenceData.notification_url,
+    });
 
     const result = await preference.create({ body: preferenceData });
     const init_point = result.init_point ?? result.sandbox_init_point;
+
+    console.error("[CHECKOUT] etapa 8: preferência criada", { hasInitPoint: !!init_point });
 
     if (!init_point) {
       await applyOrderStatus(order.id, "cancelado");

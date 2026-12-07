@@ -54,3 +54,6 @@ next-env.d.ts
 
 # banco de dados local
 /data
+
+.vercel
+.env*
