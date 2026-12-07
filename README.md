@@ -149,6 +149,27 @@ Rotas da API:
 
 ---
 
+## Relatório — Animação de interação no Hero (hover no SVG)
+
+**O que mudou:** o SVG principal do Hero (`src/components/Hero.tsx`) agora reage ao passar o mouse por cima.
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/components/Hero.tsx` | Adicionada a classe `hero-svg` ao `<svg>` principal do Hero (`viewBox="0 0 400 400"`). |
+| `src/app/globals.css` | Novo bloco CSS de interação hover no Hero: |
+
+**Comportamento da animação:**
+
+- `.hero-svg:hover` escala o SVG para 1.05× com transição suave de 0.5s (`cubic-bezier(0.25, 1, 0.5, 1)`).
+- `.hero-svg:hover .spin` acelera a rotação dos círculos concêntricos (de 50s para 8s por volta).
+- `@keyframes heroPulse` faz o brilho pulsar (brightness 1 → 1.25 → 1) em loop de 3s durante o hover.
+
+**Verificação:** `npx tsc --noEmit` (0 erros), `npm run lint` (0 erros), `npm test` (16 testes passando), `npm run build` (compilou com sucesso).
+
+---
+
 ## Aviso importante
 
 No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.

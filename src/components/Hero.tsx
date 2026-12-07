@@ -33,7 +33,7 @@ export function Hero() {
         </div>
 
         <div className="relative mx-auto grid aspect-square w-full max-w-md place-items-center" aria-hidden="true">
-          <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full">
+          <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full hero-svg" aria-hidden="true">
             <circle cx="200" cy="200" r="190" fill="#17110b" />
             <circle cx="200" cy="200" r="176" fill="#d7352b" />
             <circle cx="200" cy="200" r="146" fill="#f2b705" />

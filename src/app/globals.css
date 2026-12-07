@@ -296,6 +296,25 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
 .spin { transform-origin: 50% 50%; animation: spin 50s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Animação de interação no SVG principal do Hero — raios de sol reagem ao mouse */
+.hero-svg {
+  transform-origin: 50% 50%;
+  transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.hero-svg:hover {
+  transform: scale(1.05);
+}
+.hero-svg:hover .spin {
+  animation: spin 8s linear infinite;
+}
+@keyframes heroPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
+.hero-svg:hover {
+  animation: heroPulse 3s ease-in-out infinite;
+}
+
 /* Animações de rolagem suave — estilo cartaz old school */
 .reveal {
   opacity: 0;
