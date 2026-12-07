@@ -150,13 +150,24 @@ export async function POST(req: Request) {
     // Diagnóstico seguro: não vazar o valor completo do token
     const rawToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
     const tokenStatus = rawToken ? `definido (${tokenMask(rawToken.trim())})` : "não definido";
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorStatus = (err as { status?: number })?.status;
+    const errorCause = (err as { cause?: unknown })?.cause ?? (err as { causes?: unknown })?.causes;
     console.error("Erro ao criar checkout Mercado Pago:", {
-      message: err instanceof Error ? err.message : String(err),
+      message: errorMessage,
       token: tokenStatus,
       code: (err as { code?: string | number })?.code,
       messageMP: (err as { message?: string })?.message,
     });
-    return NextResponse.json({ error: "Não foi possível iniciar o pagamento." }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "Não foi possível iniciar o pagamento.",
+        details: errorMessage,
+        status: errorStatus,
+        causes: errorCause ? String(errorCause) : undefined,
+      },
+      { status: 500 },
+    );
   }
 }
 
