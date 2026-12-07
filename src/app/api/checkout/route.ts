@@ -8,6 +8,21 @@ import { getMercadoPagoClient, Preference } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
 
+function baseUrl(): string {
+  const url = process.env.NEXT_PUBLIC_BASE_URL?.trim();
+  if (!url) {
+    throw new Error(
+      "NEXT_PUBLIC_BASE_URL não definida. Defina no .env.local (dev) ou nas Environment Variables da Vercel (produção).",
+    );
+  }
+  return url;
+}
+
+function tokenMask(token: string): string {
+  if (!token || token.length < 8) return "****";
+  return `${token.slice(0, 6)}****`;
+}
+
 export async function POST(req: Request) {
   const rl = rateLimit(req.headers);
   if (!rl.ok) {
@@ -51,6 +66,7 @@ export async function POST(req: Request) {
     }));
 
     const freteCents = cep ? calcularFreteCep(cep, subtotalComDesconto) : 0;
+    const url = baseUrl();
 
     const preferenceData = {
       items: [
@@ -79,11 +95,11 @@ export async function POST(req: Request) {
           : []),
       ],
       external_reference: `smokeshop_${randomBytes(6).toString("hex")}`,
-      notification_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/webhook`,
+      notification_url: `${url}/api/webhook`,
       back_urls: {
-        success: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/confirmacao?status=approved`,
-        failure: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/confirmacao?status=failure`,
-        pending: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/confirmacao?status=pending`,
+        success: `${url}/confirmacao?status=approved`,
+        failure: `${url}/confirmacao?status=failure`,
+        pending: `${url}/confirmacao?status=pending`,
       },
       auto_return: "approved",
     };
@@ -102,7 +118,15 @@ export async function POST(req: Request) {
       couponApplied,
     });
   } catch (err) {
-    console.error("Erro ao criar checkout Mercado Pago:", err);
+    // Diagnóstico seguro: não vazar o valor completo do token
+    const rawToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    const tokenStatus = rawToken ? `definido (${tokenMask(rawToken.trim())})` : "não definido";
+    console.error("Erro ao criar checkout Mercado Pago:", {
+      message: err instanceof Error ? err.message : String(err),
+      token: tokenStatus,
+      code: (err as { code?: string | number })?.code,
+      messageMP: (err as { message?: string })?.message,
+    });
     return NextResponse.json({ error: "Não foi possível iniciar o pagamento." }, { status: 500 });
   }
 }
