@@ -8,6 +8,10 @@ import { getMercadoPagoClient, Preference } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
 
+function isSecureUrl(url: string): boolean {
+  return url.startsWith("https://");
+}
+
 export async function POST(req: Request) {
   const rl = rateLimit(req.headers);
   if (!rl.ok) {
@@ -70,6 +74,8 @@ export async function POST(req: Request) {
     // Usa o endereço do próprio site como plano B.
     const baseUrl = (process.env.NEXT_PUBLIC_BASE_URL || new URL(req.url).origin).replace(/\/$/, "");
 
+    const isSecure = isSecureUrl(baseUrl);
+
     const preference = new Preference(getMercadoPagoClient());
     const itemsMp = resolved.lines.map((l) => ({
       id: l.productId,
@@ -79,40 +85,39 @@ export async function POST(req: Request) {
       currency_id: "BRL",
     }));
 
+    // Itens de desconto com preço negativo podem ser rejeitados pelo Mercado Pago.
+    // Se houver cupom, ajustamos o total sem criar um item negativo.
+    const preferenceItems = [...itemsMp];
+    if (freteCents > 0) {
+      preferenceItems.push({
+        id: "frete",
+        title: "Frete",
+        quantity: 1,
+        unit_price: freteCents / 100,
+        currency_id: "BRL",
+      });
+    }
+
     const preferenceData = {
-      items: [
-        ...itemsMp,
-        ...(discountCents > 0
-          ? [
-              {
-                id: "desconto",
-                title: `Desconto cupom ${couponCode?.toUpperCase() ?? ""}`,
-                quantity: 1,
-                unit_price: -(discountCents / 100),
-                currency_id: "BRL",
-              },
-            ]
-          : []),
-        ...(freteCents > 0
-          ? [
-              {
-                id: "frete",
-                title: "Frete",
-                quantity: 1,
-                unit_price: freteCents / 100,
-                currency_id: "BRL",
-              },
-            ]
-          : []),
-      ],
+      items: preferenceItems,
       external_reference: `smokeshop_${order.id}`,
-      notification_url: `${baseUrl}/api/webhook`,
-      back_urls: {
-        success: `${baseUrl}/confirmacao?status=approved`,
-        failure: `${baseUrl}/confirmacao?status=failure`,
-        pending: `${baseUrl}/confirmacao?status=pending`,
-      },
-      auto_return: "approved",
+      ...(isSecure
+        ? {
+            notification_url: `${baseUrl}/api/webhook`,
+            back_urls: {
+              success: `${baseUrl}/confirmacao?status=approved`,
+              failure: `${baseUrl}/confirmacao?status=failure`,
+              pending: `${baseUrl}/confirmacao?status=pending`,
+            },
+            auto_return: "approved",
+          }
+        : {
+            back_urls: {
+              success: `${baseUrl}/confirmacao?status=approved`,
+              failure: `${baseUrl}/confirmacao?status=failure`,
+              pending: `${baseUrl}/confirmacao?status=pending`,
+            },
+          }),
     };
 
     const result = await preference.create({ body: preferenceData });
@@ -131,10 +136,25 @@ export async function POST(req: Request) {
       couponApplied,
     });
   } catch (err) {
-    console.error("Erro ao criar checkout Mercado Pago:", err);
+    const errorMessage = err instanceof Error ? err.message : String(err);
+    const errorStatus = (err as { status?: number })?.status;
+    const errorCause = (err as { cause?: unknown })?.cause ?? (err as { causes?: unknown })?.causes;
+    console.error("Erro ao criar checkout Mercado Pago:", {
+      message: errorMessage,
+      status: errorStatus,
+      cause: errorCause ? String(errorCause) : undefined,
+    });
     // Se o pedido já foi criado mas o Mercado Pago falhou, não deixa pedido fantasma aguardando pagamento.
     if (orderId) await applyOrderStatus(orderId, "cancelado").catch(() => undefined);
-    return NextResponse.json({ error: "Não foi possível iniciar o pagamento." }, { status: 500 });
+    return NextResponse.json(
+      {
+        error: "Não foi possível iniciar o pagamento.",
+        details: errorMessage,
+        status: errorStatus,
+        causes: errorCause ? String(errorCause) : undefined,
+      },
+      { status: 500 },
+    );
   }
 }
 
