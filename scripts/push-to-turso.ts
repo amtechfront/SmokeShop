@@ -15,7 +15,6 @@
  * O script é idempotente:CREATE TABLE IF NOT EXISTS e INSERT ... ON CONFLICT
  * DO NOTHING, então pode ser reexecutado com segurança.
  */
-import "server-only";
 import { createClient, type InStatement } from "@libsql/client";
 import { seedProducts } from "../src/data/seed";
 import { CATEGORIES } from "../src/data/categories";
