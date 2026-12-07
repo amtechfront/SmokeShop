@@ -15,7 +15,10 @@ const COOKIE =
   process.env.NODE_ENV === "production" ? "__Host-admin_session" : "admin_session";
 
 export function adminEnabled(): boolean {
-  return Boolean(process.env.ADMIN_PASSWORD);
+  // Ativa o admin se houver senha em texto claro (legado/dev) OU hash scrypt
+  // (recomendado). Antes apenas ADMIN_PASSWORD liberava o painel, o que
+  // quebrava a autenticação segura configurada via ADMIN_PASSWORD_HASH.
+  return Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH);
 }
 
 /**

@@ -218,6 +218,30 @@ Rotas da API:
 
 ---
 
+## Relatório — Hardening de segurança e desempenho (admin + pedidos)
+
+**O que mudou:** correção de integridade de autenticação, fortalecimento do CSP, mais entropia no código do pedido e menos consultas ao banco na criação de pedidos.
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/lib/auth.ts` | `adminEnabled()` agora reconhece `ADMIN_PASSWORD_HASH` (scrypt) além de `ADMIN_PASSWORD`. Antes, apenas `ADMIN_PASSWORD` ativava o painel, deixando a autenticação segura inoperante. |
+| `next.config.ts` | `unsafe-eval` removido do `script-src` do CSP em produção (mantido apenas em desenvolvimento com Turbopack, onde é exigido). |
+| `src/app/api/checkout/route.ts` | `external_reference` do Mercado Pago usa `randomBytes()` em vez de `Date.now()`, evitando correlação temporal de pedidos. |
+| `src/lib/orders.ts` | Código do pedido passou de 8 para 10 bytes de entropia (`randomBytes(10)`). Validação de estoque em `createOrder` agora usa uma única consulta `WHERE id IN (...)` em vez de um `SELECT` por item (elimina loop N+1). |
+
+**Comportamento:**
+
+- Com `ADMIN_PASSWORD_HASH` definido, o login admin funciona normalmente (antes era bloqueado: `adminEnabled()` retornava `false`).
+- O CSP de produção não permite mais `unsafe-eval`, reduzindo a superfície de XSS.
+- O código do pedido tem agora ~32^10 combinações (~1.1e15), muito acima dos ~1.07e9 anteriores.
+- Criação de pedidos faz 1 consulta de estoque em vez de N (uma por item).
+
+**Verificação:** `npm test` (16 testes passando), `npm run lint` (0 erros), `npm run build` (compilou com TypeScript OK).
+
+---
+
 ## Relatório de segurança / pentest (rotas públicas)
 
 `PENTEST-RELATORIO.md` contém a análise de segurança estática das rotas públicas expostas do SmokeShop: `robots.txt`, sitemap, rotas de API pública (`/api/checkout`, `/api/frete`, `/api/pedido-whatsapp`, `/api/webhook`, `/api/honeypot`), área administrativa e pontos de atenção de baixo risco. Conclusão: não foram encontradas vulnerabilidades críticas nas rotas públicas; o `robots.txt` não expõe informações sensíveis.

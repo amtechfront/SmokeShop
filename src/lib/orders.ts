@@ -52,9 +52,11 @@ export async function resolveLines(incoming: unknown): Promise<Resolved> {
 }
 
 const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
+// 10 caracteres sobre alfabeto de 32 símbolos ≈ 32^10 (~1.1e15 combinações),
+// muito acima dos 6 caracteres anteriores (~32^6 ≈ 1.07e9). Reduz o risco de
+// enumeração/IDOR leve de IDs de pedido quando o rate limit é contornado.
 function newCode(): string {
-  return Array.from(randomBytes(8), (b) => ALPHABET[b % ALPHABET.length]).join("");
+  return Array.from(randomBytes(10), (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
 
 export interface CreateOrderInput {
@@ -96,13 +98,21 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
 
       // Validação de estoque DENTRO da transação (evita race condition / venda excessiva
       // sob concorrência: dois pedidos simultâneos não passam ambos para o mesmo produto).
+      // Uma única consulta WHERE id IN (...) substitui o loop N+1 de SELECTs de estoque.
+      const productIds = lines.map((l) => l.productId);
+      const placeholders = productIds.map(() => "?").join(", ");
+      const stockCheck = await tx.execute({
+        sql: `SELECT id, stock FROM products WHERE id IN (${placeholders})`,
+        args: productIds as InArgs,
+      });
+      const stockById = new Map(
+        (stockCheck.rows as unknown[]).map((r) => {
+          const x = r as unknown as Record<string, unknown>;
+          return [String(x.id), Number(x.stock)];
+        }),
+      );
       for (const l of lines) {
-        const stockCheck = await tx.execute({
-          sql: "SELECT stock FROM products WHERE id = ?",
-          args: [l.productId] as InArgs,
-        });
-        const row = stockCheck.rows[0] as unknown as Record<string, unknown> | undefined;
-        const available = row ? Number(row.stock) : 0;
+        const available = stockById.get(l.productId) ?? 0;
         if (available < l.quantity) {
           await tx.rollback();
           throw new Error(`Estoque insuficiente para ${l.productName}`);

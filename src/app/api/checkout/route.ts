@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "node:crypto";
 import { rateLimit } from "@/lib/rate-limit";
 import { calcularFrete } from "@/lib/frete";
 import { resolveLines } from "@/lib/orders";
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
             ]
           : []),
       ],
-      external_reference: `smokeshop_${Date.now()}`,
+      external_reference: `smokeshop_${randomBytes(6).toString("hex")}`,
       notification_url: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/webhook`,
       back_urls: {
         success: `${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/confirmacao?status=approved`,
