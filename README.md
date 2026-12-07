@@ -195,6 +195,12 @@ Rotas da API:
 
 ---
 
+## Relatório de segurança / pentest (rotas públicas)
+
+`PENTEST-RELATORIO.md` contém a análise de segurança estática das rotas públicas expostas do SmokeShop: `robots.txt`, sitemap, rotas de API pública (`/api/checkout`, `/api/frete`, `/api/pedido-whatsapp`, `/api/webhook`, `/api/honeypot`), área administrativa e pontos de atenção de baixo risco. Conclusão: não foram encontradas vulnerabilidades críticas nas rotas públicas; o `robots.txt` não expõe informações sensíveis.
+
+---
+
 ## Aviso importante
 
 No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
