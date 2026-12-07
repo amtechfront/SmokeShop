@@ -143,6 +143,12 @@ Rotas da API:
 
 ---
 
+## Documentação para agente (Claude)
+
+`DOCUMENTACAO_CLAUDE.md` contém especificações técnicas detalhadas do estado atual do código (estrutura de pastas, schema do banco, rotas públicas e admin, API, autenticação admin com scrypt, pedidos e estoque, segurança, componentes, tipos, dados/seed, testes Vitest, SEO/PWA e comandos de build/test). Destinado a ser lido por outro agente que precise entender ou modificar o sistema.
+
+---
+
 ## Aviso importante
 
 No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
