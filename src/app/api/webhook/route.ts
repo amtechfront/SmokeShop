@@ -4,7 +4,7 @@ import { mpSignatureIsValid } from "@/lib/mp-signature";
 import { applyOrderStatus } from "@/lib/orders";
 import { logSecurityEvent } from "@/lib/security-log";
 import { getDb } from "@/lib/db";
-import { client, Payment } from "@/lib/mercadopago";
+import { getMercadoPagoClient, Payment } from "@/lib/mercadopago";
 import type { InArgs } from "@libsql/client";
 
 export const dynamic = "force-dynamic";
@@ -103,6 +103,7 @@ export async function POST(req: Request) {
   if (tipo === "payment" && (action === "payment.created" || action === "payment.updated")) {
     const paymentId = (body as { data?: { id?: string } })?.data?.id;
     try {
+      const client = getMercadoPagoClient();
       const payment = await new Payment(client).get({ id: String(paymentId) });
       const externalReference = String(payment.external_reference ?? "");
       const orderId = externalReference.replace(/^smokeshop_/, "");

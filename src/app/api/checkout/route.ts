@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { calcularFrete } from "@/lib/frete";
 import { resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
-import { client, Preference } from "@/lib/mercadopago";
+import { getMercadoPagoClient, Preference } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +40,7 @@ export async function POST(req: Request) {
     }
 
     const subtotalComDesconto = resolved.totalCents - discountCents;
+    const client = getMercadoPagoClient();
     const preference = new Preference(client);
     const itemsMp = resolved.lines.map((l) => ({
       id: l.productId,
