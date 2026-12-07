@@ -1,34 +1,32 @@
-import Link from "next/link";
-import { ProductCard } from "@/components/ProductCard";
+import { BestSellersClient } from "@/components/BestSellersClient";
 import { SectionTitle } from "@/components/SectionTitle";
 import { getProducts } from "@/lib/catalog";
 
-async function BestSellers() {
+export async function BestSellers() {
   const products = await getProducts();
   const available = products.filter((p) => p.available);
 
-  // 1 produto de cada categoria (4 categorias = 4 itens), mantendo a ordem das categorias
-  const categorias = ["sedas", "filtros", "isqueiros", "acessorios"];
-  const destaques = categorias.flatMap((cat) =>
+  // Exatamente 3 produtos em destaque (1 de cada categoria principal)
+  const categorias = ["sedas", "filtros", "isqueiros"];
+  let destaques = categorias.flatMap((cat) =>
     available.filter((p) => p.category === cat).slice(0, 1)
   );
 
+  if (destaques.length < 3) {
+    const jaIncluidos = new Set(destaques.map((p) => p.id));
+    const extras = available.filter((p) => !jaIncluidos.has(p.id)).slice(0, 3 - destaques.length);
+    destaques = [...destaques, ...extras];
+  }
+
+  // O id="mais-vendidos" fica só na <section> de app/page.tsx (id repetido quebra âncora e ScrollArrow)
   return (
-    <section id="mais-vendidos" className="mx-auto max-w-6xl px-5 py-14 sm:px-6">
-      <SectionTitle kicker="Os queridinhos" title="Mais Vendidos" align="center" />
-      <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 justify-center">
-        {destaques.map((p) => (
-          <ProductCard key={p.id} product={p} />
-        ))}
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-5 sm:pt-6">
+      <div className="mb-8 sm:mb-12">
+        <SectionTitle kicker="Os queridinhos" title="Mais Vendidos" align="center" />
       </div>
-      <div className="mt-12 text-center">
-        <Link href="/produtos" className="btn-primary">
-          Ver todos os produtos
-        </Link>
-      </div>
-    </section>
+      <BestSellersClient destaques={destaques} />
+    </div>
   );
 }
 
-export { BestSellers };
 export default BestSellers;

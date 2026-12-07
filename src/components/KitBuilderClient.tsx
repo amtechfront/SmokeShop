@@ -2,6 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import KitProgressBar from "@/components/KitProgressBar";
+import { ProductArt } from "@/components/ProductArt";
+import { getCategory } from "@/data/categories";
 import KitCheckout from "@/components/KitCheckout";
 import {
   evaluateKitProgress,
@@ -299,16 +301,15 @@ export default function KitBuilderClient({
                       </div>
 
                       <div
-                        className="thumb mb-3 flex h-24 items-center justify-center p-3"
-                        style={
-                          {
-                            "--tint": getCategoryTint(stepKind),
-                          } as React.CSSProperties
-                        }
+                        className="thumb dots mb-3 grid aspect-square place-items-center"
+                        style={{ "--tint": getCategory(product.categorySlug).ink } as React.CSSProperties}
                       >
-                        <span className="font-display text-center text-base text-ink">
-                          {product.name}
-                        </span>
+                        <ProductArt
+                          art={product.art ?? "seda"}
+                          ink={getCategory(product.categorySlug).ink}
+                          label={product.name}
+                          className="w-[52%]"
+                        />
                       </div>
 
                       <h3 className="text-lg text-ink">{product.name}</h3>

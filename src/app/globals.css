@@ -108,6 +108,173 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   mask-image: radial-gradient(circle at 74% 52%, #000 0, transparent 72%);
 }
 
+/* Padrões harmônicos por seção — sequência de Fibonacci e proporção áurea (φ ≈ 1.618) */
+/* Ângulo áureo: 137.508°. Séries: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89 */
+
+/* Hero — espiral áurea com raios em Fibonacci */
+.pattern-hero-golden {
+  position: relative;
+}
+.pattern-hero-golden::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(242, 183, 5, 0.10) 0 13.7508deg,
+    rgba(242, 183, 5, 0.02) 13.7508deg 27.5016deg,
+    rgba(47, 158, 79, 0.08) 27.5016deg 41.2524deg,
+    rgba(47, 158, 79, 0.02) 41.2524deg 55.0032deg,
+    rgba(215, 53, 43, 0.08) 55.0032deg 68.754deg,
+    rgba(215, 53, 43, 0.02) 68.754deg 82.5048deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 70%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 70%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.6;
+}
+
+/* ConfiancaBar — ponto de fitofilotaxia (ângulo áureo) */
+.pattern-golden-dots {
+  position: relative;
+}
+.pattern-golden-dots::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 50% 50%, rgba(23, 17, 11, 0.03) 0.8px, transparent 0.8px);
+  background-size: 14px 14px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.4;
+}
+
+/* Mais Vendidos — círculos concêntricos em proporção áurea */
+.pattern-golden-circles {
+  position: relative;
+}
+.pattern-golden-circles::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 183, 5, 0.06);
+  box-shadow:
+    0 0 0 calc(1px * 1.618) rgba(47, 158, 79, 0.04),
+    0 0 0 calc(1px * 2.618) rgba(215, 53, 43, 0.04),
+    0 0 0 calc(1px * 4.236) rgba(23, 17, 11, 0.03);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.5;
+}
+
+/* Como Funciona — retângulos áureos sobrepostos */
+.pattern-golden-rect {
+  position: relative;
+}
+.pattern-golden-rect::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    137.5deg,
+    rgba(47, 158, 79, 0.03) 0 5px,
+    rgba(47, 158, 79, 0.01) 5px calc(5px * 1.618),
+    rgba(242, 183, 5, 0.03) calc(5px * 1.618) calc(5px * 2.618),
+    rgba(242, 183, 5, 0.01) calc(5px * 2.618) calc(5px * 4.236)
+  );
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.55;
+}
+
+/* Promoção da Semana — espiral de Fibonacci com cores */
+.pattern-fib-spiral {
+  position: relative;
+}
+.pattern-fib-spiral::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(215, 53, 43, 0.09) 0 13.7508deg,
+    rgba(215, 53, 43, 0.015) 13.7508deg 27.5016deg,
+    rgba(242, 183, 5, 0.09) 27.5016deg 41.2524deg,
+    rgba(242, 183, 5, 0.015) 41.2524deg 55.0032deg,
+    rgba(47, 158, 79, 0.09) 55.0032deg 68.754deg,
+    rgba(47, 158, 79, 0.015) 68.754deg 82.5048deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 68%);
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.6;
+}
+
+/* Mapa Brasil — retângulos áureos verticais */
+.pattern-golden-vertical {
+  position: relative;
+}
+.pattern-golden-vertical::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(23, 17, 11, 0.04) 0 8px,
+    rgba(23, 17, 11, 0.01) 8px calc(8px * 1.618),
+    rgba(242, 183, 5, 0.03) calc(8px * 1.618) calc(8px * 2.618),
+    rgba(242, 183, 5, 0.01) calc(8px * 2.618) calc(8px * 4.236)
+  );
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.5;
+}
+
+/* FAQ — padrão de pontos em espiral áurea (fitofilotaxia) */
+.pattern-golden-seed {
+  position: relative;
+}
+.pattern-golden-seed::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 50% 50%, rgba(215, 53, 43, 0.04) 0.6px, transparent 0.6px);
+  background-size: 12px 12px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.45;
+}
+
+/* Cupom — onda de Fibonacci (sequência 1,1,2,3,5,8) */
+.pattern-fib-wave {
+  position: relative;
+}
+.pattern-fib-wave::before {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 56px;
+  background: url("data:image/svg+xml,%3Csvg width='34' height='56' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 28 Q 8.5 10 17 28 T 34 28' stroke='%2317110b' stroke-width='1.2' fill='none'/%3E%3C/svg%3E") repeat-x;
+  background-size: 34px 56px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.3;
+}
+
+/* Sem padrão — fundo limpo */
+.pattern-none {
+  position: relative;
+}
+
 .input {
   width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; color: var(--text); background: #fffdf4;
   border: 2px solid var(--ink); border-radius: 10px; font: inherit;
@@ -161,6 +328,36 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
 }
 a.card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
 
+/* Hover 3D — elevação com rotação sutil, estilo cartaz antigo */
+.hover-3d {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.hover-3d:hover {
+  transform: translate(-4px, -4px) rotate(-1deg);
+  box-shadow: 10px 10px 0 var(--ink);
+}
+.hover-3d:active {
+  transform: translate(2px, 2px) rotate(0deg);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+/* Hover lift simples — apenas elevação vertical */
+.hover-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+/* Hover tilt — inclina ligeiramente para os lados */
+.hover-tilt {
+  transition: transform 0.2s ease;
+}
+.hover-tilt:hover {
+  transform: rotate(-2deg) translateY(-2px);
+}
+
 /* Título da home com leve deslocamento ao aparecer */
 .hero-title-line {
   display: inline-block;
@@ -172,12 +369,106 @@ a.card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink
   to { transform: translateY(0); opacity: 1; }
 }
 
+/* Botões de navegação do carrossel — estilo cartoon retrô */
+.carousel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--sun);
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, background-color 0.12s, color 0.12s;
+  line-height: 1;
+  padding: 0;
+}
+.carousel-btn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
+  background: #ffd23f;
+}
+.carousel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.carousel-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Track do carrossel com transição suave */
+.carousel-track {
+  display: flex;
+  gap: 1.5rem;
+  transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+}
+
+/* Animação de interferência retrô (glitch TV antiga) durante troca */
+@keyframes retroGlitchSwap {
+  0% { transform: translate(0); filter: hue-rotate(0deg) contrast(1); }
+  20% { transform: translate(-4px, 2px); filter: hue-rotate(15deg) contrast(1.4); }
+  40% { transform: translate(4px, -2px); filter: hue-rotate(-15deg) contrast(0.7); }
+  60% { transform: translate(-2px, 1px); filter: hue-rotate(8deg) contrast(1.2); }
+  80% { transform: translate(2px, -1px); filter: hue-rotate(-8deg) contrast(0.9); }
+  100% { transform: translate(0); filter: hue-rotate(0deg) contrast(1); }
+}
+
+.retro-glitch {
+  animation: retroGlitchSwap 260ms ease-in-out;
+}
+
+/* Overlay de scanlines sutil */
+.scanline-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(23, 17, 11, 0.03) 50%,
+    rgba(0, 0, 0, 0) 50%
+  );
+  background-size: 100% 4px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.carousel-item:hover .scanline-overlay,
+.carousel-item:focus-within .scanline-overlay {
+  opacity: 1;
+}
+
+/* Animação de teleport — troca de destaque nos cards de Mais Vendidos */
+@keyframes teleportSwap {
+  0% { transform: translate(0); opacity: 1; filter: contrast(1); }
+  25% { transform: translate(12px, -6px); opacity: 0.3; filter: contrast(1.6) hue-rotate(12deg); }
+  50% { transform: translate(-12px, 6px); opacity: 0.3; filter: contrast(0.6) hue-rotate(-12deg); }
+  75% { transform: translate(6px, 12px); opacity: 0.6; filter: contrast(1.4); }
+  100% { transform: translate(0); opacity: 1; filter: contrast(1); }
+}
+
+.teleport-active {
+  animation: teleportSwap 600ms ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .spin { animation: none; }
   html { scroll-behavior: auto; }
   .btn-primary, .btn-secondary, .card, .size-btn { transition: none; }
   .reveal, .reveal-text { opacity: 1; transform: none; transition: none; }
   .hero-title-line { animation: none; opacity: 1; transform: none; }
+  .carousel-btn { animation: none; transition: none; }
+  .carousel-track { transition: none; }
+  .retro-glitch { animation: none; }
+  .scanline-overlay { display: none; }
+  .teleport-active { animation: none; }
 }
 
 /* Mobile native fixes */
@@ -224,10 +515,18 @@ button, [role="button"] {
 .hazard { background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--sun) 10px 20px); }
 
 /* Pontilhado de impressão antiga */
-.dots {
+.dots:not(.thumb) {
   background-image: radial-gradient(rgba(23, 17, 11, 0.14) 1.1px, transparent 1.6px);
   background-size: 14px 14px;
 }
+/* Nas miniaturas o pontilhado vai por cima do fundo de raios (sem apagar o fundo) */
+.thumb.dots { position: relative; }
+.thumb.dots::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background-image: radial-gradient(rgba(23, 17, 11, 0.14) 1.1px, transparent 1.6px);
+  background-size: 14px 14px;
+}
+.thumb.dots > svg { position: relative; z-index: 1; }
 
 /* Letreiro que corre na horizontal */
 .marquee { overflow: hidden; background: var(--ink); color: var(--sun); border-block: 3px solid var(--ink); }

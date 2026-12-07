@@ -1,3 +1,5 @@
+import type { ArtKey } from "@/types";
+
 export type KitStepKey = "base" | "utensilios" | "acessorios";
 
 export interface KitVariantOption {
@@ -15,6 +17,8 @@ export interface KitCatalogProduct {
   categorySlug: string;
   categoryName: string;
   imageUrl?: string | null;
+  /** Desenho padrão do produto (o mesmo dos cards da loja) */
+  art?: ArtKey;
   isFeatured?: boolean;
   isBestSeller?: boolean;
   variants?: KitVariantOption[];

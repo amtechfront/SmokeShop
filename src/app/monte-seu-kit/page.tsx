@@ -16,6 +16,7 @@ function toKitCatalogProduct(p: Product): KitCatalogProduct {
     categorySlug: p.category,
     categoryName: p.category,
     imageUrl: p.image ?? undefined,
+    art: p.art,
     isFeatured: p.featured,
     isBestSeller: p.featured,
     variants: (p.variants ?? []).map((v) => ({

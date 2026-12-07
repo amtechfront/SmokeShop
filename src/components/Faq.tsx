@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { SectionTitle } from "@/components/SectionTitle";
 
@@ -62,10 +62,32 @@ function Faq() {
     setOpenId((prev) => (prev === id ? null : id));
   }, []);
 
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQS.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.answer,
+        },
+      })),
+    });
+    document.head.appendChild(script);
+    return () => {
+      document.head.removeChild(script);
+    };
+  }, []);
+
   return (
     <ScrollReveal delay={800} className="reveal-delay-3">
-      <section id="perguntas-frequentes" className="mx-auto max-w-6xl px-5 py-16 sm:px-6 md:py-24 border-t-[3px] border-ink">
-        <div className="mb-12">
+      {/* O id="perguntas-frequentes" fica só na <section> de app/page.tsx */}
+      <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-5 sm:px-6 sm:py-8">
+        <div className="mb-8">
           <SectionTitle
             kicker="Tira-dúvidas"
             title="Perguntas frequentes"
@@ -73,7 +95,7 @@ function Faq() {
             align="center"
           />
         </div>
-        <ul className="space-y-3">
+        <ul className="flex-1 space-y-2">
           {FAQS.map((item, index) => {
             const isOpen = openId === item.id;
             const controlsId = `faq-panel-${item.id}`;
@@ -82,7 +104,7 @@ function Faq() {
                 <button
                   id={`faq-${item.id}`}
                   type="button"
-                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-sun/50 transition-colors"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left bg-bg-soft/50 hover:bg-sun/50 transition-colors"
                   aria-expanded={isOpen}
                   aria-controls={controlsId}
                   onClick={() => toggle(item.id)}
@@ -107,7 +129,7 @@ function Faq() {
                   role="region"
                   aria-labelledby={`faq-${item.id}`}
                   hidden={!isOpen}
-                  className="border-t-[3px] border-dashed border-ink px-5 pb-4 pt-3"
+                  className="border-t-[3px] border-dashed border-ink bg-bg-soft/30 px-5 pb-4 pt-3"
                 >
                   <p className="text-muted leading-relaxed">{item.answer}</p>
                 </div>
@@ -115,7 +137,7 @@ function Faq() {
             );
           })}
         </ul>
-      </section>
+      </div>
     </ScrollReveal>
   );
 }

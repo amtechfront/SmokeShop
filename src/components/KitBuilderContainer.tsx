@@ -24,6 +24,7 @@ function toKitCatalogProduct(p: Product): KitCatalogProduct {
     categorySlug: p.category,
     categoryName: CATEGORY_NAME[p.category] ?? p.category,
     imageUrl: p.image ?? undefined,
+    art: p.art,
     isFeatured: p.featured,
     isBestSeller: p.featured,
     variants: (p.variants ?? []).map((v) => ({
@@ -57,7 +58,7 @@ function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
           pricePromo: undefined,
           sku: "",
           stock: item.product.stock,
-          art: "seda",
+          art: item.product.art ?? "seda",
           image: item.product.imageUrl ?? "",
           images: [],
           variants: [],

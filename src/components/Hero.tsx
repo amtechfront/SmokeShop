@@ -5,23 +5,27 @@ const TRUST = ["Pedido pelo WhatsApp", "Entrega combinada com você", "Só para 
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden border-b-[3px] border-ink">
+    <section className="relative flex flex-1 items-center overflow-hidden">
       <div className="sunburst absolute inset-0" aria-hidden="true" />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:py-20">
+      <div className="relative mx-auto grid w-full max-w-6xl items-center gap-8 px-5 py-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:py-14">
         <div>
-          <p className="mb-4 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-bold">Sedas, filtros e artigos de tabacaria</p>
+          <p className="mb-4 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-bold">
+            Sedas, filtros e artigos de tabacaria
+          </p>
           <h1 className="text-balance text-4xl sm:text-5xl lg:text-6xl">
             Tudo para a sua sessão em um só lugar.
             <br />
-            <span className="accent-text">Confira nosso catálogo!</span>
+            <span className="accent-text font-display">Confira nosso catálogo!</span>
           </h1>
           <div className="mt-8">
-            <Link href="/produtos" className="btn-primary">Ver catálogo e comprar</Link>
+            <Link href="/produtos" className="btn-primary">
+              Ver catálogo e comprar
+            </Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 font-medium">
             {TRUST.map((t) => (
               <li key={t} className="flex items-center gap-2">
-                <span aria-hidden="true" className="grid h-5 w-5 place-items-center rounded-full border-2 border-ink bg-[#2f9e4f] text-xs font-extrabold text-paper">✓</span>
+                <span aria-hidden="true" className="grid size-5 place-items-center rounded-full border-2 border-ink bg-[#2f9e4f] text-xs font-extrabold text-paper">✓</span>
                 {t}
               </li>
             ))}
