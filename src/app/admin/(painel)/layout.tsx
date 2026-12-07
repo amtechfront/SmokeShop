@@ -15,6 +15,7 @@ export default async function PainelLayout({ children }: { children: React.React
     { href: "/admin/vitrine", label: "Vitrine" },
     { href: "/admin/clientes", label: "Clientes" },
     { href: "/admin/configuracoes", label: "Configurações" },
+    { href: "/admin/seguranca", label: "Segurança" },
   ];
 
   return (

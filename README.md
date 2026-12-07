@@ -170,6 +170,31 @@ Rotas da API:
 
 ---
 
+## Relatório — Página de Relatório de Segurança no Admin
+
+**O que mudou:** nova página `/admin/seguranca` no painel administrativo, com estatísticas e lista de eventos de segurança.
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/app/admin/(painel)/seguranca/page.tsx` | Nova página: estatísticas por severidade, eventos por tipo e tabela dos últimos 50 eventos. |
+| `src/app/admin/(painel)/layout.tsx` | Link "Segurança" adicionado ao menu do painel. |
+| `src/app/globals.css` | Classes `.badge-low`, `.badge-medium`, `.badge-high`, `.badge-critical` para cores de severidade. |
+
+**Comportamento da página:**
+
+- Cards resumo com total de eventos e contagem por severidade (baixo/médio/alto/crítico).
+- Lista de eventos por tipo com contagem.
+- Tabela dos últimos eventos com data, tipo, severidade (badge colorido), caminho e descrição.
+- Link "Voltar ao painel" para retornar ao `/admin`.
+
+**Dados:** usa `getSecurityStats()` e `getSecurityEvents()` de `src/lib/security-log.ts`, que lêem de `data/security-incidents.json` (arquivo de incidentes de segurança).
+
+**Verificação:** `npx tsc --noEmit` (0 erros), `npm run lint` (0 erros), `npm test` (16 testes passando), `npm run build` (compilou com sucesso).
+
+---
+
 ## Aviso importante
 
 No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
