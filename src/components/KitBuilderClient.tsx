@@ -68,12 +68,6 @@ function classifyProductStep(product: KitCatalogProduct): KitStepKey {
   return "acessorios";
 }
 
-function getCategoryTint(step: KitStepKey): string {
-  if (step === "base") return "#f2b705";
-  if (step === "utensilios") return "#2f9e4f";
-  return "#d7352b";
-}
-
 export default function KitBuilderClient({
   products,
   config,
@@ -281,7 +275,6 @@ export default function KitBuilderClient({
                 const variants = product.variants ?? [];
                 const currentVariant =
                   selectedVariants[product.id] ?? variants[0]?.label;
-                const stepKind = classifyProductStep(product);
 
                 return (
                   <article

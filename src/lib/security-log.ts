@@ -72,7 +72,7 @@ export async function getSecurityEvents(limit = 100): Promise<SecurityEvent[]> {
   try {
     const data = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf-8"));
     return data.slice(-limit).reverse();
-  } catch (err) {
+  } catch {
     return [];
   }
 }

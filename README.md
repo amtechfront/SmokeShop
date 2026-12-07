@@ -262,6 +262,29 @@ Rotas da API:
 
 ---
 
+## Relatório — Limpeza de código morto e avisos do linter
+
+**O que mudou:** remoção de imports não usados, variáveis e funções mortas, e parâmetros órfãos em 9 arquivos, reduzindo os avisos do ESLint de 27 para 1 (um único aviso opcional de `` → `<Image />` em `ProductPreview.tsx`, intencionalmente mantido para não alterar o layout).
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/app/admin/(painel)/configuracoes/page.tsx` | Removeu `formatBRL` não usado. |
+| `src/app/admin/(painel)/pedidos/page.tsx` | Removeu `formatDateTime` e `CHANNEL_LABEL` não usados. |
+| `src/app/admin/(painel)/produtos/page.tsx` | Removeu `redirect` não usado, `isEdit` morto, e 4 Server Actions locais duplicadas (as actions reais vêm de `@/app/admin/actions`). |
+| `src/app/admin/(painel)/vitrine/page.tsx` | Removeu `saveKitConfigJsonAction` e `KitConfig` não usados. |
+| `src/app/admin/honeypot/page.tsx` | Removeu `redirect` não usado. |
+| `src/components/KitBuilderClient.tsx` | Removeu função `getCategoryTint` morta e variável `stepKind` não usada. |
+| `src/components/KitBuilderContainer.tsx` | Removeu `KitConfig` não usado (restaurado pois é usado no tipo) e função `toKitCatalogProduct` morta. |
+| `src/components/KitBuilderTest.tsx` | Removeu `Link`, `useCart`, `useState`, `step`, `setStep`, `addItem` não usados; simplificou componente de teste. |
+| `src/lib/orders.ts` | Removeu parâmetros `ip` órfãos de `getOrders` e `getOrder`. |
+| `src/lib/security-log.ts` | Removeu variável `err` não usada no `catch`. |
+
+**Verificação:** `npm test` (16 testes passando), `npm run lint` (0 erros, 1 warning opcional), `npm run build` (compilou com TypeScript OK).
+
+---
+
 ## Relatório de segurança / pentest (rotas públicas)
 
 `PENTEST-RELATORIO.md` contém a análise de segurança estática das rotas públicas expostas do SmokeShop: `robots.txt`, sitemap, rotas de API pública (`/api/checkout`, `/api/frete`, `/api/pedido-whatsapp`, `/api/webhook`, `/api/honeypot`), área administrativa e pontos de atenção de baixo risco. Conclusão: não foram encontradas vulnerabilidades críticas nas rotas públicas; o `robots.txt` não expõe informações sensíveis.

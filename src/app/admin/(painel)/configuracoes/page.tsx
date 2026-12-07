@@ -1,6 +1,5 @@
 import { setConfigAction } from "@/app/admin/actions";
 import { getConfig } from "@/lib/stats";
-import { formatBRL } from "@/lib/format";
 import Link from "next/link";
 
 export default async function ConfigPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string }> }) {

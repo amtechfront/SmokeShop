@@ -235,7 +235,7 @@ export interface OrderSummary {
   itemCount: number;
 }
 
-export async function getOrders({ status, q }: { status?: string; q?: string }, ip = "unknown"): Promise<OrderSummary[]> {
+export async function getOrders({ status, q }: { status?: string; q?: string }): Promise<OrderSummary[]> {
   await requireAdmin();
   const db = await getDb();
   let sql = `
@@ -294,7 +294,7 @@ export interface OrderDetail extends OrderSummary {
   }>;
 }
 
-export async function getOrder(id: string, ip = "unknown"): Promise<OrderDetail | null> {
+export async function getOrder(id: string): Promise<OrderDetail | null> {
   await requireAdmin();
   const db = await getDb();
   const orderRes = await db.execute("SELECT * FROM orders WHERE id = ?", [id] as InArgs);

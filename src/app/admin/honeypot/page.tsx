@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/security-log";
 

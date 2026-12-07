@@ -7,34 +7,6 @@ import { evaluateKitProgress } from "@/types/kit-builder";
 import KitBuilderClient from "@/components/KitBuilderClient";
 import { useCart } from "@/components/CartProvider";
 
-const CATEGORY_NAME: Record<string, string> = {
-  sedas: "Sedas",
-  filtros: "Filtros",
-  isqueiros: "Isqueiros",
-  acessorios: "Acessórios",
-};
-
-function toKitCatalogProduct(p: Product): KitCatalogProduct {
-  return {
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    price: p.price,
-    stock: p.stock,
-    categorySlug: p.category,
-    categoryName: CATEGORY_NAME[p.category] ?? p.category,
-    imageUrl: p.image ?? undefined,
-    art: p.art,
-    isFeatured: p.featured,
-    isBestSeller: p.featured,
-    variants: (p.variants ?? []).map((v) => ({
-      label: v.label,
-      price: v.priceCents / 100,
-      stock: v.stock,
-    })),
-  };
-}
-
 interface KitBuilderContainerProps {
   products: KitCatalogProduct[];
   config: KitConfig;
@@ -71,7 +43,6 @@ function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
       // Regra do kit: o benefício de desconto/brinde/frete do kit prevalece
       // sobre cupons promocionais extras no checkout. A não-acumulação é
       // aplicada no fechamento do pedido; aqui registramos a intenção.
-      // eslint-disable-next-line no-console
       console.debug(
         "[kit] adicionado ao carrinho",
         items.length,

@@ -3,7 +3,6 @@ import { ART_KEYS } from "@/data/categories";
 import { getCategories } from "@/lib/categories";
 import { getAdminProducts } from "@/lib/catalog";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { Category } from "@/types";
 import type { Product } from "@/types";
 
@@ -25,7 +24,6 @@ function Fields({
   prefix: string;
   cats: Category[];
 }) {
-  const isEdit = !!p;
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="lg:col-span-2">
@@ -131,26 +129,6 @@ function Fields({
 export default async function ProdutosPage({ searchParams }: { searchParams: Promise<{ salvo?: string; erro?: string; removido?: string; duplicado?: string }> }) {
   const { salvo, erro, removido, duplicado } = await searchParams;
   const [products, cats] = await Promise.all([getAdminProducts(), getCategories()]);
-
-  async function createAction(formData: FormData) {
-    "use server";
-    return redirect("/admin/produtos");
-  }
-
-  async function updateAction(formData: FormData) {
-    "use server";
-    return redirect("/admin/produtos");
-  }
-
-  async function deleteAction(formData: FormData) {
-    "use server";
-    return redirect("/admin/produtos");
-  }
-
-  async function duplicateAction(formData: FormData) {
-    "use server";
-    return redirect("/admin/produtos");
-  }
 
   return (
     <>
