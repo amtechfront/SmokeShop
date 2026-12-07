@@ -127,6 +127,20 @@ export async function POST(req: Request) {
         return NextResponse.json({ ok: true });
       }
 
+      // Idempotência forte: se o pagamento já foi processado para este pedido
+      // (mp_payment_id preenchido e igual), ignora avisos duplicados/atrasados.
+      const prevPaymentId = String(row.mp_payment_id ?? "");
+      if (prevPaymentId && prevPaymentId === dataIdStr) {
+        await logSecurityEvent({
+          eventType: "webhook_idempotent_skip",
+          path: "/api/webhook",
+          description: `Payment MP ${dataIdStr} já processado no pedido ${orderId}`,
+          severity: "low",
+          metadata: { mpPaymentId: dataIdStr, orderId },
+        });
+        return NextResponse.json({ ok: true });
+      }
+
       // Idempotência: só mexe em pedido que ainda aguarda pagamento e cujo status vai mudar.
       // Assim um aviso repetido (ou atrasado) não derruba um pedido já enviado de volta para "confirmado".
       if (String(row.status ?? "") !== "aguardando_pagamento" || statusLoja === "aguardando_pagamento") {

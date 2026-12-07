@@ -125,8 +125,13 @@ const MIGRATE_EXISTING = [
   `ALTER TABLE orders ADD COLUMN mp_payment_id TEXT DEFAULT ''`,
 ];
 
-// Uma conexão só por processo. O arquivo local serve para desenvolvimento;
-// em produção troque DATABASE_URL (e DATABASE_AUTH_TOKEN) por um banco Turso.
+// Uma conexão só por processo.
+//
+// Em produção (Vercel + Turso) defina LIBSQL_URL e LIBSQL_AUTH_TOKEN.
+// Quando LIBSQL_URL não estiver definida, cai de volta para o arquivo SQLite
+// local (data/smokeshop.db), usado apenas em desenvolvimento.
+//
+// DATABASE_URL / DATABASE_AUTH_TOKEN são mantidos como aliases legados.
 const globalForDb = globalThis as unknown as { __db?: Promise<Client> };
 
 export function getDb(): Promise<Client> {
@@ -136,11 +141,17 @@ export function getDb(): Promise<Client> {
 
 async function init(): Promise<Client> {
   try {
-    const url = process.env.DATABASE_URL || "file:./data/smokeshop.db";
-  if (url.startsWith("file:")) {
-    fs.mkdirSync(path.dirname(path.resolve(url.slice("file:".length))), { recursive: true });
-  }
-  const db = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+    const url =
+      process.env.LIBSQL_URL ||
+      process.env.DATABASE_URL ||
+      "file:data/smokeshop.db";
+    if (url.startsWith("file:")) {
+      fs.mkdirSync(path.dirname(path.resolve(url.slice("file:".length))), { recursive: true });
+    }
+    const db = createClient({
+      url,
+      authToken: process.env.LIBSQL_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN,
+    });
   await db.execute("PRAGMA foreign_keys = ON");
   await db.batch(SCHEMA, "write");
 
@@ -154,7 +165,14 @@ async function init(): Promise<Client> {
   }));
 
   const { rows } = await db.execute("SELECT COUNT(*) AS n FROM products");
-  if (Number(rows[0].n) === 0) await seed(db);
+  // Só popula automaticamente em desenvolvimento local. No Turso (LIBSQL_URL
+  // definido) o schema e os dados iniciais são aplicados via
+  // scripts/push-to-turso.mjs antes do deploy, para não depender de
+  // comportamento implícito no serverless.
+  const isTurso = Boolean(process.env.LIBSQL_URL);
+  if (Number(rows[0].n) === 0 && (!isTurso || process.env.AUTO_SEED === "1")) {
+    await seed(db);
+  }
 
   // Pré-popular site_settings com valores padrão (não sobrescreve se já existir)
   await db.batch([

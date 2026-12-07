@@ -37,8 +37,13 @@ back-view-man-casual-clothes.jpg
 blank-isolated-white-black-tshirt-front-view.zip
 pretty-woman-wearing-tshirt.jpg
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files — ignore arquivos reais com segredos, mas permite o .env.example (template sem segredos)
+.env
+.env.local
+.env.*.local
+.env.production
+.env.production.local
+!.env.example
 
 # vercel
 .vercel

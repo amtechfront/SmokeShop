@@ -15,10 +15,23 @@ const COOKIE =
   process.env.NODE_ENV === "production" ? "__Host-admin_session" : "admin_session";
 
 export function adminEnabled(): boolean {
-  // Ativa o admin se houver senha em texto claro (legado/dev) OU hash scrypt
-  // (recomendado). Antes apenas ADMIN_PASSWORD liberava o painel, o que
-  // quebrava a autenticação segura configurada via ADMIN_PASSWORD_HASH.
-  return Boolean(process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH);
+  // Ativa o admin se houver usuário + senha configurados via variáveis de
+  // ambiente. Não há credenciais hardcoded no código.
+  return Boolean(
+    process.env.ADMIN_USER &&
+      (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH)
+  );
+}
+
+/**
+ * Valida o usuário do admin. Comparação constante de tempo.
+ */
+export function userMatches(input: string): boolean {
+  const expected = process.env.ADMIN_USER;
+  if (!expected) return false;
+  const a = Buffer.from(createHash("sha256").update(input).digest());
+  const b = Buffer.from(createHash("sha256").update(expected).digest());
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /**
@@ -57,9 +70,16 @@ export function generateScryptHash(password: string): string {
 }
 
 function sessionSecret(): string {
-  const secret = process.env.ADMIN_SESSION_SECRET;
+  // ADMIN_SESSION_SECRET é o nome canônico; SESSION_SECRET / J W T_SECRET são
+  // aceitos como aliases para facilitar a migração de outros projetos.
+  const secret =
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.SESSION_SECRET ||
+    process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
-    throw new Error("ADMIN_SESSION_SECRET não definido ou muito curto (mínimo 32 caracteres). Defina no .env.local e reinicie o servidor.");
+    throw new Error(
+      "ADMIN_SESSION_SECRET (ou SESSION_SECRET / JWT_SECRET) não definido ou muito curto (mínimo 32 caracteres). Defina no .env.local e reinicie o servidor.",
+    );
   }
   return secret;
 }

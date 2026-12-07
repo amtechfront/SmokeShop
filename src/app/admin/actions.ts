@@ -3,7 +3,7 @@
 import { type Client, type InArgs } from "@libsql/client";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession } from "@/lib/auth";
+import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession, userMatches } from "@/lib/auth";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
 import { recordFailedAttempt } from "@/lib/ip-ban";
 import { ART_KEYS, CATEGORIES } from "@/data/categories";
@@ -21,10 +21,18 @@ export async function loginAction(formData: FormData) {
     redirect("/admin/login?erro=limite");
   }
   if (!adminEnabled()) redirect("/admin/login?erro=desativado");
-  if (!passwordMatches(String(formData.get("senha") ?? ""))) {
+  const usuario = String(formData.get("usuario") ?? "").trim();
+  const senha = String(formData.get("senha") ?? "");
+  if (!userMatches(usuario)) {
     const ip = getClientIp(headersList);
     recordFailedAttempt(ip, "admin_login_failed");
-    await new Promise((r) => setTimeout(r, 600)); // atrasa quem tenta adivinhar a senha
+    await new Promise((r) => setTimeout(r, 600));
+    redirect("/admin/login?erro=usuario");
+  }
+  if (!passwordMatches(senha)) {
+    const ip = getClientIp(headersList);
+    recordFailedAttempt(ip, "admin_login_failed");
+    await new Promise((r) => setTimeout(r, 600));
     redirect("/admin/login?erro=senha");
   }
   await startSession();
