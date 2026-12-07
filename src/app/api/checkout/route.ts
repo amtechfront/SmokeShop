@@ -11,16 +11,41 @@ export const dynamic = "force-dynamic";
 function baseUrl(): string {
   const url = process.env.NEXT_PUBLIC_BASE_URL?.trim();
   if (!url) {
-    throw new Error(
-      "NEXT_PUBLIC_BASE_URL não definida. Defina no .env.local (dev) ou nas Environment Variables da Vercel (produção).",
-    );
+    // Fallback seguro para produção na Vercel quando a variável não estiver definida
+    return "https://amtech-smoke-shop.vercel.app";
   }
   return url;
+}
+
+function isSecureUrl(url: string): boolean {
+  return url.startsWith("https://");
 }
 
 function tokenMask(token: string): string {
   if (!token || token.length < 8) return "****";
   return `${token.slice(0, 6)}****`;
+}
+
+interface MercadoPagoPreferenceItem {
+  id: string;
+  title: string;
+  quantity: number;
+  unit_price: number;
+  currency_id: string;
+}
+
+interface MercadoPagoPreferenceBackUrls {
+  success: string;
+  failure: string;
+  pending: string;
+}
+
+interface MercadoPagoPreferenceData {
+  items: MercadoPagoPreferenceItem[];
+  external_reference: string;
+  back_urls: MercadoPagoPreferenceBackUrls;
+  notification_url?: string;
+  auto_return?: string;
 }
 
 export async function POST(req: Request) {
@@ -68,7 +93,7 @@ export async function POST(req: Request) {
     const freteCents = cep ? calcularFreteCep(cep, subtotalComDesconto) : 0;
     const url = baseUrl();
 
-    const preferenceData = {
+    const preferenceData: MercadoPagoPreferenceData = {
       items: [
         ...itemsMp,
         ...(discountCents > 0
@@ -95,14 +120,18 @@ export async function POST(req: Request) {
           : []),
       ],
       external_reference: `smokeshop_${randomBytes(6).toString("hex")}`,
-      notification_url: `${url}/api/webhook`,
       back_urls: {
         success: `${url}/confirmacao?status=approved`,
         failure: `${url}/confirmacao?status=failure`,
         pending: `${url}/confirmacao?status=pending`,
       },
-      auto_return: "approved",
     };
+
+    // auto_return requer URL pública https:// no Mercado Pago
+    if (isSecureUrl(url)) {
+      preferenceData.notification_url = `${url}/api/webhook`;
+      preferenceData.auto_return = "approved";
+    }
 
     const result = await preference.create({ body: preferenceData });
     const init_point = result.init_point ?? result.sandbox_init_point;
