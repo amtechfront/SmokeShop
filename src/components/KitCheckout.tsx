@@ -33,8 +33,6 @@ interface KitCheckoutProps {
     descontoCents: number;
     freteCents: number;
     totalCents: number;
-    pagamento: "pix" | "cartao";
-    protocolo: string;
   }) => void;
 }
 
@@ -47,10 +45,6 @@ export default function KitCheckout({ items, config, onFinish }: KitCheckoutProp
     gratis: boolean;
   } | null>(null);
   const [erroCep, setErroCep] = useState("");
-  const [pagamento, setPagamento] = useState<"pix" | "cartao">("pix");
-  const [processando, setProcessando] = useState(false);
-  const [confirmado, setConfirmado] = useState(false);
-  const [protocolo, setProtocolo] = useState("");
 
   const evaluation = useMemo(() => evaluateKitProgress(items, config), [items, config]);
   const subtotalCents = Math.round(evaluation.subtotal * 100);
@@ -81,16 +75,6 @@ export default function KitCheckout({ items, config, onFinish }: KitCheckoutProp
     setFrete(resultado);
   };
 
-  const handleFinalizar = async () => {
-    setProcessando(true);
-    // Simula processamento de pagamento (sem API externa).
-    await new Promise((r) => setTimeout(r, 1200));
-    const proto = `KIT-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-    setProtocolo(proto);
-    setConfirmado(true);
-    setProcessando(false);
-  };
-
   const handleAdicionarCarrinho = () => {
     onFinish({
       items,
@@ -98,60 +82,8 @@ export default function KitCheckout({ items, config, onFinish }: KitCheckoutProp
       descontoCents,
       freteCents,
       totalCents,
-      pagamento,
-      protocolo,
     });
   };
-
-  if (confirmado) {
-    return (
-      <section className="card p-5 sm:p-6 space-y-4 text-ink">
-        <div className="flex items-center gap-3">
-          <span className="badge" style={{ background: "var(--leaf-bright)" }}>
-            Pagamento confirmado
-          </span>
-          <h2 className="text-2xl font-extrabold">Protocolo {protocolo}</h2>
-        </div>
-        <p className="text-sm text-muted">
-          Seu pagamento foi processado em modo simulado. O kit está pronto para entrar na sacola.
-        </p>
-        <div className="space-y-2 border-t-[3px] border-ink pt-3 text-sm text-ink">
-          <div className="flex justify-between">
-            <span>Subtotal</span>
-            <span className="font-bold">{formatBRL(evaluation.subtotal)}</span>
-          </div>
-          {evaluation.discountPercent > 0 && (
-            <div className="flex justify-between font-extrabold text-leaf">
-              <span>Desconto do kit ({evaluation.discountPercent}%)</span>
-              <span>-{formatBRL(evaluation.discountAmount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between">
-            <span>Frete</span>
-            <span className="font-bold">{freteGratisEstado ? "Grátis (Marco 3)" : formatBRL(freteCents / 100)}</span>
-          </div>
-          <div className="flex justify-between border-t-2 border-ink/20 pt-2 text-base font-extrabold">
-            <span>Total do kit</span>
-            <span>{formatBRL(totalCents / 100)}</span>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleAdicionarCarrinho}
-          className="btn-primary w-full"
-        >
-          Adicionar kit à sacola
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmado(false)}
-          className="btn-secondary w-full mt-3"
-        >
-          Escolher outra forma de pagamento
-        </button>
-      </section>
-    );
-  }
 
   return (
     <section className="card p-5 sm:p-6 space-y-5 text-ink">
@@ -212,82 +144,18 @@ export default function KitCheckout({ items, config, onFinish }: KitCheckoutProp
         </div>
       </div>
 
-      {/* Pagamento */}
-      <div className="space-y-3">
-        <label className="text-xs font-extrabold uppercase text-muted block mb-2">
-          Forma de pagamento (Mercado Pago — simulado)
-        </label>
-        <div className="space-y-2">
-          <label className="flex cursor-pointer items-center gap-3 p-3 rounded-[12px] border-3 border-ink bg-bg hover:bg-sun/10 transition-colors">
-            <input
-              type="radio"
-              name="pagamento"
-              value="pix"
-              checked={pagamento === "pix"}
-              onChange={() => setPagamento("pix")}
-              className="input"
-            />
-            <div>
-              <div className="font-bold text-ink">Pix</div>
-              <div className="text-xs text-muted">Código Pix gerado localmente após confirmar</div>
-            </div>
-          </label>
-          <label className="flex cursor-pointer items-center gap-3 p-3 rounded-[12px] border-3 border-ink bg-bg hover:bg-sun/10 transition-colors">
-            <input
-              type="radio"
-              name="pagamento"
-              value="cartao"
-              checked={pagamento === "cartao"}
-              onChange={() => setPagamento("cartao")}
-              className="input"
-            />
-            <div>
-              <div className="font-bold text-ink">Cartão de crédito</div>
-              <div className="text-xs text-muted">Preencha os dados simulados abaixo</div>
-            </div>
-          </label>
-        </div>
-
-        {pagamento === "cartao" && (
-          <div className="space-y-3 p-4 bg-bg rounded-[12px] border-3 border-ink">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-ink block">Titular</label>
-                <input type="text" placeholder="JOÃO DA SILVA" className="input" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-xs font-bold text-ink block">Número</label>
-                <input type="text" placeholder="4532 0000 0000 0000" className="input" />
-              </div>
-              <div className="space-y-1 sm:col-span-2">
-                <label className="text-xs font-bold text-ink block">Validade · CVV</label>
-                <div className="flex gap-2">
-                  <input type="text" placeholder="MM/AA" className="input flex-1" maxLength={5} />
-                  <input type="text" placeholder="123" className="input w-20" maxLength={3} />
-                </div>
-              </div>
-            </div>
-            <p className="text-xs text-muted">
-              Modo simulado: nenhum dado é enviado a um gateway real.
-            </p>
-          </div>
-        )}
-      </div>
+      <p className="text-sm text-muted text-center">
+        Ao continuar, os itens do kit são adicionados à sua sacola. Você revisa o pedido
+        e paga com Pix ou cartão no Mercado Pago na próxima etapa.
+      </p>
 
       <button
         type="button"
-        disabled={processando}
-        onClick={handleFinalizar}
+        onClick={handleAdicionarCarrinho}
         className="btn-primary w-full"
       >
-        {processando ? "Processando pagamento…" : `Confirmar ${pagamento === "pix" ? "Pix" : "Cartão"}`}
+        Adicionar kit à sacola e ir para o checkout
       </button>
-
-      {pagamento === "pix" && !processando && !confirmado && (
-        <p className="text-xs text-muted text-center mt-3">
-          Após confirmar, um código Pix simulado será gerado com o protocolo do pedido.
-        </p>
-      )}
     </section>
   );
 }

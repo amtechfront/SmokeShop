@@ -195,12 +195,10 @@ export default function KitBuilderClient({
     descontoCents: number;
     freteCents: number;
     totalCents: number;
-    pagamento: "pix" | "cartao";
-    protocolo: string;
   }) => {
     setCheckoutOpen(false);
     setAddedFeedback(
-      `Kit finalizado (protocolo ${resumo.protocolo}) e enviado para a sacola!`
+      `Kit adicionado à sacola! Revise o pedido e pague no checkout.`,
     );
     if (onAddKitToCart) {
       onAddKitToCart(resumo.items, evaluation);

@@ -6,6 +6,7 @@ import type { KitCatalogProduct, KitConfig, SelectedKitItem } from "@/types/kit-
 import { evaluateKitProgress } from "@/types/kit-builder";
 import KitBuilderClient from "@/components/KitBuilderClient";
 import { useCart } from "@/components/CartProvider";
+import { useRouter } from "next/navigation";
 
 interface KitBuilderContainerProps {
   products: KitCatalogProduct[];
@@ -14,6 +15,7 @@ interface KitBuilderContainerProps {
 
 function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
   const { addItem } = useCart();
+  const router = useRouter();
 
   const handleAddKitToCart = useMemo(
     () => (items: SelectedKitItem[], summary: ReturnType<typeof evaluateKitProgress>) => {
@@ -53,8 +55,11 @@ function KitBuilderContainer({ products, config }: KitBuilderContainerProps) {
         "· frete grátis estadual",
         summary.hasFreeStateShipping,
       );
+
+      // Fluxo unificado: kit vai para o checkout de confirmação antes do Mercado Pago
+      router.push("/checkout");
     },
-    [addItem],
+    [addItem, router],
   );
 
   return (
