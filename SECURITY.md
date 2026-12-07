@@ -49,12 +49,14 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 - **Schema:** `products`, `orders`, `order_items` com chaves estrangeiras e índices.
 - **Seed:** Popula automaticamente se o banco estiver vazio.
 
-### Camada 5 — Checkout e pedidos (`src/app/api/checkout/route.ts`, `src/lib/orders.ts`)
+### Camada 5 — Checkout e pedidos (`src/app/api/checkout/route.ts`, `src/lib/orders.ts`, `src/lib/customer.ts`, `src/app/api/cupom/route.ts`)
 
 - **Preço e estoque:** Vêm sempre do banco; o cliente envia apenas `productId` e `quantity`. O servidor valida estoque real e limites (quantidade 1–20).
 - **Transações:** Criação de pedido e baixa de estoque em transação ACID.
 - **Código do pedido:** `randomBytes(6)` com alfabeto sem caracteres ambíguos, com retry em caso de colisão.
 - **Fluxo Mercado Pago:** O pedido é criado via `createOrder` (canal `mercadopago`, com cupom e frete no total) **antes** de criar a preferência MP; o `external_reference` é `smokeshop_<orderId>`; se a preferência falhar, o pedido é cancelado com `applyOrderStatus(id, "cancelado")` para não sobrar pedido fantasma; a resposta retorna `orderId`. As `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`.
+- **Dados do cliente:** O checkout coleta nome, WhatsApp, email, CEP, endereço e os valida no servidor (`cleanCustomer`/`validateCustomer`). A resposta 400 inclui `fields` com os erros por campo. Os dados são salvos no pedido (`customer_name`, `customer_phone`, `customer_email`, `shipping_address`). Não são gravados em `localStorage` (usa `sessionStorage` da aba atual) nem em log de segurança.
+- **Rota cupom (`/api/cupom`):** Só confere o cupom e devolve o desconto. Não cria pedido nem abre pagamento (evita pedido fantasma ao aplicar cupom).
 
 ### Camada 6 — WhatsApp (`src/app/api/pedido-whatsapp/route.ts`)
 

@@ -14,7 +14,7 @@ SmokeShop é um e-commerce de tabacaria/headshop (sedas, filtros, piteiras, dich
 - Tailwind CSS 4.3.3
 - SQLite via `@libsql/client` (arquivo local `data/smokeshop.db` em dev; Turso em produção via `DATABASE_URL`/`DATABASE_AUTH_TOKEN`)
 - Mercado Pago SDK (`mercadopago@^3`) para Pix/Cartão
-- Vitest 3 para testes (16 testes passando)
+- Vitest 3 para testes (25 testes passando, incluindo customer e orders-status)
 - Build compila com sucesso; `npm run lint` sem erros
 
 Limitação conhecida do ambiente: `next dev` / `next start` não responde HTTP no Windows 10 (problema de ambiente, não de código). O build compila.
@@ -98,7 +98,8 @@ O banco `data/smokeshop.db` é gitignorado; só o código do seed entra no repos
 - `/admin/incidentes` — Gestão de incidentes/login.
 
 ### API (`src/app/api/`)
-- `/api/checkout` (POST) — Cria o pedido via `createOrder` (canal `mercadopago`, com cupom e frete no total) antes de criar a preferência Mercado Pago; usa `smokeshop_<orderId>` como `external_reference`; retorna `orderId`; se a preferência falhar, cancela o pedido com `applyOrderStatus(id, "cancelado")`. `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`.
+- `/api/checkout` (POST) — Valida dados de entrega (`cleanCustomer`/`validateCustomer`), cria o pedido via `createOrder` (canal `mercadopago`, com cupom e frete no total) antes de criar a preferência Mercado Pago; usa `smokeshop_<orderId>` como `external_reference`; retorna `orderId`; se a preferência falhar, cancela o pedido com `applyOrderStatus(id, "cancelado")`. `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`. Recebe `customer` com nome, telefone, email e endereço.
+- `/api/cupom` (POST) — Só confere o cupom e devolve o desconte. Não cria pedido nem abre pagamento.
 - `/api/webhook` (POST) — Webhook do Mercado Pago. Assinatura obrigatória (`mp-signature.ts`), proteção contra replay (5 min), idempotência por `mp_payment_id`. Retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho. Retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado.
 - `/api/frete` (GET) — Calcula frete por CEP e subtotal.
 - `/api/pedido-whatsapp` (POST) — Registra pedido para finalização pelo WhatsApp. Rate limit, valida cupom no servidor, chama `createOrder`, retorna `orderId`, `message`, `discountCents`, `couponApplied`.
@@ -152,12 +153,20 @@ O banco `data/smokeshop.db` é gitignorado; só o código do seed entra no repos
 ## 7. Pedidos e estoque (`src/lib/orders.ts`)
 
 - `resolveLines(incoming)`: valida lista de itens (1-30, qty 1..`MAX_QTY_PER_LINE`), consulta produtos disponíveis, checa estoque, retorna `totalCents`.
-- `createOrder(input)`: gera código alfanumérico (6 chars, alfabeto sem caracteres confusos `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), insere ordem em transação, valida estoque **dentro da transação** (evita venda excessiva sob concorrência), insere `order_items`, incrementa `used_count` do cupom se aplicado, faz `logAudit`. Até 5 tentativas em caso de colisão de `UNIQUE` (código duplicado). Chamado pelo checkout Mercado Pago **antes** de criar a preferência (canal `mercadopago`), com cupom e frete no total.
-- `applyOrderStatus(id, next, trackingCode, ip)`: aplica mudança de status (usado pelo webhook MP, que não tem cookie admin). Aplica/restaura estoque conforme `COUNTS_AS_SOLD` (`src/lib/order-labels.ts`). Status que baixam estoque vs. status que devolvem (`cancelado`, `reembolsado`). Registra `paid_at` e `tracking_code`.
+- `createOrder(input)`: gera código alfanumérico (6 chars, alfabeto sem caracteres confusos `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), insere ordem em transação, valida estoque **dentro da transação** (evita venda excessiva sob concorrência), insere `order_items`, incrementa `used_count` do cupom se aplicado, faz `logAudit`. Até 5 tentativas em caso de colisão de `UNIQUE` (código duplicado). Chamado pelo checkout Mercado Pago **antes** de criar a preferência (canal `mercadopago`), com cupom e frete no total. O `logAudit` do cupom grava **depois** do `tx.commit()` (evita `SQLITE_BUSY`).
+- `applyOrderStatus(id, next, trackingCode, ip)`: aplica mudança de status (usado pelo webhook MP, que não tem cookie admin). Aplica/restaura estoque conforme `COUNTS_AS_SOLD` (`src/lib/order-labels.ts`). Status que baixam estoque vs. status que devolvem (`cancelado`, `reembolsado`). Registra `paid_at` e `tracking_code`. O `logAudit` grava **depois** do `tx.commit()` (evita `SQLITE_BUSY`). A devolução de estoque só ocorre com `mustRestore = shouldRestore && applied && !restored` (pedido cancelado sem nunca ter pago não devolve estoque que nunca saiu).
 - `setOrderStatus` exige `requireAdmin`; `applyOrderStatus` não exige (destinado ao webhook).
 - `orderMessage(code, lines, totalCents)`: monta mensagem para WhatsApp em BRL (pt-BR).
 
 **Fluxo Mercado Pago:** `checkout/route.ts` chama `createOrder` → cria preferência com `external_reference: smokeshop_<orderId>` → cliente paga no MP → webhook valida assinatura e consulta o pagamento na API do MP → `applyOrderStatus(orderId, "pagamento_confirmado")` (ou `cancelado`) → `confirmacao/page.tsx` lê `status`/`collection_status` e `external_reference` e mostra tela de aprovado, em análise ou não concluído. Em falha, não esvazia a sacola e mostra botões "Tentar pagar de novo" e "Voltar para a sacola".
+
+## 7b. Dados do cliente (`src/lib/customer.ts`)
+
+- `CustomerInput`: nome, whatsapp, email, cep, rua, numero, complemento, bairro, cidade, uf.
+- `cleanCustomer(raw)`: limpa e trunca dados vindos do navegador (ignora chaves desconhecidas).
+- `validateCustomer(c)`: valida todos os campos (nome 3+ chars com letra, WhatsApp com DDD e 9 no 3º dígito se 11 dígitos, email, CEP 8 dígitos, rua 3+, número 1+, bairro 2+, cidade 2+, UF válida).
+- `formatAddress(c)`: endereço em uma linha (`Rua, número (complemento) - bairro - cidade/UF - CEP XXXXX-XXX`).
+- `normalizePhone(v)`, `formatPhone(v)`, `formatCep(v)`: utilitários de formatação.
 
 ---
 

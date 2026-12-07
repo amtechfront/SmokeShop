@@ -55,6 +55,8 @@ SmokeShop/
 │   │   │   ├── configuracoes/page.tsx
 │   │   │   └── ...
 │   │   ├── api/
+│   │   │   ├── checkout/route.ts   # Valida dados do cliente, cria pedido + preferência MP (POST)
+│   │   │   ├── cupom/route.ts      # Só confere cupom, não cria pedido (POST)
 │   │   │   ├── frete/route.ts       # Cálculo de frete por CEP
 │   │   │   ├── pedido-whatsapp/route.ts
 │   │   │   ├── webhook/route.ts     # Webhook Mercado Pago
@@ -141,7 +143,7 @@ O banco `data/smokeshop.db` é **gitignorado** — só o código do seed entra n
 2. **Catálogo** (`/produtos`) — lista todos os produtos, filtros por categoria (Sedas, Filtros, Isqueiros, Acessórios).
 3. **Detalhe** (`/produto/[slug]`) — imagem, preço, descrição, botão "Colocar na sacola", JSON-LD Product.
 4. **Sacola** (`/carrinho`) — lista itens, stepper de quantidade, remoção, total, link WhatsApp, link "Pagar com Pix ou Cartão".
-5. **Checkout** (`/checkout`) — pagamento Mercado Pago (Pix ou Cartão). O pedido é criado na loja antes da preferência MP; o webhook confirma o pagamento e baixa o estoque; a página de confirmação mostra aprovado, em análise ou não concluído. Em falha, a sacola não é esvaziada e há botões "Tentar pagar de novo" e "Voltar para a sacola".
+5. **Checkout** (`/checkout`) — pagamento Mercado Pago (Pix ou Cartão). Antes de pagar o cliente preenche dados de entrega (nome, WhatsApp, email, CEP, endereço). O pedido é criado na loja antes da preferência MP; o webhook confirma o pagamento e baixa o estoque; a página de confirmação mostra aprovado, em análise ou não concluído. Em falha, a sacola não é esvaziada e há botões "Tentar pagar de novo" e "Voltar para a sacola". O cupom valida via `/api/cupom` sem criar pedido.
 6. **Pedido via WhatsApp** (`/api/pedido-whatsapp`) — gera pedido pronto com código, combina pagamento e entrega.
 
 ### Carrinho
