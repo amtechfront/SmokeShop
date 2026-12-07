@@ -130,9 +130,12 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
           sql: "UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND active = 1",
           args: [couponCode] as InArgs,
         });
-        await logAudit({ action: "cupom_usado", targetId: couponCode, details: `Pedido #${id} - desconto ${couponDiscountCents} centavos`, ip });
       }
       await tx.commit();
+      // Auditoria fora da transação: gravar em outra conexão com a transação aberta dá "database is locked".
+      if (couponCode && couponDiscountCents > 0) {
+        await logAudit({ action: "cupom_usado", targetId: couponCode, details: `Pedido #${id} - desconto ${couponDiscountCents} centavos`, ip }).catch(() => undefined);
+      }
       return { id };
     } catch (err) {
       await tx.rollback();
@@ -180,7 +183,10 @@ export async function applyOrderStatus(id: string, next: OrderStatus, trackingCo
       }
     }
 
-    if (shouldRestore && !restored) {
+    // Só devolve ao estoque o que realmente saiu dele. Pedido cancelado sem nunca ter sido pago
+    // (pagamento recusado, abandonado) não baixou estoque, então não pode devolver nada.
+    const mustRestore = shouldRestore && applied && !restored;
+    if (mustRestore) {
       const items = await tx.execute({ sql: "SELECT product_id, quantity FROM order_items WHERE order_id = ?", args: [id] as InArgs });
       for (const it of items.rows) {
         await tx.execute({
@@ -198,7 +204,7 @@ export async function applyOrderStatus(id: string, next: OrderStatus, trackingCo
       fields.push("paid_at = COALESCE(paid_at, ?)");
       args.push(new Date().toISOString());
     }
-    if (shouldRestore) {
+    if (mustRestore) {
       fields.push("stock_restored = 1");
     }
     if (trackingCode !== undefined && next === "enviado") {
@@ -213,8 +219,10 @@ export async function applyOrderStatus(id: string, next: OrderStatus, trackingCo
       args: args as InArgs,
     });
 
-    await logAudit({ action: `status_${next}`, targetId: id, details: `Pedido #${id} mudado para ${next}`, ip });
     await tx.commit();
+    // Auditoria depois do commit. Antes ela rodava dentro da transação, dava "database is locked"
+    // e desfazia a mudança de status (isso derrubava até a confirmação pelo webhook).
+    await logAudit({ action: `status_${next}`, targetId: id, details: `Pedido #${id} mudado para ${next}`, ip }).catch(() => undefined);
     return { ok: true as const };
   } catch (err) {
     await tx.rollback();

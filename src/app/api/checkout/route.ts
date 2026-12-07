@@ -3,6 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { calcularFrete } from "@/lib/frete";
 import { applyOrderStatus, createOrder, resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
+import { cleanCustomer, formatAddress, normalizePhone, validateCustomer } from "@/lib/customer";
 import { getMercadoPagoClient, Preference } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,15 @@ export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => null);
     const items = body?.items;
-    const cep = body?.cep;
     const couponCode = body?.coupon;
+
+    // Dados de entrega: o servidor confere de novo, mesmo que o navegador já tenha conferido.
+    const customer = cleanCustomer(body?.customer);
+    const customerErrors = validateCustomer(customer);
+    if (Object.keys(customerErrors).length > 0) {
+      return NextResponse.json({ error: "Confira os dados de entrega.", fields: customerErrors }, { status: 400 });
+    }
+    const cep = customer.cep.replace(/\D/g, "");
 
     const resolved = await resolveLines(items);
     if (!resolved.ok) {
@@ -49,6 +57,10 @@ export async function POST(req: Request) {
       lines: resolved.lines,
       totalCents: subtotalComDesconto + freteCents,
       channel: "mercadopago",
+      customerName: customer.nome,
+      customerPhone: normalizePhone(customer.whatsapp),
+      customerEmail: customer.email,
+      shippingAddress: formatAddress(customer),
       couponCode: couponApplied ? String(couponCode).toUpperCase() : undefined,
       couponDiscountCents: discountCents,
     });

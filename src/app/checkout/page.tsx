@@ -1,15 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { SectionTitle } from "@/components/SectionTitle";
 import { describeItem } from "@/lib/cart-text";
 import { formatBRL } from "@/lib/format";
+import {
+  EMPTY_CUSTOMER,
+  UFS,
+  formatCep,
+  formatPhone,
+  validateCustomer,
+  type CustomerErrors,
+  type CustomerInput,
+} from "@/lib/customer";
+
+const STORAGE_KEY = "smokeshop:entrega";
+
+/** Campo com rótulo e mensagem de erro ligados (leitor de tela lê junto). */
+function Campo({
+  id, label, erro, className = "", children,
+}: { id: string; label: string; erro?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="mb-1 block text-sm font-extrabold uppercase tracking-wider">{label}</label>
+      {children}
+      {erro && <p id={`${id}-erro`} role="alert" className="mt-1 text-sm font-bold text-ink">⚠ {erro}</p>}
+    </div>
+  );
+}
 
 export default function CheckoutPage() {
   const { items, ready, total, count } = useCart();
-  const [cep, setCep] = useState("");
+  const [cliente, setCliente] = useState<CustomerInput>(EMPTY_CUSTOMER);
+  const [erros, setErros] = useState<CustomerErrors>({});
+  const formRef = useRef<HTMLElement>(null);
+  const cep = cliente.cep;
   const [frete, setFrete] = useState<{ valor: number; prazoDias: number; gratis: boolean; regiao: string } | null>(null);
   const [freteErro, setFreteErro] = useState<string | null>(null);
   const [cupom, setCupom] = useState("");
@@ -17,6 +44,30 @@ export default function CheckoutPage() {
   const [cupomErro, setCupomErro] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Guarda o que já foi digitado só nesta aba (se o pagamento falhar, não precisa digitar tudo de novo).
+  useEffect(() => {
+    try {
+      const salvo = sessionStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (salvo) setCliente({ ...EMPTY_CUSTOMER, ...JSON.parse(salvo) });
+    } catch {
+      /* sem armazenamento: segue sem guardar */
+    }
+  }, []);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(cliente));
+    } catch {
+      /* ignora */
+    }
+  }, [cliente]);
+
+  const setCampo = (campo: keyof CustomerInput, valor: string) => {
+    setCliente((c) => ({ ...c, [campo]: valor }));
+    setErros((e) => (e[campo] ? { ...e, [campo]: undefined } : e));
+    setError((m) => (m === "Confira os dados de entrega antes de pagar." ? null : m));
+  };
 
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />;
 
@@ -44,10 +95,10 @@ export default function CheckoutPage() {
       return;
     }
     try {
-      const res = await fetch("/api/checkout", {
+      const res = await fetch("/api/cupom", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), cep: cep.replace(/\D/g, "") || undefined, coupon: codigo }),
+        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), coupon: codigo }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -69,15 +120,29 @@ export default function CheckoutPage() {
   };
 
   const handleCheckout = async () => {
-    setLoading(true);
     setError(null);
+    const problemas = validateCustomer({ ...cliente, nome: cliente.nome.trim(), email: cliente.email.trim() });
+    setErros(problemas);
+    const primeiro = Object.keys(problemas)[0];
+    if (primeiro) {
+      setError("Confira os dados de entrega antes de pagar.");
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(`campo-${primeiro}`)?.focus({ preventScroll: true });
+      return;
+    }
+    setLoading(true);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })), cep: cep.replace(/\D/g, "") || undefined, coupon: cupom.trim().toUpperCase() || undefined }),
+        body: JSON.stringify({
+          items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+          customer: cliente,
+          coupon: cupom.trim().toUpperCase() || undefined,
+        }),
       });
       const data = await res.json().catch(() => ({}));
+      if (data.fields) setErros(data.fields);
       if (!res.ok) throw new Error(data.error || "Erro ao criar pagamento");
       if (!data.init_point) throw new Error("Resposta inválida do Mercado Pago");
       window.location.href = data.init_point;
@@ -135,6 +200,77 @@ export default function CheckoutPage() {
 
       <SectionTitle as="h1" kicker="Quase lá" title="Revise e pague" subtitle="Confira os itens. Você paga no ambiente seguro do Mercado Pago." />
 
+      <section ref={formRef} aria-labelledby="entrega" className="card mt-8 p-5 sm:p-6">
+        <h2 id="entrega" className="font-display text-xl">Seus dados e entrega</h2>
+        <p className="mt-1 text-sm text-muted">
+          Usamos esses dados só para entregar o seu pedido e falar com você sobre ele.
+        </p>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-6">
+          <Campo id="campo-nome" label="Nome completo" erro={erros.nome} className="sm:col-span-6">
+            <input id="campo-nome" className="input" autoComplete="name" maxLength={80} value={cliente.nome}
+              aria-invalid={!!erros.nome} aria-describedby={erros.nome ? "campo-nome-erro" : undefined}
+              onChange={(e) => setCampo("nome", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-whatsapp" label="WhatsApp" erro={erros.whatsapp} className="sm:col-span-3">
+            <input id="campo-whatsapp" className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="(49) 99999-9999"
+              value={cliente.whatsapp} aria-invalid={!!erros.whatsapp} aria-describedby={erros.whatsapp ? "campo-whatsapp-erro" : undefined}
+              onChange={(e) => setCampo("whatsapp", formatPhone(e.target.value))} />
+          </Campo>
+
+          <Campo id="campo-email" label="E-mail" erro={erros.email} className="sm:col-span-3">
+            <input id="campo-email" className="input" type="email" inputMode="email" autoComplete="email" maxLength={120}
+              value={cliente.email} aria-invalid={!!erros.email} aria-describedby={erros.email ? "campo-email-erro" : undefined}
+              onChange={(e) => setCampo("email", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-cep" label="CEP" erro={erros.cep} className="sm:col-span-2">
+            <input id="campo-cep" className="input" inputMode="numeric" autoComplete="postal-code" placeholder="00000-000" maxLength={9}
+              value={cliente.cep} aria-invalid={!!erros.cep} aria-describedby={erros.cep ? "campo-cep-erro" : undefined}
+              onChange={(e) => setCampo("cep", formatCep(e.target.value))} onBlur={calcularFreteCep} />
+          </Campo>
+
+          <Campo id="campo-rua" label="Rua" erro={erros.rua} className="sm:col-span-4">
+            <input id="campo-rua" className="input" autoComplete="address-line1" maxLength={120} value={cliente.rua}
+              aria-invalid={!!erros.rua} aria-describedby={erros.rua ? "campo-rua-erro" : undefined}
+              onChange={(e) => setCampo("rua", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-numero" label="Número" erro={erros.numero} className="sm:col-span-2">
+            <input id="campo-numero" className="input" maxLength={10} placeholder="ou s/n" value={cliente.numero}
+              aria-invalid={!!erros.numero} aria-describedby={erros.numero ? "campo-numero-erro" : undefined}
+              onChange={(e) => setCampo("numero", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-complemento" label="Complemento (opcional)" className="sm:col-span-4">
+            <input id="campo-complemento" className="input" autoComplete="address-line2" maxLength={60} placeholder="Apto, bloco, referência"
+              value={cliente.complemento} onChange={(e) => setCampo("complemento", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-bairro" label="Bairro" erro={erros.bairro} className="sm:col-span-3">
+            <input id="campo-bairro" className="input" maxLength={60} value={cliente.bairro}
+              aria-invalid={!!erros.bairro} aria-describedby={erros.bairro ? "campo-bairro-erro" : undefined}
+              onChange={(e) => setCampo("bairro", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-cidade" label="Cidade" erro={erros.cidade} className="sm:col-span-2">
+            <input id="campo-cidade" className="input" autoComplete="address-level2" maxLength={60} value={cliente.cidade}
+              aria-invalid={!!erros.cidade} aria-describedby={erros.cidade ? "campo-cidade-erro" : undefined}
+              onChange={(e) => setCampo("cidade", e.target.value)} />
+          </Campo>
+
+          <Campo id="campo-uf" label="Estado" erro={erros.uf} className="sm:col-span-1">
+            <select id="campo-uf" className="input" autoComplete="address-level1" value={cliente.uf}
+              aria-invalid={!!erros.uf} aria-describedby={erros.uf ? "campo-uf-erro" : undefined}
+              onChange={(e) => setCampo("uf", e.target.value)}>
+              <option value="">UF</option>
+              {UFS.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
+            </select>
+          </Campo>
+        </div>
+      </section>
+
       <section aria-labelledby="itens" className="ticket mt-8">
         <div className="ticket-head flex items-center justify-between gap-3 px-5 py-3">
           <h2 id="itens" className="font-display text-xl">Seu pedido</h2>
@@ -179,25 +315,14 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* Frete */}
+          {/* Frete: o CEP vem do formulário de entrega */}
           <div>
-            <label htmlFor="cep" className="mb-1 block text-sm font-extrabold uppercase tracking-wider">CEP para o frete</label>
-            <input
-              id="cep"
-              type="text"
-              inputMode="numeric"
-              maxLength={9}
-              placeholder="00000-000"
-              value={cep}
-              onChange={(e) => setCep(e.target.value)}
-              onBlur={calcularFreteCep}
-              className="input"
-            />
+            <p className="text-sm font-extrabold uppercase tracking-wider">Frete</p>
             {freteErro && <p role="alert" className="mt-1 text-sm font-bold text-ink">⚠ {freteErro}</p>}
-            {frete && (
-              <p className="mt-2 text-sm font-medium text-muted">
-                {frete.regiao} · prazo de {frete.prazoDias} dias úteis
-              </p>
+            {frete ? (
+              <p className="mt-1 text-sm font-medium text-muted">{frete.regiao} · prazo de {frete.prazoDias} dias úteis</p>
+            ) : (
+              <p className="mt-1 text-sm font-medium text-muted">Informe o CEP em &ldquo;Seus dados e entrega&rdquo; para calcular.</p>
             )}
           </div>
         </div>
