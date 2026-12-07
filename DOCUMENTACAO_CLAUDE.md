@@ -14,7 +14,7 @@ SmokeShop é um e-commerce de tabacaria/headshop (sedas, filtros, piteiras, dich
 - Tailwind CSS 4.3.3
 - SQLite via `@libsql/client` (arquivo local `data/smokeshop.db` em dev; Turso em produção via `DATABASE_URL`/`DATABASE_AUTH_TOKEN`)
 - Mercado Pago SDK (`mercadopago@^3`) para Pix/Cartão
-- Vitest 3 para testes (20 testes passando, conforme histórico do projeto)
+- Vitest 3 para testes (16 testes passando)
 - Build compila com sucesso; `npm run lint` sem erros
 
 Limitação conhecida do ambiente: `next dev` / `next start` não responde HTTP no Windows 10 (problema de ambiente, não de código). O build compila.
@@ -98,8 +98,8 @@ O banco `data/smokeshop.db` é gitignorado; só o código do seed entra no repos
 - `/admin/incidentes` — Gestão de incidentes/login.
 
 ### API (`src/app/api/`)
-- `/api/checkout` (POST) — Cria preferência de pagamento Mercado Pago (itens + frete).
-- `/api/webhook` (POST) — Webhook do Mercado Pago. Assinatura obrigatória (`mp-signature.ts`), proteção contra replay (5 min), idempotência por `mp_payment_id`. Retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado.
+- `/api/checkout` (POST) — Cria o pedido via `createOrder` (canal `mercadopago`, com cupom e frete no total) antes de criar a preferência Mercado Pago; usa `smokeshop_<orderId>` como `external_reference`; retorna `orderId`; se a preferência falhar, cancela o pedido com `applyOrderStatus(id, "cancelado")`. `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`.
+- `/api/webhook` (POST) — Webhook do Mercado Pago. Assinatura obrigatória (`mp-signature.ts`), proteção contra replay (5 min), idempotência por `mp_payment_id`. Retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho. Retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado.
 - `/api/frete` (GET) — Calcula frete por CEP e subtotal.
 - `/api/pedido-whatsapp` (POST) — Registra pedido para finalização pelo WhatsApp. Rate limit, valida cupom no servidor, chama `createOrder`, retorna `orderId`, `message`, `discountCents`, `couponApplied`.
 - `/api/honeypot` (GET/POST/PUT/DELETE) — Honeypot: loga tentativas e retorna erro (detecção de bots).
@@ -152,10 +152,12 @@ O banco `data/smokeshop.db` é gitignorado; só o código do seed entra no repos
 ## 7. Pedidos e estoque (`src/lib/orders.ts`)
 
 - `resolveLines(incoming)`: valida lista de itens (1-30, qty 1..`MAX_QTY_PER_LINE`), consulta produtos disponíveis, checa estoque, retorna `totalCents`.
-- `createOrder(input)`: gera código alfanumérico (6 chars, alfabeto sem caracteres confusos `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), insere ordem em transação, valida estoque **dentro da transação** (evita venda excessiva sob concorrência), insere `order_items`, incrementa `used_count` do cupom se aplicado, faz `logAudit`. Até 5 tentativas em caso de colisão de `UNIQUE` (código duplicado).
+- `createOrder(input)`: gera código alfanumérico (6 chars, alfabeto sem caracteres confusos `ABCDEFGHJKMNPQRSTUVWXYZ23456789`), insere ordem em transação, valida estoque **dentro da transação** (evita venda excessiva sob concorrência), insere `order_items`, incrementa `used_count` do cupom se aplicado, faz `logAudit`. Até 5 tentativas em caso de colisão de `UNIQUE` (código duplicado). Chamado pelo checkout Mercado Pago **antes** de criar a preferência (canal `mercadopago`), com cupom e frete no total.
 - `applyOrderStatus(id, next, trackingCode, ip)`: aplica mudança de status (usado pelo webhook MP, que não tem cookie admin). Aplica/restaura estoque conforme `COUNTS_AS_SOLD` (`src/lib/order-labels.ts`). Status que baixam estoque vs. status que devolvem (`cancelado`, `reembolsado`). Registra `paid_at` e `tracking_code`.
 - `setOrderStatus` exige `requireAdmin`; `applyOrderStatus` não exige (destinado ao webhook).
 - `orderMessage(code, lines, totalCents)`: monta mensagem para WhatsApp em BRL (pt-BR).
+
+**Fluxo Mercado Pago:** `checkout/route.ts` chama `createOrder` → cria preferência com `external_reference: smokeshop_<orderId>` → cliente paga no MP → webhook valida assinatura e consulta o pagamento na API do MP → `applyOrderStatus(orderId, "pagamento_confirmado")` (ou `cancelado`) → `confirmacao/page.tsx` lê `status`/`collection_status` e `external_reference` e mostra tela de aprovado, em análise ou não concluído. Em falha, não esvazia a sacola e mostra botões "Tentar pagar de novo" e "Voltar para a sacola".
 
 ---
 

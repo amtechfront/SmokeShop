@@ -39,6 +39,7 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 - **Validação:** HMAC-SHA256 com `timingSafeEqual` sobre `x-signature`, `x-request-id` e `data.id`.
 - **Não confia no corpo:** Após validar a assinatura, consulta o pagamento diretamente na API do Mercado Pago (`new Payment(client).get({ id: dataId })`) e atualiza o pedido apenas com o status retornado pelo MP.
 - **Idempotência:** O pedido é gravado antes do redirecionamento; o webhook apenas atualiza status.
+- **Resposta sempre 200 OK:** Mesmo em erro interno, o webhook retorna `200 OK` para evitar que o Mercado Pago marque o webhook como falho e pare de entregar notificações. O erro é logado e o pedido pode ser recuperado por retry manual ou pelo painel admin.
 
 ### Camada 4 — Banco de dados (`src/lib/db.ts`)
 
@@ -53,6 +54,7 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 - **Preço e estoque:** Vêm sempre do banco; o cliente envia apenas `productId` e `quantity`. O servidor valida estoque real e limites (quantidade 1–20).
 - **Transações:** Criação de pedido e baixa de estoque em transação ACID.
 - **Código do pedido:** `randomBytes(6)` com alfabeto sem caracteres ambíguos, com retry em caso de colisão.
+- **Fluxo Mercado Pago:** O pedido é criado via `createOrder` (canal `mercadopago`, com cupom e frete no total) **antes** de criar a preferência MP; o `external_reference` é `smokeshop_<orderId>`; se a preferência falhar, o pedido é cancelado com `applyOrderStatus(id, "cancelado")` para não sobrar pedido fantasma; a resposta retorna `orderId`. As `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`.
 
 ### Camada 6 — WhatsApp (`src/app/api/pedido-whatsapp/route.ts`)
 

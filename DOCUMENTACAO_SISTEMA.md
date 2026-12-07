@@ -45,6 +45,7 @@ SmokeShop/
 │   │   ├── carrinho/
 │   │   │   └── page.tsx             # Sacola + link checkout
 │   │   ├── checkout/
+│   │   │   ├── route.ts               # Cria pedido + preferência Mercado Pago (POST)
 │   │   │   └── page.tsx             # Pix / Cartão (Mercado Pago)
 │   │   ├── monte-seu-kit/
 │   │   │   └── page.tsx             # Montagem personalizada de kit
@@ -140,7 +141,7 @@ O banco `data/smokeshop.db` é **gitignorado** — só o código do seed entra n
 2. **Catálogo** (`/produtos`) — lista todos os produtos, filtros por categoria (Sedas, Filtros, Isqueiros, Acessórios).
 3. **Detalhe** (`/produto/[slug]`) — imagem, preço, descrição, botão "Colocar na sacola", JSON-LD Product.
 4. **Sacola** (`/carrinho`) — lista itens, stepper de quantidade, remoção, total, link WhatsApp, link "Pagar com Pix ou Cartão".
-5. **Checkout** (`/checkout`) — pagamento Mercado Pago (Pix ou Cartão).
+5. **Checkout** (`/checkout`) — pagamento Mercado Pago (Pix ou Cartão). O pedido é criado na loja antes da preferência MP; o webhook confirma o pagamento e baixa o estoque; a página de confirmação mostra aprovado, em análise ou não concluído. Em falha, a sacola não é esvaziada e há botões "Tentar pagar de novo" e "Voltar para a sacola".
 6. **Pedido via WhatsApp** (`/api/pedido-whatsapp`) — gera pedido pronto com código, combina pagamento e entrega.
 
 ### Carrinho
@@ -177,7 +178,7 @@ Se o SKU já estiver preenchido, não é sobrescrito.
 ## 7. Segurança
 
 - **Rate limit** (`src/lib/rate-limit.ts`): prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`); `x-forwarded-for` é fallback marcado.
-- **Webhook Mercado Pago**: retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado (não vaza motivo interno).
+- **Webhook Mercado Pago**: retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho; retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado (não vaza motivo interno).
 - **Honeypot** (`/api/honeypot`): detecção de bots.
 - **IP ban** (`src/lib/ip-ban.ts`): bloqueia tentativas repetidas de login.
 - **Audit log** (`src/lib/audit-log.ts`): registra ações no painel.
@@ -257,10 +258,9 @@ DATABASE_URL=file:./data/smokeshop.db
 
 1. **Páginas por marca**: o tipo `Product` não tem campo `marca`. Adicionar permitiria filtros como na referência sanhudoatacadista.com.br (Categoria → Marca → Produto).
 2. **Fotos reais**: produtos usam SVGs gerados (`ProductArt`). Substituir por `next/image` com fotos reais quando disponíveis.
-3. **Pagamento completo**: `MERCADOPAGO_ACCESS_TOKEN` e `WEBHOOK_SECRET` não configurados — não é possível testar pagamento real end-to-end.
-4. **Testes automatizados**: não há suíte de testes (unit/integração/E2E).
-5. **Cache/ISR**: catálogo é `force-dynamic`; considerar revalidação para melhorar performance em produção.
-6. **Mobile**: verificar comportamento do `BrazilMap` e `ScrollReavel` em touch devices.
+3. **Pagamento completo**: `MERCADOPAGO_ACCESS_TOKEN` e `WEBHOOK_SECRET` precisam ser configurados na Vercel para testar pagamento real end-to-end (fluxo de código já implementado e verificado com `tsc`, `lint` e `test`).
+4. **Cache/ISR**: catálogo é `force-dynamic`; considerar revalidação para melhorar performance em produção.
+5. **Mobile**: verificar comportamento do `BrazilMap` e `ScrollReavel` em touch devices.
 
 ---
 
