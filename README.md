@@ -195,6 +195,29 @@ Rotas da API:
 
 ---
 
+## Relatório — Protecao da pagina de seguranca e entropia do codigo do pedido
+
+**O que mudou:** dois ajustes de seguranca:
+
+1. `/admin/seguranca` agora exige `requireIncidentAuth()` antes de renderizar estatísticas e eventos de segurança, bloqueando acesso não autenticado.
+2. O código do pedido (`order_id`) gerado em `createOrder` passou de 6 para 8 bytes de entropia (`randomBytes(8)`), reduzindo chance de colisão/enumeração sob concorrência.
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---------|---------|
+| `src/app/admin/(painel)/seguranca/page.tsx` | Adicionado `await requireIncidentAuth()` no topo da página, antes de `getSecurityStats()` e `getSecurityEvents()`. |
+| `src/lib/orders.ts` | `newCode()` usa `randomBytes(8)` em vez de `randomBytes(6)`. |
+
+**Comportamento:**
+
+- Sem cookie válido de sessão de incidente (`__Host-incident_session`, HMAC SHA256), o usuário é redirecionado para `/admin/incidentes/login` antes de qualquer dado ser carregado.
+- O aumento de entropia mantém o mesmo alfabeto (sem caracteres ambíguos) e o retry de 5 tentativas em caso de `UNIQUE` já existente.
+
+**Verificação:** `npm test` (16 testes passando), `npm run lint` (0 erros), `npm run build` (compilou com sucesso), commit `0a6bc6b` pushado para `main`.
+
+---
+
 ## Relatório de segurança / pentest (rotas públicas)
 
 `PENTEST-RELATORIO.md` contém a análise de segurança estática das rotas públicas expostas do SmokeShop: `robots.txt`, sitemap, rotas de API pública (`/api/checkout`, `/api/frete`, `/api/pedido-whatsapp`, `/api/webhook`, `/api/honeypot`), área administrativa e pontos de atenção de baixo risco. Conclusão: não foram encontradas vulnerabilidades críticas nas rotas públicas; o `robots.txt` não expõe informações sensíveis.
