@@ -174,7 +174,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true });
     } catch (err) {
       console.error("Erro ao processar webhook MP:", err);
-      return NextResponse.json({ error: "Erro ao processar pagamento" }, { status: 500 });
+      // Webhooks do Mercado Pago devem receber 200 OK sempre, mesmo em erro
+      // interno, para evitar que o MP marque o webhook como falho e pare de
+      // entregar notificações. O erro é logado e o pedido pode ser recuperado
+      // por retry manual ou pelo próprio fluxo de consulta do painel admin.
+      return NextResponse.json({ ok: true }, { status: 200 });
     }
   }
 
