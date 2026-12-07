@@ -25,6 +25,7 @@ export function Footer() {
           <Link href="/carrinho" className="hover:text-sun">Sacola</Link>
         </nav>
         <p className="w-full border-t-2 border-dashed border-paper/30 pt-4 text-paper/80">Venda proibida para menores de 18 anos. © 2026 {BRAND.name}{BRAND.suffix}.</p>
+        <p className="w-full pt-2 text-paper/70 text-sm">Desenvolvido por AmTech - contato amtech@contato.com.br</p>
       </div>
     </footer>
   );
