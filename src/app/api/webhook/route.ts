@@ -22,14 +22,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Erro interno do servidor." }, { status: 500 });
   }
 
-  const rl = rateLimit(req.headers);
+  let rl;
+  try {
+    rl = rateLimit(req.headers);
+  } catch {
+    rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
   if (!rl.ok) {
     return NextResponse.json(
       { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },
       { status: 429 },
     );
   }
-
   const signature = req.headers.get("x-signature") ?? "";
   const requestId = req.headers.get("x-request-id") ?? "";
 

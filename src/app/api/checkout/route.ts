@@ -35,7 +35,14 @@ interface PreferenceData {
 }
 
 export async function POST(req: Request) {
-  const rl = rateLimit(req.headers);
+  let rl;
+  try {
+    rl = rateLimit(req.headers);
+  } catch {
+    // Se o rate limit falhar (ex. ambiente serverless sem gravação em disco),
+    // permite a requisição seguir em vez de retornar 500.
+    rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
   if (!rl.ok) {
     return NextResponse.json(
       { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },

@@ -5,7 +5,12 @@ import { validateCoupon } from "@/lib/coupons";
 
 // Registra o pedido antes de abrir o WhatsApp, para ele aparecer no painel.
 export async function POST(req: Request) {
-  const rl = rateLimit(req.headers);
+  let rl;
+  try {
+    rl = rateLimit(req.headers);
+  } catch {
+    rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
   if (!rl.ok) {
     return NextResponse.json(
       { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },

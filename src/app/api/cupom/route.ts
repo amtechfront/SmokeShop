@@ -7,7 +7,12 @@ export const dynamic = "force-dynamic";
 
 // Só confere o cupom e devolve o desconto. Não cria pedido nem abre pagamento.
 export async function POST(req: Request) {
-  const rl = rateLimit(req.headers);
+  let rl;
+  try {
+    rl = rateLimit(req.headers);
+  } catch {
+    rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
   if (!rl.ok) {
     return NextResponse.json({ error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned }, { status: 429 });
   }

@@ -11,11 +11,16 @@ interface RateLimitEntry {
 
 function ensureDataDir(): void {
   const dir = path.dirname(STORE_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(STORE_FILE)) {
-    fs.writeFileSync(STORE_FILE, JSON.stringify({}, null, 2));
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(STORE_FILE)) {
+      fs.writeFileSync(STORE_FILE, JSON.stringify({}, null, 2));
+    }
+  } catch {
+    // Em ambiente serverless (Vercel) o sistema de arquivos é somente-leitura.
+    // O rate limit continua funcionando apenas em memória.
   }
 }
 
@@ -34,7 +39,13 @@ function loadStore(): Record<string, RateLimitEntry> {
 
 function saveStore(store: Record<string, RateLimitEntry>): void {
   ensureDataDir();
-  fs.writeFileSync(STORE_FILE, JSON.stringify(store, null, 2));
+  try {
+    fs.writeFileSync(STORE_FILE, JSON.stringify(store, null, 2));
+  } catch {
+    // Em ambiente serverless (Vercel) o sistema de arquivos é somente-leitura.
+    // Não falhar a operação por causa disso: o rate limit continua funcionando
+    // apenas em memória para esta instância.
+  }
 }
 
 export function getStoreEntry(ip: string): RateLimitEntry | undefined {
