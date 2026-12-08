@@ -62,11 +62,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
     }
 
-    console.error("[CHECKOUT] etapa 1: dados recebidos", {
-      itemsCount: items?.length ?? 0,
-      hasCustomer: !!body?.customer,
-      coupon: couponCode,
-    });
+    console.error("[CHECKOUT] etapa 1: dados recebidos", { itemsCount: items?.length ?? 0 });
 
     // Dados de entrega: o servidor confere de novo, mesmo que o navegador já tenha conferido.
     const customer = cleanCustomer(body?.customer);
@@ -76,17 +72,14 @@ export async function POST(req: Request) {
     }
     const cep = customer.cep.replace(/\D/g, "");
 
-    console.error("[CHECKOUT] etapa 2: cliente validado", { cep, nome: customer.nome });
+    console.error("[CHECKOUT] etapa 2: cliente validado", { cep });
 
     const resolved = await resolveLines(items);
     if (!resolved.ok) {
       return NextResponse.json({ error: resolved.error }, { status: resolved.status });
     }
 
-    console.error("[CHECKOUT] etapa 3: linhas resolvidas", {
-      linesCount: resolved.lines.length,
-      totalCents: resolved.totalCents,
-    });
+    console.error("[CHECKOUT] etapa 3: linhas resolvidas", { linesCount: resolved.lines.length });
 
     // Validar cupom 100% no servidor
     let discountCents = 0;
@@ -102,11 +95,7 @@ export async function POST(req: Request) {
     const subtotalComDesconto = resolved.totalCents - discountCents;
     const freteCents = cep ? calcularFreteCep(cep, subtotalComDesconto) : 0;
 
-    console.error("[CHECKOUT] etapa 4: preço calculado", {
-      subtotalComDesconto,
-      freteCents,
-      totalCents: subtotalComDesconto + freteCents,
-    });
+    console.error("[CHECKOUT] etapa 4: preço calculado");
 
     // Registra o pedido ANTES de abrir o Mercado Pago. É esse id que o webhook usa depois para
     // confirmar o pagamento e baixar o estoque. Sem isso o pagamento aprovava, mas a loja não via nada.
@@ -206,12 +195,7 @@ export async function POST(req: Request) {
     // Se o pedido já foi criado mas o Mercado Pago falhou, não deixa pedido fantasma aguardando pagamento.
     if (orderId) await applyOrderStatus(orderId, "cancelado").catch(() => undefined);
     return NextResponse.json(
-      {
-        error: "Não foi possível iniciar o pagamento.",
-        details: errorMessage,
-        status: errorStatus,
-        causes: errorCause ? String(errorCause) : undefined,
-      },
+      { error: "Não foi possível iniciar o pagamento." },
       { status: 500 },
     );
   }
