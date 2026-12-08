@@ -198,7 +198,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
                 preserveAspectRatio="xMidYMid meet"
                 role="group"
                 aria-label="Mapa do Brasil com as regiões de entrega"
-                className="w-full h-full select-none overflow-visible"
+                className="w-full max-h-full select-none overflow-hidden"
                 style={{
                   transform: "rotateX(34deg) rotateZ(-7deg)",
                   transformOrigin: "50% 55%",
