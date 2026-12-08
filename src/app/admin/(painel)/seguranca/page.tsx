@@ -112,7 +112,7 @@ export default async function SegurancaPage() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-5 py-6 sm:px-6">
+    <div className="mx-auto max-w-7xl px-5 py-6 sm:px-6 rounded-[18px] border-[6px] border-ink bg-ink shadow-[7px_7px_0_0_#1a1a1a]">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/20 pb-6 mb-6">
         <div>
           <h1 className="text-2xl font-extrabold">Relatório de Segurança</h1>
@@ -208,11 +208,11 @@ export default async function SegurancaPage() {
 
       <section className="mb-8">
         <div className="flex flex-col gap-4">
-          <div className="flex items-end justify-between gap-2 min-h-[200px]">
+          <div className="flex items-end justify-between gap-2 min-h-[200px] border-b border-ink/20 pb-2">
             {[23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(
               (h) => {
                 const count = hourlyStats[h] || 0;
-                const height = Math.max((count / maxHourly) * 100, 5);
+                const height = Math.max((count / maxHourly) * 100, 10);
                 const color = count > 0 ? (count > maxHourly / 2 ? "bg-fogo" : "bg-ink") : "bg-ink/20";
                 return (
                   <div
@@ -220,7 +220,10 @@ export default async function SegurancaPage() {
                     className="flex flex-col items-center gap-1"
                     title={`${h}:00 - ${count} evento(s)`}
                   >
-                    <div className={`w-8 rounded-t ${color}`} style={{ height: `${height}%` }}></div>
+                    <div
+                      className={`w-8 rounded-t ${color}`}
+                      style={{ height: `${height}%` }}
+                    ></div>
                     <span className="text-[10px] text-muted">{h}</span>
                   </div>
                 );
@@ -235,6 +238,11 @@ export default async function SegurancaPage() {
         </div>
         <p className="text-xs text-muted mt-2">
           Cada barra representa 1 hora. Cores mais escuras = mais eventos.
+          {maxHourly === 0 && (
+            <span className="ml-2 text-fogo">
+              (Sem eventos registrados nas últimas 24h)
+            </span>
+          )}
         </p>
       </section>
 
