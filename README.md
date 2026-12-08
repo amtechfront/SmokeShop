@@ -8,6 +8,17 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · SQLite (libSQL) · Me
 
 ---
 
+## 🎨 Visual roots
+
+Tudo aqui tem cara de **cartoon, roots e old school**:  
+cores terrosas, bordas grossas, linhas pontilhadas, carimbos postais, sol amarelo brilhando, sombras projetadas e aquele traço à mão que não esconde o traço.  
+
+Sem neon. Sem minimalismo gelado. Aqui é tabacaria de verdade, com cores terrosas e aquele clima de loja antiga de esquina.
+
+> Se não tem 18 anos, não entra. O sistema fecha com AgeGate antes de mostrar qualquer produto.
+
+---
+
 ## O que tem na loja
 
 | Recurso | Caminho |
@@ -297,4 +308,3 @@ No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proib
 
 ---
 
-> Visual roots: cores terrosas, Playfair Display + Rajdhani, sem neon. Build compila, 20 testes passando.
