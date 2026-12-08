@@ -47,8 +47,8 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="mapa-brasil" className="h-[calc(100svh-7.5rem)] scroll-mt-20 flex-col overflow-hidden">
-        <ScrollReveal delay={650} className="reveal-delay-3">
+      <section id="mapa-brasil" className="flex min-h-[calc(100svh-7.5rem)] scroll-mt-20 flex-col overflow-hidden md:h-[calc(100svh-7.5rem)]">
+        <ScrollReveal delay={650} className="reveal-delay-3 flex min-h-0 flex-1 flex-col">
           <BrazilMap />
         </ScrollReveal>
       </section>

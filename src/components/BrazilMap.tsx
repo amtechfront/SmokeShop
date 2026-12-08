@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { BRAZIL_REGIONS } from "./brazil-map-data";
+import { BRAZIL_REGIONS } from "@/components/brazil-map-data";
 
 export type ShippingZoneKey = "sul" | "sudeste" | "centro-oeste" | "nordeste" | "norte";
 
@@ -86,20 +86,20 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
   const prazoLegenda = prazoPartes?.[2] ?? "";
 
   return (
-    <div className="relative h-full w-full rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
-      <section className="card h-full overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
+    <div className="relative h-full min-h-0 w-full flex-1 rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
+      <section className="card flex h-full flex-col overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
       {/* Faixa de estrada no topo */}
       <div
         aria-hidden="true"
-        className="h-3 border-b-[3px] border-ink"
+        className="h-3 shrink-0 border-b-[3px] border-ink"
         style={{
           background:
             "repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--sun) 10px 20px)",
         }}
       />
 
-      <div className="p-4 sm:p-6">
-        <div className="mb-5 flex items-start justify-between gap-3">
+      <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-6">
+        <div className="mb-3 flex shrink-0 items-start justify-between gap-3 sm:mb-4">
           <div>
             <span className="badge" style={{ background: "var(--sun)" }}>
               ★ Mapa de Entregas
@@ -149,7 +149,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
           </svg>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch grid-rows-[auto_1fr] h-full min-h-0">
+        <div className="grid min-h-0 flex-1 grid-cols-1 items-stretch gap-5 md:grid-cols-12 md:grid-rows-[minmax(0,1fr)]">
           {/* Painel do mapa: raios de sol, pontilhado e parafusos, cara de letreiro antigo */}
           <div
             className="relative h-full min-h-0 md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
@@ -192,13 +192,13 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
               <path d="M24 41 L29 24 L24 27 L19 24 Z" fill="var(--bg)" stroke="var(--ink)" strokeWidth="1.8" strokeLinejoin="round" />
             </svg>
 
-            <div className="relative flex justify-center px-4 pb-12 pt-8 h-full min-h-0" style={{ perspective: "900px" }}>
+            <div className="relative flex h-full min-h-0 items-center justify-center px-4 pb-12 pt-8" style={{ perspective: "900px" }}>
               <svg
                 viewBox="-20 -20 653 699"
                 preserveAspectRatio="xMidYMid meet"
                 role="group"
                 aria-label="Mapa do Brasil com as regiões de entrega"
-                className="w-full max-h-full select-none overflow-hidden"
+                className="h-full min-h-0 w-full select-none overflow-hidden"
                 style={{
                   transform: "rotateX(34deg) rotateZ(-7deg)",
                   transformOrigin: "50% 55%",
