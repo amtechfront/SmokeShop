@@ -23,7 +23,12 @@ interface IncidentRecord {
 }
 
 function ensureDataDir() {
-  fs.mkdirSync(path.dirname(BANS_FILE), { recursive: true });
+  try {
+    fs.mkdirSync(path.dirname(BANS_FILE), { recursive: true });
+  } catch {
+    // Em ambiente serverless (Vercel) o sistema de arquivos é somente-leitura.
+    // Não falhar a operação por causa disso.
+  }
 }
 
 function loadBans(): BanRecord[] {

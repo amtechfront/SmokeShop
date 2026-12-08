@@ -28,12 +28,18 @@ function sanitize(value: unknown): string {
 export { sanitize };
 
 function ensureDataDir(): void {
-      const dir = path.dirname(EVENTS_FILE);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-  if (!fs.existsSync(EVENTS_FILE)) {
-    fs.writeFileSync(EVENTS_FILE, JSON.stringify([], null, 2));
+  const dir = path.dirname(EVENTS_FILE);
+  try {
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    if (!fs.existsSync(EVENTS_FILE)) {
+      fs.writeFileSync(EVENTS_FILE, JSON.stringify([], null, 2));
+    }
+  } catch {
+    // Em ambiente serverless (Vercel) o sistema de arquivos é somente-leitura.
+    // O rate limit e os logs de segurança continuam funcionando em memória
+    // apenas para esta instância; o arquivo JSON não será persistido.
   }
 }
 
