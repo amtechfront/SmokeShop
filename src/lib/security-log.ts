@@ -106,6 +106,88 @@ export async function getSecurityStats(): Promise<{
   };
 }
 
+/**
+ * Retorna TODOS os eventos de segurança (sem limite de 1000).
+ */
+export async function getAllSecurityEvents(): Promise<SecurityEvent[]> {
+  ensureDataDir();
+  try {
+    const data = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8"));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Remove eventos de segurança com mais de `dias` dias.
+ * Retorna a quantidade removida.
+ */
+export async function clearOldSecurityEvents(days: number): Promise<number> {
+  ensureDataDir();
+  try {
+    const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+    const data = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8"));
+    if (!Array.isArray(data)) return 0;
+
+    const before = data.length;
+    const filtered = data.filter((e: SecurityEvent) => {
+      if (!e.timestamp) return true;
+      return new Date(e.timestamp).getTime() > cutoff;
+    });
+
+    if (filtered.length < before) {
+      fs.writeFileSync(EVENTS_FILE, JSON.stringify(filtered, null, 2));
+    }
+    return before - filtered.length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Remove um evento de segurança específico pelo ID.
+ */
+export async function deleteSecurityEvent(id: string): Promise<boolean> {
+  ensureDataDir();
+  try {
+    const data = JSON.parse(fs.readFileSync(EVENTS_FILE, "utf8"));
+    if (!Array.isArray(data)) return false;
+
+    const before = data.length;
+    const filtered = data.filter((e: SecurityEvent) => e.id !== id);
+
+    if (filtered.length < before) {
+      fs.writeFileSync(EVENTS_FILE, JSON.stringify(filtered, null, 2));
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exporta eventos de segurança no formato solicitado ("json" ou "csv").
+ */
+export async function exportSecurityEvents(format: "json" | "csv"): Promise<string> {
+  const events = await getAllSecurityEvents();
+
+  if (format === "json") {
+    return JSON.stringify(events, null, 2);
+  }
+
+  // CSV
+  const header = "id,timestamp,eventType,path,description,severity";
+  const rows = events.map((e) => {
+    const desc = (e.description || "").replace(/"/g, '""');
+    const path = (e.path || "").replace(/"/g, '""');
+    const type = (e.eventType || "").replace(/"/g, '""');
+    return `${e.id},"${e.timestamp}","${type}","${path}","${desc}","${e.severity}"`;
+  });
+  return [header, ...rows].join("\n");
+}
+
 // --- Auth para visualizacao de incidentes ---
 
 export function incidentViewerEnabled(): boolean {

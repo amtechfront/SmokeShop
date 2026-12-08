@@ -1,4 +1,9 @@
-import { getSecurityStats, getSecurityEvents, requireIncidentAuth } from "@/lib/security-log";
+import {
+  deleteSecurityEventAction,
+  clearOldSecurityEventsAction,
+  unbanIpAction,
+  getSecurityStatsAction,
+} from "./actions";
 import { formatDateTime } from "@/lib/format";
 import Link from "next/link";
 
@@ -16,98 +21,424 @@ const SEVERITY_BADGE: Record<string, string> = {
   critical: "badge-critical",
 };
 
+type SecurityEvent = {
+  id?: string;
+  timestamp?: string;
+  eventType: string;
+  path: string;
+  description: string;
+  severity: "low" | "medium" | "high" | "critical";
+  metadata?: Record<string, string | number | boolean>;
+};
+
 export default async function SegurancaPage() {
+  const { requireIncidentAuth } = await import("@/lib/security-log");
   await requireIncidentAuth();
-  const stats = await getSecurityStats();
-  const events = await getSecurityEvents(50);
+
+  const [stats, eventsResult, bans] = await Promise.all([
+    getSecurityStatsAction(),
+    (async () => {
+      const { getAllSecurityEventsAction } = await import("./actions");
+      return getAllSecurityEventsAction();
+    })(),
+    (async () => {
+      const { getAllBans } = await import("@/lib/ip-ban");
+      return getAllBans();
+    })(),
+  ]);
+
+  const statsData: {
+    total: number;
+    bySeverity: Record<string, number>;
+    byType: Record<string, number>;
+    recent: SecurityEvent[];
+  } = (stats as any) || {
+    total: 0,
+    bySeverity: {},
+    byType: {},
+    recent: [],
+  };
+
+  const events: SecurityEvent[] =
+    (eventsResult as { events?: SecurityEvent[] })?.events || [];
+  const bansList: {
+    ip: string;
+    reason: string;
+    attempts: number;
+    remainingMs: number;
+  }[] = bans || [];
+
+  // Estatísticas por hora (últimas 24h)
+  const hourlyStats: Record<number, number> = {};
+  for (let h = 0; h < 24; h++) hourlyStats[h] = 0;
+  for (const e of events) {
+    if (!e.timestamp) continue;
+    const h = new Date(e.timestamp).getHours();
+    hourlyStats[h] = (hourlyStats[h] || 0) + 1;
+  }
+  const maxHourly = Math.max(...Object.values(hourlyStats), 1);
+
+  const getMetadataKeys = (e: SecurityEvent) => {
+    if (!e.metadata) return [];
+    return Object.entries(e.metadata).filter(
+      ([, v]) => v !== undefined && v !== null
+    );
+  };
 
   return (
-    <div className="mx-auto max-w-6xl px-5 py-6 sm:px-6">
-      <h1 className="text-2xl font-extrabold">Relatório de Segurança</h1>
+    <div className="mx-auto max-w-7xl px-5 py-6 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-ink/20 pb-6 mb-6">
+        <div>
+          <h1 className="text-2xl font-extrabold">Relatório de Segurança</h1>
+          <p className="text-muted">
+            Monitoramento de eventos de segurança e tentativas de ataque.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/admin" className="btn-secondary">
+            Voltar ao Painel
+          </Link>
+          <a
+            href="/api/seguranca/export?format=json"
+            className="btn-primary text-sm"
+          >
+            Exportar JSON
+          </a>
+          <a
+            href="/api/seguranca/export?format=csv"
+            className="btn-primary text-sm"
+          >
+            Exportar CSV
+          </a>
+          <form
+            action={clearOldSecurityEventsAction}
+            className="flex"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const days = prompt(
+                "Remover eventos com mais de quantos dias?",
+                "30"
+              );
+              if (days) {
+                const input = e.target.querySelector(
+                  'input[name="days"]'
+                ) as HTMLInputElement;
+                input.value = days;
+                (e.target as HTMLFormElement).submit();
+              }
+            }}
+          >
+            <input type="hidden" name="days" value="30" />
+            <button type="submit" className="btn-secondary text-sm">
+              Limpar eventos antigos (30+ dias)
+            </button>
+          </form>
+        </div>
+      </div>
 
-      <dl className="mt-6 grid gap-4 sm:grid-cols-3">
+      {/* Cards de resumo */}
+      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6 mb-8">
         <div className="card p-5 border-ink/10">
-          <dt className="text-muted">Eventos totais</dt>
-          <dd className="text-3xl font-bold">{stats.total}</dd>
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            Eventos totais
+          </dt>
+          <dd className="text-3xl font-bold">
+            {statsData.total ?? 0}
+          </dd>
         </div>
         <div className="card p-5 border-ink/10">
-          <dt className="text-muted">Críticos</dt>
-          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.critical}`}>{stats.bySeverity.critical ?? 0}</dd>
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            Críticos
+          </dt>
+          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.critical}`}>
+            {statsData.bySeverity?.critical ?? 0}
+          </dd>
         </div>
         <div className="card p-5 border-ink/10">
-          <dt className="text-muted">Altos</dt>
-          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.high}`}>{stats.bySeverity.high ?? 0}</dd>
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            Altos
+          </dt>
+          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.high}`}>
+            {statsData.bySeverity?.high ?? 0}
+          </dd>
         </div>
-        <div className="card p-5 border-ink/10 sm:col-span-2 md:col-span-1">
-          <dt className="text-muted">Médios</dt>
-          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.medium}`}>{stats.bySeverity.medium ?? 0}</dd>
+        <div className="card p-5 border-ink/10">
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            Médios
+          </dt>
+          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.medium}`}>
+            {statsData.bySeverity?.medium ?? 0}
+          </dd>
         </div>
-        <div className="card p-5 border-ink/10 sm:col-span-2 md:col-span-1">
-          <dt className="text-muted">Baixos</dt>
-          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.low}`}>{stats.bySeverity.low ?? 0}</dd>
+        <div className="card p-5 border-ink/10">
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            Baixos
+          </dt>
+          <dd className={`text-3xl font-bold ${SEVERITY_COLOR.low}`}>
+            {statsData.bySeverity?.low ?? 0}
+          </dd>
         </div>
-      </dl>
+        <div className="card p-5 border-ink/10">
+          <dt className="text-muted uppercase text-xs tracking-wider">
+            IPs bloqueados
+          </dt>
+          <dd className="text-3xl font-bold text-fogo">
+            {bansList.length}
+          </dd>
+        </div>
+      </div>
 
-      {Object.keys(stats.byType).length > 0 && (
-        <section className="mt-10">
-          <h2 className="text-xl font-bold text-ink mb-3">Eventos por tipo</h2>
-          <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {Object.entries(stats.byType).map(([type, count]) => (
-              <li key={type} className="card p-4 flex items-center justify-between">
-                <span className="text-muted">{type}</span>
-                <span className="font-bold">{count}</span>
+      {/* Eventos por tipo */}
+      {Object.keys(statsData.byType ?? {}).length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-xl font-bold text-ink mb-3">
+            Eventos por tipo
+          </h2>
+          <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6">
+            {Object.entries(statsData.byType).map(([type, count]) => (
+              <li key={type} className="card p-4 flex items-center justify-between rounded-lg">
+                <span className="text-muted text-sm truncate">{type}</span>
+                <span className="text-3xl font-bold text-ink">{count}</span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <section className="mt-10">
-        <h2 className="text-xl font-bold text-ink mb-3">Últimos eventos</h2>
+      {/* Estatísticas por hora */}
+      <section className="mb-8">
+        <h2 className="text-xl font-bold text-ink mb-3">
+          Eventos por hora (últimas 24h)
+        </h2>
+        <div className="flex items-end gap-1 h-48 border-b border-ink/20 pb-4">
+          {[23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map(
+            (h) => {
+              const count = hourlyStats[h] || 0;
+              const height = (count / maxHourly) * 100;
+              return (
+                <div
+                  key={h}
+                  className="flex flex-col items-center gap-1"
+                  title={`${h}:00 - ${count} evento(s)`}
+                >
+                  <div
+                    className={`w-5 bg-ink rounded-t ${height > 50 ? "bg-fogo" : ""}`}
+                    style={{ height: `${height}%` }}
+                  ></div>
+                  <span className="text-[10px] text-muted">{h}</span>
+                </div>
+              );
+            }
+          )}
+        </div>
+      </section>
+
+      {/* Tabela de eventos */}
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="text-xl font-bold text-ink">Últimos eventos</h2>
+        </div>
 
         {events.length === 0 ? (
-          <p className="text-xl text-muted">Nenhum evento de segurança registrado ainda.</p>
+          <p className="text-xl text-muted text-center py-8">
+            Nenhum evento de segurança registrado ainda.
+          </p>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="table">
-                <caption className="sr-only">Eventos de segurança recentes</caption>
+              <table className="table w-full">
+                <caption className="sr-only">Eventos de segurança</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Data</th>
-                    <th scope="col">Tipo</th>
-                    <th scope="col">Severidade</th>
-                    <th scope="col">Caminho</th>
-                    <th scope="col">Descrição</th>
+                    <th scope="col" className="pb-2 text-muted text-left">
+                      ID
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-left">
+                      Data / Hora
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-left">
+                      Tipo
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-left">
+                      Caminho
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-center">
+                      Severidade
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-left">
+                      Descrição
+                    </th>
+                    <th scope="col" className="pb-2 text-muted text-center">
+                      Ações
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {events.map((e) => (
-                    <tr key={e.id}>
-                      <td>{e.timestamp ? formatDateTime(e.timestamp) : "—"}</td>
-                      <td className="font-medium">{e.eventType}</td>
-                      <td>
-                        <span className={`badge ${SEVERITY_BADGE[e.severity] ?? "badge-low"} ${SEVERITY_COLOR[e.severity] ?? ""}`}>
-                          {e.severity}
-                        </span>
-                      </td>
-                      <td className="text-muted text-sm">{e.path}</td>
-                      <td className="text-sm">{e.description}</td>
-                    </tr>
-                  ))}
+                  {events.slice(0, 50).map((e) => {
+                    const meta = getMetadataKeys(e);
+                    return (
+                      <tr
+                        key={e.id}
+                        className="border-b border-ink/5 hover:bg-ink/5 transition-colors"
+                      >
+                        <td className="py-2 text-xs font-mono text-muted">
+                          {e.id?.slice(-8) ?? "—"}
+                        </td>
+                        <td className="py-2 text-xs text-muted font-mono">
+                          {e.timestamp
+                            ? new Date(e.timestamp).toLocaleString("pt-BR", {
+                              timeZone: "America/Sao_Paulo",
+                            })
+                            : "—"}
+                        </td>
+                        <td className="py-2 text-xs text-muted">
+                          {e.eventType}
+                        </td>
+                        <td className="py-2 text-xs text-muted font-mono truncate max-w-xs">
+                          {e.path}
+                        </td>
+                        <td className="py-2 text-center">
+                          <span
+                            className={`badge ${SEVERITY_BADGE[e.severity] ?? "badge-low"} ${SEVERITY_COLOR[e.severity] ?? ""} text-xs`}
+                          >
+                            {e.severity}
+                          </span>
+                        </td>
+                        <td className="py-2 text-xs text-muted truncate max-w-md">
+                          {e.description}
+                        </td>
+                        <td className="py-2 text-center">
+                          <button
+                            onClick={() => {
+                              alert(
+                                `ID: ${e.id}\nTipo: ${e.eventType}\nCaminho: ${e.path}\nDescrição: ${e.description}\nSeveridade: ${e.severity}\nTimestamp: ${e.timestamp}\n\nMetadata:\n${meta
+                                  .map(([k, v]) => `  ${k}: ${v}`)
+                                  .join("\n")}`
+                              );
+                            }}
+                            className="text-xs text-leaf hover:underline"
+                          >
+                            Detalhes
+                          </button>
+                          {(e.severity === "critical" ||
+                            e.severity === "high") && (
+                            <form
+                              action={deleteSecurityEventAction}
+                              onSubmit={(e) => {
+                                const form = e.currentTarget as HTMLFormElement;
+                                const idInput = form.querySelector(
+                                  'input[name="id"]'
+                                ) as HTMLInputElement;
+                                if (
+                                  !confirm(
+                                    `Tem certeza que deseja remover o evento ${idInput.value.slice(-8)}?`
+                                  )
+                                ) {
+                                  e.preventDefault();
+                                }
+                              }}
+                              className="flex items-center"
+                            >
+                              <input type="hidden" name="id" value={e.id} />
+                              <button
+                                type="submit"
+                                className="text-xs text-fogo hover:underline"
+                              >
+                                Remover
+                              </button>
+                            </form>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
-            <p className="mt-4 text-xs text-muted text-right">
-              Mostrando os {events.length} eventos mais recentes.
+            <p className="mt-3 text-xs text-muted text-right">
+              Mostrando os {Math.min(events.length, 50)} de {events.length} eventos.
             </p>
           </>
         )}
       </section>
 
-      <nav className="mt-10">
-        <Link href="/admin" className="btn-secondary">Voltar ao painel</Link>
-      </nav>
+      {/* IPs bloqueados */}
+      {bansList.length > 0 && (
+        <section className="mt-10">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <h2 className="text-xl font-bold text-ink">
+              IPs Bloqueados Temporariamente ({bansList.length})
+            </h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="table w-full">
+              <thead>
+                <tr>
+                  <th scope="col" className="pb-2 text-muted text-left">
+                    IP
+                  </th>
+                  <th scope="col" className="pb-2 text-muted text-left">
+                    Motivo
+                  </th>
+                  <th scope="col" className="pb-2 text-muted text-center">
+                    Tentativas
+                  </th>
+                  <th scope="col" className="pb-2 text-muted text-center">
+                    Tempo restante
+                  </th>
+                  <th scope="col" className="pb-2 text-muted text-center">
+                    Ação
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {bansList.map((ban) => {
+                  const remainingSec = Math.ceil(ban.remainingMs / 1000);
+                  return (
+                    <tr key={ban.ip} className="border-b border-ink/5">
+                      <td className="py-2 text-xs text-muted font-mono">
+                        {ban.ip}
+                      </td>
+                      <td className="py-2 text-xs text-muted truncate max-w-xs">
+                        {ban.reason}
+                      </td>
+                      <td className="py-2 text-xs text-muted font-mono text-center">
+                        {ban.attempts}
+                      </td>
+                      <td className="py-2 text-xs text-muted text-center">
+                        {remainingSec}s
+                      </td>
+                      <td className="py-2 text-center">
+                        <form
+                          action={unbanIpAction}
+                          onSubmit={(e) => {
+                            if (
+                              !confirm(
+                                `Tem certeza que deseja desbanir o IP ${ban.ip}?`
+                              )
+                            ) {
+                              e.preventDefault();
+                            }
+                          }}
+                          className="flex items-center"
+                        >
+                          <input type="hidden" name="ip" value={ban.ip} />
+                          <button
+                            type="submit"
+                            className="text-xs text-leaf hover:underline"
+                          >
+                            Desbanir
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

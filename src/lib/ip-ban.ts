@@ -90,6 +90,25 @@ export function getAllBans() {
     }));
 }
 
+/**
+ * Remove o banimento de um IP específico.
+ * Retorna true se o IP foi encontrado e desbanido.
+ */
+export function unbanIp(ip: string): boolean {
+  try {
+    const bans = loadBans();
+    const before = bans.length;
+    const filtered = bans.filter((b) => b.ip !== ip);
+    if (filtered.length < before) {
+      saveBans(filtered);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function logSecurityEvent(opts: {
   eventType: string;
   path: string;
