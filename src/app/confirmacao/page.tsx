@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { ClearCartOnMount } from "@/components/ClearCartOnMount";
+import { PedidoStatusPoller } from "@/components/PedidoStatusPoller";
+import { buscarPedidoPublico, type PedidoPublico } from "@/lib/pedido-publico";
 
 type Params = {
   pedido?: string;
@@ -8,19 +10,11 @@ type Params = {
   external_reference?: string;
 };
 
-interface PedidoRemoto {
-  id: string;
-  code: string;
-  status: string;
-  customerName: string | null;
-  customerPhone: string | null;
-  customerEmail: string | null;
-  shippingAddress: string | null;
-  totalCents: number;
-  paidAt: string | null;
-  channel: string;
-  createdAt: string;
-}
+type Tela = "pago" | "pendente" | "falhou" | "whatsapp";
+
+const FALHA = ["failure", "rejected", "null", "cancelado", "cancelled"];
+const PENDENTE = ["pending", "in_process", "aguardando_pagamento"];
+const PAGO = ["approved", "pagamento_confirmado"];
 
 const PASSOS_WHATSAPP = [
   "Envie a mensagem do pedido no WhatsApp.",
@@ -38,16 +32,27 @@ const PASSOS_PENDENTE = [
   "Assim que confirmar, a gente separa o pedido.",
 ];
 
-async function buscarPedidoPorCodigo(code: string): Promise<PedidoRemoto | null> {
-  try {
-    const r = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/pedido/${code}`, {
-      cache: "no-store",
-    });
-    if (!r.ok) return null;
-    return (await r.json()) as PedidoRemoto;
-  } catch {
-    return null;
+// O status do servidor manda. O da URL só entra quando não achamos o pedido,
+// ou para dizer que o pagamento falhou (o banco continua "aguardando" nesse caso).
+function decidirTela(pedido: PedidoPublico | null, statusUrl: string | null): Tela {
+  if (pedido) {
+    const s = pedido.status;
+    const mp = pedido.channel === "mercadopago";
+    if (FALHA.includes(s)) return "falhou";
+    if (PAGO.includes(s)) return "pago";
+    if (PENDENTE.includes(s)) {
+      if (!mp) return "whatsapp";
+      if (statusUrl && FALHA.includes(statusUrl)) return "falhou";
+      return "pendente";
+    }
+    return mp ? "pago" : "whatsapp";
   }
+  if (statusUrl) {
+    if (PAGO.includes(statusUrl)) return "pago";
+    if (PENDENTE.includes(statusUrl)) return "pendente";
+    if (FALHA.includes(statusUrl)) return "falhou";
+  }
+  return "whatsapp";
 }
 
 export default async function ConfirmacaoPage({
@@ -55,54 +60,39 @@ export default async function ConfirmacaoPage({
 }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
 
-  // O Mercado Pago devolve o cliente com ?status=... e o external_reference (smokeshop_<código>)
-  const ref = (sp.external_reference ?? "").replace(/^smokeshop_/, "");
-  const raw = sp.pedido ?? ref;
-  const code = raw && /^[A-Z0-9]{6}$/.test(raw) ? raw : null;
+  // Código pode vir em ?pedido= (nosso) ou em ?external_reference=smokeshop_<id> (do Mercado Pago).
+  const ref = sp.pedido ?? sp.external_reference ?? "";
   const statusUrl = sp.status ?? sp.collection_status ?? null;
 
-  // Se não veio status na URL do Mercado Pago, mas temos o código do pedido,
-  // consultamos o servidor para saber o status real.
-  let pedido: PedidoRemoto | null = null;
-  if (!statusUrl && code) {
-    pedido = await buscarPedidoPorCodigo(code);
-  } else if (statusUrl && code) {
-    pedido = {
-      id: "",
-      code,
-      status: statusUrl,
-      customerName: null,
-      customerPhone: null,
-      customerEmail: null,
-      shippingAddress: null,
-      totalCents: 0,
-      paidAt: null,
-      channel: "",
-      createdAt: "",
-    };
+  // Consulta o banco direto, sem passar por fetch na própria API.
+  let pedido: PedidoPublico | null = null;
+  if (ref) {
+    try {
+      pedido = await buscarPedidoPublico(ref);
+    } catch (err) {
+      console.error("Erro ao buscar pedido na confirmação:", err);
+    }
   }
 
-  // Usa o status do servidor se disponível, senão o da URL
-  const status = pedido?.status ?? statusUrl ?? null;
+  const tela = decidirTela(pedido, statusUrl);
+  const falhou = tela === "falhou";
+  const pago = tela === "pago";
+  const pendente = tela === "pendente";
+  const code = pedido?.code ?? null;
 
-  const falhou =
-    status === "failure" ||
-    status === "rejected" ||
-    status === "null" ||
-    status === "cancelado";
-  const pendente =
-    status === "pending" ||
-    status === "in_process" ||
-    status === "aguardando_pagamento";
-  const pago = status === "approved" || status === "pagamento_confirmado";
-
-  const titulo = falhou ? "Pagamento não concluído" : pago ? "Pagamento aprovado" : pendente ? "Pagamento em análise" : "Pedido registrado";
+  const titulo = falhou
+    ? "Pagamento não concluído"
+    : pago
+      ? "Pagamento aprovado"
+      : pendente
+        ? "Pagamento em análise"
+        : "Pedido registrado";
   const texto = falhou
     ? "Não conseguimos concluir o pagamento. Nada foi cobrado. Sua sacola continua guardada, é só tentar de novo."
     : pago
       ? "Recebemos o seu pedido. Em breve a gente entra em contato para combinar a entrega."
       : pendente
-        ? "Seu pedido foi registrado e está aguardando a confirmação do pagamento."
+        ? "Seu pedido foi registrado e está aguardando a confirmação do pagamento. Esta tela atualiza sozinha."
         : "Falta só enviar a mensagem que abriu no WhatsApp. Por lá combinamos o pagamento e a entrega.";
   const passos = falhou ? [] : pago ? PASSOS_PAGO : pendente ? PASSOS_PENDENTE : PASSOS_WHATSAPP;
 
@@ -110,6 +100,7 @@ export default async function ConfirmacaoPage({
     <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 py-10 text-center">
       {/* Só esvazia a sacola quando o pedido de fato foi registrado */}
       {!falhou && <ClearCartOnMount />}
+      {pendente && <PedidoStatusPoller />}
       <span aria-hidden="true" className="sticker mb-6 size-20 text-4xl">{falhou ? "!" : "✓"}</span>
       <h1 className="text-3xl sm:text-4xl"><span className="sec-title">{titulo}</span></h1>
       {code && !falhou && (
@@ -117,10 +108,10 @@ export default async function ConfirmacaoPage({
           Código do pedido <strong className="font-display text-xl tracking-wider">#{code}</strong>
         </p>
       )}
-      {pedido?.customerName && (
+      {!falhou && pedido?.customerName && (
         <p className="mt-2 text-sm text-muted">Cliente: {pedido.customerName}</p>
       )}
-      {pedido?.shippingAddress && (
+      {!falhou && pedido?.shippingAddress && (
         <p className="mt-1 text-sm text-muted">{pedido.shippingAddress}</p>
       )}
       <p className="mt-5 text-xl text-muted">{texto}</p>

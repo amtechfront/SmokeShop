@@ -149,9 +149,9 @@ export async function POST(req: Request) {
     }
 
     const backUrls = {
-      success: `${baseUrl}/confirmacao?status=approved`,
-      failure: `${baseUrl}/confirmacao?status=failure`,
-      pending: `${baseUrl}/confirmacao?status=pending`,
+      success: `${baseUrl}/confirmacao?pedido=${order.id}&status=approved`,
+      failure: `${baseUrl}/confirmacao?pedido=${order.id}&status=failure`,
+      pending: `${baseUrl}/confirmacao?pedido=${order.id}&status=pending`,
     };
 
     const preferenceData: PreferenceData = {
