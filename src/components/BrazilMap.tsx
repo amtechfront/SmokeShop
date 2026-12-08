@@ -86,7 +86,8 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
   const prazoLegenda = prazoPartes?.[2] ?? "";
 
   return (
-    <section className="card overflow-hidden p-0 text-ink" aria-label="Mapa de entregas por região">
+    <div className="relative inline-block rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
+      <section className="card overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
       {/* Faixa de estrada no topo */}
       <div
         aria-hidden="true"
@@ -404,7 +405,8 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
           </div>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
   );
 }
 
