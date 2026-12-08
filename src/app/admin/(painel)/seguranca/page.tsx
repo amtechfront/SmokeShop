@@ -110,26 +110,12 @@ export default async function SegurancaPage() {
           >
             Exportar CSV
           </a>
-          <form
-            action={clearOldSecurityEventsAction}
-            className="flex"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const days = prompt(
-                "Remover eventos com mais de quantos dias?",
-                "30"
-              );
-              if (days) {
-                const input = e.target.querySelector(
-                  'input[name="days"]'
-                ) as HTMLInputElement;
-                input.value = days;
-                (e.target as HTMLFormElement).submit();
-              }
-            }}
-          >
+          <form action={clearOldSecurityEventsAction} className="flex items-center">
             <input type="hidden" name="days" value="30" />
-            <button type="submit" className="btn-secondary text-sm">
+            <button
+              type="submit"
+              className="btn-secondary text-sm"
+            >
               Limpar eventos antigos (30+ dias)
             </button>
           </form>
@@ -308,35 +294,18 @@ export default async function SegurancaPage() {
                           {e.description}
                         </td>
                         <td className="py-2 text-center">
-                          <button
-                            onClick={() => {
-                              alert(
-                                `ID: ${e.id}\nTipo: ${e.eventType}\nCaminho: ${e.path}\nDescrição: ${e.description}\nSeveridade: ${e.severity}\nTimestamp: ${e.timestamp}\n\nMetadata:\n${meta
-                                  .map(([k, v]) => `  ${k}: ${v}`)
-                                  .join("\n")}`
-                              );
-                            }}
-                            className="text-xs text-leaf hover:underline"
-                          >
-                            Detalhes
-                          </button>
+                          <details className="text-xs">
+                            <summary className="text-leaf hover:underline cursor-pointer">
+                              Detalhes
+                            </summary>
+                            <pre className="text-[10px] text-muted mt-1">
+                              {`ID: ${e.id}\nTipo: ${e.eventType}\nCaminho: ${e.path}\nDescrição: ${e.description}\nSeveridade: ${e.severity}\nTimestamp: ${e.timestamp}\n\nMetadata:\n${meta.map(([k, v]) => `  ${k}: ${v}`).join("\n")}`}
+                            </pre>
+                          </details>
                           {(e.severity === "critical" ||
                             e.severity === "high") && (
                             <form
                               action={deleteSecurityEventAction}
-                              onSubmit={(e) => {
-                                const form = e.currentTarget as HTMLFormElement;
-                                const idInput = form.querySelector(
-                                  'input[name="id"]'
-                                ) as HTMLInputElement;
-                                if (
-                                  !confirm(
-                                    `Tem certeza que deseja remover o evento ${idInput.value.slice(-8)}?`
-                                  )
-                                ) {
-                                  e.preventDefault();
-                                }
-                              }}
                               className="flex items-center"
                             >
                               <input type="hidden" name="id" value={e.id} />
@@ -409,19 +378,7 @@ export default async function SegurancaPage() {
                         {remainingSec}s
                       </td>
                       <td className="py-2 text-center">
-                        <form
-                          action={unbanIpAction}
-                          onSubmit={(e) => {
-                            if (
-                              !confirm(
-                                `Tem certeza que deseja desbanir o IP ${ban.ip}?`
-                              )
-                            ) {
-                              e.preventDefault();
-                            }
-                          }}
-                          className="flex items-center"
-                        >
+                        <form action={unbanIpAction} className="flex items-center">
                           <input type="hidden" name="ip" value={ban.ip} />
                           <button
                             type="submit"
