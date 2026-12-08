@@ -22,9 +22,9 @@ const PASSOS_WHATSAPP = [
   "Combinamos a entrega com você.",
 ];
 const PASSOS_PAGO = [
-  "Pagamento recebido pelo Mercado Pago.",
-  "Separamos os produtos do seu pedido.",
-  "Combinamos a entrega com você.",
+  "Pagamento confirmado pelo Mercado Pago.",
+  "Em breve seu pedido estará sendo preparado para entrega.",
+  "Assim que for enviado, você será avisado.",
 ];
 const PASSOS_PENDENTE = [
   "O Mercado Pago está confirmando o pagamento.",
@@ -83,14 +83,14 @@ export default async function ConfirmacaoPage({
   const titulo = falhou
     ? "Pagamento não concluído"
     : pago
-      ? "Pagamento aprovado"
+      ? "Pagamento aprovado!"
       : pendente
         ? "Pagamento em análise"
         : "Pedido registrado";
   const texto = falhou
     ? "Não conseguimos concluir o pagamento. Nada foi cobrado. Sua sacola continua guardada, é só tentar de novo."
     : pago
-      ? "Recebemos o seu pedido. Em breve a gente entra em contato para combinar a entrega."
+      ? "Seu pedido foi recebido com sucesso. Em breve ele será preparado para entrega."
       : pendente
         ? "Seu pedido foi registrado e está aguardando a confirmação do pagamento. Esta tela atualiza sozinha."
         : "Falta só enviar a mensagem que abriu no WhatsApp. Por lá combinamos o pagamento e a entrega.";
