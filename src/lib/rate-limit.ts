@@ -15,7 +15,7 @@ interface RateLimitEntry {
 // (achado Medium do pentest: rate limit em memória perdido em restart).
 const memoryStore = new Map<string, RateLimitEntry>();
 const WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS = 10;
+const MAX_REQUESTS = 60;
 
 // Popula o cache a partir do disco (ignora erros de leitura, começa vazio).
 const RATE_LIMIT_FILE = path.resolve(process.cwd(), "data", "rate-limit.json");

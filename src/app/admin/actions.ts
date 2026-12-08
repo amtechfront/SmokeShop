@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession, userMatches } from "@/lib/auth";
 import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { rateLimit as rateLimitLogin } from "@/lib/rate-limit-login";
 import { recordFailedAttempt } from "@/lib/ip-ban";
 import { ART_KEYS, CATEGORIES } from "@/data/categories";
 import { getDb } from "@/lib/db";
@@ -18,6 +19,12 @@ export async function loginAction(formData: FormData) {
   const headersList = await headers();
   const rl = rateLimit(headersList);
   if (!rl.ok) {
+    redirect("/admin/login?erro=limite");
+  }
+
+  // Rate limit dedicado para login (3 req/min por IP)
+  const rlLogin = rateLimitLogin(headersList);
+  if (!rlLogin.ok) {
     redirect("/admin/login?erro=limite");
   }
   if (!adminEnabled()) redirect("/admin/login?erro=desativado");

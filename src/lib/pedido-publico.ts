@@ -1,13 +1,12 @@
 import { getDb } from "@/lib/db";
 import type { InArgs } from "@libsql/client";
 
-// Só o que a tela de confirmação precisa. Telefone e e-mail ficam de fora de propósito.
+// Dados públicos que qualquer pessoa com o código do pedido pode consultar.
+// NÃO incluir dados pessoais (nome, email, telefone, endereço) para evitar vazamento.
 export interface PedidoPublico {
   id: string;
   code: string;
   status: string;
-  customerName: string | null;
-  shippingAddress: string | null;
   totalCents: number;
   paidAt: string | null;
   channel: string;
@@ -21,7 +20,7 @@ export async function buscarPedidoPublico(ref: string): Promise<PedidoPublico | 
 
   const db = await getDb();
   const result = await db.execute({
-    sql: `SELECT id, code, status, customer_name, shipping_address, total_cents, paid_at, channel, created_at
+    sql: `SELECT id, code, status, total_cents, paid_at, channel, created_at
           FROM orders WHERE id = ? OR code = ? LIMIT 1`,
     args: [limpo, limpo.toUpperCase()] as InArgs,
   });
@@ -33,8 +32,6 @@ export async function buscarPedidoPublico(ref: string): Promise<PedidoPublico | 
     id: String(row.id),
     code: String(row.code),
     status: String(row.status),
-    customerName: row.customer_name ? String(row.customer_name) : null,
-    shippingAddress: row.shipping_address ? String(row.shipping_address) : null,
     totalCents: row.total_cents ? Number(row.total_cents) : 0,
     paidAt: row.paid_at ? String(row.paid_at) : null,
     channel: String(row.channel),

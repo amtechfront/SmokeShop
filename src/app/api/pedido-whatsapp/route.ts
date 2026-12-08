@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit as rateLimitPedido } from "@/lib/rate-limit-checkout";
 import { createOrder, orderMessage, resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
 
@@ -14,6 +15,20 @@ export async function POST(req: Request) {
   if (!rl.ok) {
     return NextResponse.json(
       { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },
+      { status: 429 },
+    );
+  }
+
+  // Rate limit dedicado para criação de pedido (5 req/min por IP)
+  let rlPedido;
+  try {
+    rlPedido = rateLimitPedido(req.headers);
+  } catch {
+    rlPedido = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
+  if (!rlPedido.ok) {
+    return NextResponse.json(
+      { error: "Muitas tentativas de pedido. Tente novamente em 1 minuto.", banned: rlPedido.banned },
       { status: 429 },
     );
   }

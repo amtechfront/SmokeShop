@@ -12,12 +12,12 @@ describe("rateLimit", () => {
   it("allows requests under the limit", () => {
     const rl = rateLimit(headers("1.2.3.4"));
     expect(rl.ok).toBe(true);
-    expect(rl.remaining).toBe(9);
+    expect(rl.remaining).toBe(59);
   });
 
   it("rejects after MAX_REQUESTS", () => {
     const ip = "9.9.9.9";
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 60; i++) {
       rateLimit(headers(ip));
     }
     const rl = rateLimit(headers(ip));
@@ -30,7 +30,7 @@ describe("rateLimit", () => {
     rateLimit(headers("10.0.0.1"));
     const rl = rateLimit(headers("10.0.0.2"));
     expect(rl.ok).toBe(true);
-    expect(rl.remaining).toBe(9);
+    expect(rl.remaining).toBe(59);
   });
 
   it("returns unknown for missing ip", () => {

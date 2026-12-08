@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
+import { rateLimit as rateLimitCheckout } from "@/lib/rate-limit-checkout";
 import { calcularFrete } from "@/lib/frete";
 import { applyOrderStatus, createOrder, resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
@@ -35,17 +36,30 @@ interface PreferenceData {
 }
 
 export async function POST(req: Request) {
+  // Rate limit geral (60 req/min)
   let rl;
   try {
     rl = rateLimit(req.headers);
   } catch {
-    // Se o rate limit falhar (ex. ambiente serverless sem gravação em disco),
-    // permite a requisição seguir em vez de retornar 500.
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }
   if (!rl.ok) {
     return NextResponse.json(
       { error: "Muitas requisições. Tente novamente em 1 minuto.", banned: rl.banned },
+      { status: 429 },
+    );
+  }
+
+  // Rate limit dedicado para checkout (5 req/min por IP)
+  let rlCheckout;
+  try {
+    rlCheckout = rateLimitCheckout(req.headers);
+  } catch {
+    rlCheckout = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
+  if (!rlCheckout.ok) {
+    return NextResponse.json(
+      { error: "Muitas tentativas de checkout. Tente novamente em 1 minuto.", banned: rlCheckout.banned },
       { status: 429 },
     );
   }

@@ -20,18 +20,20 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url);
   const cep = searchParams.get("cep");
-  const subtotal = searchParams.get("subtotal");
 
   if (!cep) {
     return NextResponse.json({ error: "CEP é obrigatório." }, { status: 400 });
   }
 
-  const subtotalCents = subtotal ? Number(subtotal) : 0;
-  if (!Number.isFinite(subtotalCents) || subtotalCents < 0) {
-    return NextResponse.json({ error: "Subtotal inválido." }, { status: 400 });
+  // CEP deve conter apenas 8 dígitos numéricos
+  const cepLimpo = cep.replace(/\D/g, "");
+  if (cepLimpo.length !== 8 || !/^\d{8}$/.test(cepLimpo)) {
+    return NextResponse.json({ error: "CEP inválido. Use apenas 8 dígitos numéricos." }, { status: 400 });
   }
 
-  const resultado = calcularFrete(cep, subtotalCents);
+  // O subtotal NÃO vem mais do cliente. O cálculo de frete é feito apenas pelo CEP.
+  // O valor final do frete é confirmado no checkout (que usa os itens validados do servidor).
+  const resultado = calcularFrete(cep, 0);
   if ("erro" in resultado) {
     return NextResponse.json({ error: resultado.erro }, { status: 400 });
   }
@@ -41,5 +43,7 @@ export async function GET(req: Request) {
     valor: resultado.valorCents / 100,
     prazoDias: resultado.prazoDias,
     gratis: resultado.gratis,
+    // O frete final será recalculado no checkout com base nos itens reais do carrinho
+    aviso: "Valor de frete estimado. O valor final será confirmado no checkout.",
   });
 }

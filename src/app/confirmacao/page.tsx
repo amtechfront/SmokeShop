@@ -107,7 +107,7 @@ export default async function ConfirmacaoPage({
         ? { linhas: ["EM", "ANÁLISE"], cor: "#d97706" }
         : { linhas: ["PEDIDO", "REGISTRADO"], cor: "#2563eb" };
 
-  const nomeAssinatura = pedido?.customerName ?? null;
+  const nomeAssinatura = null;
 
   return (
   <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 py-10 text-center">
@@ -129,12 +129,6 @@ export default async function ConfirmacaoPage({
       <p className="mt-5 inline-block rounded-md border-[3px] border-dashed border-ink bg-bg-soft px-4 py-1 text-lg">
         Código do pedido <strong className="font-display text-xl tracking-wider">#{code}</strong>
       </p>
-    )}
-    {!falhou && pedido?.customerName && (
-      <p className="mt-2 text-sm text-muted">Cliente: {pedido.customerName}</p>
-    )}
-    {!falhou && pedido?.shippingAddress && (
-      <p className="mt-1 text-sm text-muted">{pedido.shippingAddress}</p>
     )}
     <p className="mt-5 text-xl text-muted">{texto}</p>
     {passos.length > 0 && (
