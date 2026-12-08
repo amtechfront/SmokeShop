@@ -33,6 +33,12 @@ export function Header() {
           </button>
         </nav>
       </div>
+      {/* Aviso de maioridade (tabacaria) */}
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-1 sm:px-6 text-xs text-center sm:text-left">
+        <span aria-hidden="true" className="text-leaf">⚠</span>
+        <span className="font-bold">Somente maiores de 18 anos.</span>
+        <span className="text-muted">Venda de produtos de tabacaria proibida para menores.</span>
+      </div>
       <div className="stripe" />
     </header>
   );

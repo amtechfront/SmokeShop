@@ -23,7 +23,7 @@ const PASSOS_WHATSAPP = [
 ];
 const PASSOS_PAGO = [
   "Pagamento confirmado pelo Mercado Pago.",
-  "Em breve seu pedido estará sendo preparado para entrega.",
+  "Entrega combinada com você.",
   "Assim que for enviado, você será avisado.",
 ];
 const PASSOS_PENDENTE = [
