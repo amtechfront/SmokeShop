@@ -1,7 +1,6 @@
-# 🚬 SmokeShop 🚬
+# SmokeShop 
 
-**Loja de sedas, filtros e artigos de tabacaria — visual roots, old school e psicodélico.**  
-Feito para grandes de 18 anos. ✨
+**Loja de sedas, filtros e artigos de tabacaria — visual old school retro 
 
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · SQLite (libSQL) · Mercado Pago
 
@@ -292,9 +291,4 @@ Rotas da API:
 
 ---
 
-## Aviso importante
-
-No Brasil, a venda e a propaganda de produtos de tabaco pela internet são proibidas (Lei 9.294/96 e RDC 840/2023 da Anvisa). Este projeto é **só para estudo** e não inclui produtos de tabaco. Antes de colocar uma loja assim no ar, confirme com um advogado ou contador o que pode ser vendido e anunciado.
-
----
 
