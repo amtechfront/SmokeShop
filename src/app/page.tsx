@@ -47,7 +47,7 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="mapa-brasil" className={TELA}>
+      <section id="mapa-brasil" className="h-[calc(100svh-7.5rem)] scroll-mt-20 flex-col overflow-hidden">
         <ScrollReveal delay={650} className="reveal-delay-3">
           <BrazilMap />
         </ScrollReveal>
