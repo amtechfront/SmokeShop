@@ -86,8 +86,8 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
   const prazoLegenda = prazoPartes?.[2] ?? "";
 
   return (
-    <div className="relative w-full rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
-      <section className="card overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
+    <div className="relative h-full w-full rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
+      <section className="card h-full overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
       {/* Faixa de estrada no topo */}
       <div
         aria-hidden="true"
@@ -149,10 +149,10 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
           </svg>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch grid-rows-[auto_1fr] h-full min-h-0">
           {/* Painel do mapa: raios de sol, pontilhado e parafusos, cara de letreiro antigo */}
           <div
-            className="relative md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
+            className="relative h-full min-h-0 md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
             style={{
               boxShadow: "5px 5px 0 var(--ink)",
               backgroundColor: "var(--bg)",
@@ -195,9 +195,10 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
             <div className="relative flex justify-center px-4 pb-12 pt-8" style={{ perspective: "900px" }}>
               <svg
                 viewBox="-20 -20 653 699"
+                preserveAspectRatio="xMidYMid meet"
                 role="group"
                 aria-label="Mapa do Brasil com as regiões de entrega"
-                className="w-full h-auto select-none overflow-visible"
+                className="w-full h-full select-none overflow-visible"
                 style={{
                   transform: "rotateX(34deg) rotateZ(-7deg)",
                   transformOrigin: "50% 55%",
@@ -313,7 +314,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
           </div>
 
           {/* Seletor + bilhete com os dados da região */}
-          <div className="md:col-span-5 flex flex-col gap-4">
+          <div className="md:col-span-5 flex flex-col gap-4 overflow-y-auto min-h-0">
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(ZONES) as ShippingZoneKey[]).map((key) => {
                 const z = ZONES[key];
@@ -333,7 +334,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
             </div>
 
             <div
-              className="flex flex-1 flex-col overflow-hidden rounded-[14px] border-[3px] border-ink bg-bg-soft"
+              className="flex flex-1 flex-col overflow-hidden min-h-0 rounded-[14px] border-[3px] border-ink bg-bg-soft"
               style={{ boxShadow: "5px 5px 0 var(--ink)" }}
               aria-live="polite"
             >
