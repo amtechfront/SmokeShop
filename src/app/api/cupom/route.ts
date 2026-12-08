@@ -22,7 +22,13 @@ export async function POST(req: Request) {
     const code = typeof body?.coupon === "string" ? body.coupon.trim().toUpperCase().slice(0, 40) : "";
     if (!code) return NextResponse.json({ error: "Informe o cupom." }, { status: 400 });
 
-    const resolved = await resolveLines(body?.items);
+    // Validar estrutura de items antes de processar
+    const items = body?.items;
+    if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
+      return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
+    }
+
+    const resolved = await resolveLines(items);
     if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: resolved.status });
 
     const validation = await validateCoupon(code, resolved.totalCents);

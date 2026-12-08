@@ -57,6 +57,11 @@ export async function POST(req: Request) {
     const items = body?.items;
     const couponCode = body?.coupon;
 
+    // Validar estrutura de items antes de processar
+    if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
+      return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
+    }
+
     console.error("[CHECKOUT] etapa 1: dados recebidos", {
       itemsCount: items?.length ?? 0,
       hasCustomer: !!body?.customer,

@@ -70,15 +70,11 @@ export function generateScryptHash(password: string): string {
 }
 
 function sessionSecret(): string {
-  // ADMIN_SESSION_SECRET é o nome canônico; SESSION_SECRET / J W T_SECRET são
-  // aceitos como aliases para facilitar a migração de outros projetos.
-  const secret =
-    process.env.ADMIN_SESSION_SECRET ||
-    process.env.SESSION_SECRET ||
-    process.env.JWT_SECRET;
+  // ADMIN_SESSION_SECRET é o único segredo aceito. Sem aliases fracos.
+  const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error(
-      "ADMIN_SESSION_SECRET (ou SESSION_SECRET / JWT_SECRET) não definido ou muito curto (mínimo 32 caracteres). Defina no .env.local e reinicie o servidor.",
+      "ADMIN_SESSION_SECRET não definido ou muito curto (mínimo 32 caracteres). Defina no .env.local e reinicie o servidor.",
     );
   }
   return secret;

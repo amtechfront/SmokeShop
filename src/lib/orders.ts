@@ -31,8 +31,15 @@ export async function resolveLines(incoming: unknown): Promise<Resolved> {
   const wanted = new Map<string, number>();
   for (const raw of list) {
     const { productId, quantity } = (raw ?? {}) as { productId?: unknown; quantity?: unknown };
+    // productId deve ser string alfanumérica com traço/underlines, tamanho 4-64 chars
+    if (
+      typeof productId !== "string" ||
+      !/^[A-Za-z0-9_-]{4,64}$/.test(productId)
+    ) {
+      return fail(400, "Itens inválidos");
+    }
     const qty = Number(quantity);
-    if (typeof productId !== "string" || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_LINE) {
+    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_LINE) {
       return fail(400, "Itens inválidos");
     }
     wanted.set(productId, (wanted.get(productId) ?? 0) + qty);

@@ -20,7 +20,14 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json().catch(() => null);
-    const resolved = await resolveLines(body?.items);
+    const items = body?.items;
+
+    // Validar estrutura de items antes de processar
+    if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
+      return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
+    }
+
+    const resolved = await resolveLines(items);
     if (!resolved.ok) return NextResponse.json({ error: resolved.error }, { status: resolved.status });
 
     // Validar cupom no servidor
