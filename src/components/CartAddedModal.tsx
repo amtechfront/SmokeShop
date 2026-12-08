@@ -25,17 +25,12 @@ export function CartAddedModal({ product, onClose }: { product: Product; onClose
           Total na sacola: <span className="text-sun font-bold">{count}</span> item(ns)
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+          <Link href="/produtos" className="btn-secondary w-full sm:w-auto">
+            Continuar comprando
+          </Link>
           <Link href="/carrinho" className="btn-primary w-full sm:w-auto">
             Ver sacola
           </Link>
-          <button
-            type="button"
-            className="btn-secondary w-full sm:w-auto border-sun/30 hover:bg-sun/10 hover:text-paper"
-            aria-label="Fechar"
-            onClick={onClose}
-          >
-            Continuar comprando
-          </button>
         </div>
       </div>
       <button
