@@ -110,108 +110,53 @@ export default async function ConfirmacaoPage({
   const nomeAssinatura = pedido?.customerName ?? null;
 
   return (
-    <div className="mx-auto max-w-xl px-4 py-10">
-      <style>{`
-        @keyframes carimbo-in {
-          0% { transform: rotate(-14deg) scale(2.2); opacity: 0; }
-          60% { transform: rotate(-14deg) scale(0.92); opacity: 1; }
-          100% { transform: rotate(-14deg) scale(1); opacity: 0.92; }
-        }
-        .carimbo { animation: carimbo-in .5s .25s ease-out both; }
-        @media (prefers-reduced-motion: reduce) { .carimbo { animation: none; opacity: .92; transform: rotate(-14deg); } }
-      `}</style>
+  <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 py-10 text-center">
+    <style>{`
+      @keyframes carimbo-in {
+        0% { transform: rotate(-14deg) scale(2.2); opacity: 0; }
+        60% { transform: rotate(-14deg) scale(0.92); opacity: 1; }
+        100% { transform: rotate(-14deg) scale(1); opacity: 0.92; }
+      }
+      .carimbo { animation: carimbo-in .5s .25s ease-out both; }
+      @media (prefers-reduced-motion: reduce) { .carimbo { animation: none; opacity: .92; transform: rotate(-14deg); } }
+    `}</style>
 
-      {/* Só esvazia a sacola quando o pedido de fato foi registrado */}
-      {!falhou && <ClearCartOnMount />}
-      {pendente && <PedidoStatusPoller />}
-
-      {/* Folha do contrato */}
-      <article className="relative -rotate-1 rounded-lg border-[3px] border-ink bg-bg-soft p-6 pb-10 text-left shadow-[7px_7px_0_0_#1a1a1a] sm:p-8 sm:pb-12">
-        {/* Furinhos de papel no topo */}
-        <div aria-hidden="true" className="absolute left-1/2 top-2 flex -translate-x-1/2 gap-3">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="size-3 rounded-full border-[3px] border-ink bg-bg" />
-          ))}
-        </div>
-
-        <p className="mt-4 text-center font-display text-xs uppercase tracking-[0.3em] text-muted">
-          Contrato de compra
-        </p>
-        <h1 className="mt-2 text-center text-3xl sm:text-4xl">
-          <span className="sec-title">{titulo}</span>
-        </h1>
-
-        <div className="my-5 border-t-[3px] border-dashed border-ink" />
-
-        <p className="text-lg text-muted">{texto}</p>
-
-        {/* Campos do contrato */}
-        {!falhou && (code || nomeAssinatura || pedido?.shippingAddress) && (
-          <dl className="mt-6 space-y-3">
-            {code && (
-              <div className="flex flex-wrap items-baseline gap-x-3 border-b-2 border-dotted border-ink pb-1">
-                <dt className="text-sm uppercase tracking-wider text-muted">Código do pedido</dt>
-                <dd className="font-display text-xl tracking-wider">#{code}</dd>
-              </div>
-            )}
-            {nomeAssinatura && (
-              <div className="flex flex-wrap items-baseline gap-x-3 border-b-2 border-dotted border-ink pb-1">
-                <dt className="text-sm uppercase tracking-wider text-muted">Cliente</dt>
-                <dd className="text-lg">{nomeAssinatura}</dd>
-              </div>
-            )}
-            {pedido?.shippingAddress && (
-              <div className="border-b-2 border-dotted border-ink pb-1">
-                <dt className="text-sm uppercase tracking-wider text-muted">Entrega em</dt>
-                <dd className="text-lg">{pedido.shippingAddress}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {/* Cláusulas */}
-        {passos.length > 0 && (
-          <ol className="mt-6 space-y-2 text-lg">
-            {passos.map((p, i) => (
-              <li key={p} className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-sun font-display text-sm"
-                >
-                  {i + 1}
-                </span>
-                <span>{p}</span>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {/* Agradecimento */}
-        {!falhou && (
-          <p className="mt-6 text-center text-lg">
-            Agradecemos pela sua confiança. Esperamos te encontrar novamente em breve.
-          </p>
-        )}
-
-        {/* Linha de assinatura */}
-        <div className="mt-10 max-w-[60%]">
-          <p
-            className="min-h-9 border-b-[3px] border-ink px-1 pb-1 text-2xl italic"
-            style={{ fontFamily: "'Brush Script MT', 'Segoe Script', cursive" }}
-          >
-            {!falhou ? nomeAssinatura : ""}
-          </p>
-          <p className="mt-1 text-xs uppercase tracking-wider text-muted">
-            {falhou ? "Sem assinatura" : "Assinatura do cliente"}
-          </p>
-        </div>
-
-        {/* Carimbo / selo */}
-        <div
-          className="carimbo pointer-events-none absolute bottom-4 right-3 sm:bottom-6 sm:right-6"
-          role="img"
-          aria-label={carimbo.linhas.join(" ")}
-        >
+    {!falhou && <ClearCartOnMount />}
+    {pendente && <PedidoStatusPoller />}
+    <span aria-hidden="true" className="sticker mb-6 size-20 text-4xl">{falhou ? "!" : "✓"}</span>
+    <h1 className="text-3xl sm:text-4xl"><span className="sec-title">{titulo}</span></h1>
+    {code && !falhou && (
+      <p className="mt-5 inline-block rounded-md border-[3px] border-dashed border-ink bg-bg-soft px-4 py-1 text-lg">
+        Código do pedido <strong className="font-display text-xl tracking-wider">#{code}</strong>
+      </p>
+    )}
+    {!falhou && pedido?.customerName && (
+      <p className="mt-2 text-sm text-muted">Cliente: {pedido.customerName}</p>
+    )}
+    {!falhou && pedido?.shippingAddress && (
+      <p className="mt-1 text-sm text-muted">{pedido.shippingAddress}</p>
+    )}
+    <p className="mt-5 text-xl text-muted">{texto}</p>
+    {passos.length > 0 && (
+      <ol className="mt-8 w-full space-y-3 text-left text-lg">
+        {passos.map((p, i) => (
+          <li key={p} className="card flex items-center gap-4 p-4">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full border-[3px] border-ink bg-sun font-display">
+              {i + 1}
+            </span>
+            {p}
+          </li>
+        ))}
+      </ol>
+    )}
+    {falhou ? (
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link href="/checkout" className="btn-primary">Tentar pagar de novo</Link>
+        <Link href="/carrinho" className="btn-secondary">Voltar para a sacola</Link>
+      </div>
+    ) : (
+      <>
+        <div className="carimbo pointer-events-none mt-8 inline-block">
           <svg width="150" height="150" viewBox="0 0 150 150" fill="none">
             <circle cx="75" cy="75" r="70" stroke={carimbo.cor} strokeWidth="6" />
             <circle cx="75" cy="75" r="58" stroke={carimbo.cor} strokeWidth="2.5" strokeDasharray="5 5" />
@@ -227,19 +172,9 @@ export default async function ConfirmacaoPage({
             </text>
           </svg>
         </div>
-      </article>
-
-      {/* Botões */}
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        {falhou ? (
-          <>
-            <Link href="/checkout" className="btn-primary">Tentar pagar de novo</Link>
-            <Link href="/carrinho" className="btn-secondary">Voltar para a sacola</Link>
-          </>
-        ) : (
-          <Link href="/" className="btn-primary">Voltar para a loja</Link>
-        )}
-      </div>
-    </div>
+        <Link href="/" className="btn-primary mt-6">Voltar para a loja</Link>
+      </>
+    )}
+  </div>
   );
 }
