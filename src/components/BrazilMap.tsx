@@ -152,7 +152,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
           {/* Painel do mapa: raios de sol, pontilhado e parafusos, cara de letreiro antigo */}
           <div
-            className="relative md:col-span-12 overflow-hidden rounded-[14px] border-[3px] border-ink"
+            className="relative md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
             style={{
               boxShadow: "5px 5px 0 var(--ink)",
               backgroundColor: "var(--bg)",
