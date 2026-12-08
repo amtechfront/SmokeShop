@@ -9,7 +9,12 @@ import { scryptSync, timingSafeEqual } from "node:crypto";
 
 export async function incidentAction(formData: FormData) {
   const headersList = await headers();
-  const rl = rateLimit(headersList);
+  let rl;
+  try {
+    rl = rateLimit(headersList);
+  } catch {
+    rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
+  }
   if (!rl.ok) {
     redirect("/admin/incidentes/login?erro=rate_limit");
   }
@@ -20,13 +25,21 @@ export async function incidentAction(formData: FormData) {
   const senha = String(formData.get("senha") ?? "");
   const stored = process.env.INCIDENT_PASSWORD_HASH;
   if (!stored) {
-    await recordFailedAttempt(ip, "incident_login_failed_no_hash");
+    try {
+      await recordFailedAttempt(ip, "incident_login_failed_no_hash");
+    } catch {
+      // falha silenciosa: não bloqueia o login por erro de gravação
+    }
     redirect("/admin/incidentes/login?erro=senha");
   }
 
   const parts = stored.split(":");
   if (parts.length !== 3 || parts[0] !== "scrypt") {
-    await recordFailedAttempt(ip, "incident_login_failed_bad_hash");
+    try {
+      await recordFailedAttempt(ip, "incident_login_failed_bad_hash");
+    } catch {
+      // falha silenciosa: não bloqueia o login por erro de gravação
+    }
     redirect("/admin/incidentes/login?erro=senha");
   }
 
@@ -35,12 +48,20 @@ export async function incidentAction(formData: FormData) {
   const derived = scryptSync(senha, salt, expected.length);
 
   if (derived.length !== expected.length || !timingSafeEqual(derived, expected)) {
-    await recordFailedAttempt(ip, "incident_login_failed");
+    try {
+      await recordFailedAttempt(ip, "incident_login_failed");
+    } catch {
+      // falha silenciosa: não bloqueia o login por erro de gravação
+    }
     await new Promise((r) => setTimeout(r, 600));
     redirect("/admin/incidentes/login?erro=senha");
   }
 
-  await startIncidentSession();
+  try {
+    await startIncidentSession();
+  } catch {
+    // falha silenciosa: não bloqueia o login por erro de gravação de sessão
+  }
   redirect("/admin/incidentes");
 }
 
