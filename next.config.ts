@@ -6,11 +6,12 @@ const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   async headers() {
     const isDev = process.env.NODE_ENV === "development";
-    // Produção: sem 'unsafe-inline' nem 'unsafe-eval' em script-src.
-    // Dev com Turbopack: 'unsafe-eval' é exigido pelo React/Turbopack.
+    // Produção: mantemos 'unsafe-inline' em script-src para não quebrar
+    // scripts inline do mapa do Brasil e cards numerados. 'unsafe-eval'
+    // permanece removido em produção (React/Turbopack não usam eval lá).
     const scriptSrc = isDev
       ? "'self' 'unsafe-inline' 'unsafe-eval'"
-      : "'self'";
+      : "'self' 'unsafe-inline'";
     const styleSrc = isDev ? "'self' 'unsafe-inline'" : "'self'";
     return [
       {
