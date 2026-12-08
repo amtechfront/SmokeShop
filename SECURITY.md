@@ -100,6 +100,8 @@ ADMIN_SESSION_SECRET=uma_string_longa_e_aleatoria
 MERCADOPAGO_WEBHOOK_SECRET=seu_webhook_secret
 # Obrigatório para checkout (token de acesso)
 MERCADOPAGO_ACCESS_TOKEN=seu_access_token
+# Obrigatório para visualizador de incidentes (aba Segurança no admin)
+INCIDENT_VIEWER_SECRET=uma_string_longa_e_aleatoria_de_16_plus_caracteres
 # Opcional — URL pública da loja (para back_urls e notificação do MP)
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 # Opcional — banco Turso em produção (desenvolvimento usa SQLite local)
