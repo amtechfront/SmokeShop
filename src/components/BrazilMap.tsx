@@ -87,7 +87,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
 
   return (
     <div className="relative h-full w-full rounded-[18px] border-[6px] border-ink p-[4px] bg-ink shadow-[5px_5px_0_var(--ink)]">
-      <section className="card h-full overflow-hidden p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
+      <section className="card h-full overflow-visible p-0 text-ink rounded-[16px] border-[4px] border-leaf-bright" aria-label="Mapa de entregas por região">
       {/* Faixa de estrada no topo */}
       <div
         aria-hidden="true"
@@ -152,7 +152,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch grid-rows-[auto_1fr] h-full min-h-0">
           {/* Painel do mapa: raios de sol, pontilhado e parafusos, cara de letreiro antigo */}
           <div
-            className="relative h-full min-h-0 md:col-span-7 overflow-hidden rounded-[14px] border-[3px] border-ink"
+            className="relative h-full min-h-0 md:col-span-7 overflow-visible rounded-[14px] border-[3px] border-ink"
             style={{
               boxShadow: "5px 5px 0 var(--ink)",
               backgroundColor: "var(--bg)",
@@ -195,7 +195,7 @@ export function BrazilMap({ selectedZone, onSelectZone }: BrazilMapProps) {
             <div className="relative flex justify-center px-4 pb-12 pt-8" style={{ perspective: "900px" }}>
               <svg
                 viewBox="-20 -20 653 699"
-                preserveAspectRatio="xMidYMid meet"
+                preserveAspectRatio="xMidYMin meet"
                 role="group"
                 aria-label="Mapa do Brasil com as regiões de entrega"
                 className="w-full h-full select-none overflow-visible"
