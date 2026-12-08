@@ -18,7 +18,9 @@ Todos os cabeçalhos de segurança estão configurados globalmente:
 
 | Cabeçalho | Valor | Protege contra |
 |-----------|-------|----------------|
-| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.mercadopago.com https://*.mercadolibre.com; connect-src 'self' https://api.mercadopago.com https://*.mercadopago.com; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';` | XSS, injeção de recursos, clickjacking via frame |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://*.mercadopago.com https://*.mercadolibre.com; connect-src 'self' https://api.mercadopago.com https://*.mercadopago.com; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';` (produção) | XSS, injeção de recursos, clickjacking via frame |
+| `Content-Security-Policy` | `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; ...` (dev com Turbopack) | XSS (dev apenas) |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` (produção) | Força HTTPS, downgrade attacks |
 | `X-Content-Type-Options` | `nosniff` | MIME-sniffing |
 | `X-Frame-Options` | `DENY` | Clickjacking |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Vazamento de referrer |
@@ -28,10 +30,11 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 
 ### Camada 2 — Autenticação do administrador (`src/lib/auth.ts`)
 
-- **Armazenamento de senha:** `scrypt` (nativo do Node.js) com salt aleatório de 16 bytes e chave derivada de 64 bytes. Formato no `.env.local`: `ADMIN_PASSWORD_HASH=scrypt...x>`. Não armazena senha em texto claro nem SHA-256 simples.
+- **Armazenamento de senha:** `scrypt` (nativo do Node.js) com salt aleatório de 16 bytes e chave derivada de 64 bytes. Formato no `.env.local`: `ADMIN_PASSWORD_HASH=scrypt:...`. Não armazena senha em texto claro nem SHA-256 simples.
 - **Comparação:** `timingSafeEqual` para evitar ataque de timing.
-- **Sessão:** Cookie `__Host-admin_session` (prefixo `__Host-` impede envio por subdomínios), `HttpOnly`, `SameSite=Strict`, `Secure=true`, expiração 10 horas, assinado com HMAC-SHA256 usando `ADMIN_SESSION_SECRET` (obrigatório, 32+ caracteres, sem fallback previsível).
+- **Sessão:** Cookie `__Host-admin_session` (prefixo `__Host-` impede envio por subdomínios), `HttpOnly`, `SameSite=Strict`, `Secure=true`, expiração 10 horas, assinado com HMAC-SHA256 usando `ADMIN_SESSION_SECRET` (obrigatório, 32+ caracteres, **apenas este nome é aceito**; aliases como `SESSION_SECRET` / `JWT_SECRET` foram removidos).
 - **Controle de acesso:** `requireAdmin()` protege todas as Server Actions do admin e o layout do painel (`src/app/admin/(painel)/layout.tsx`).
+- **Fail fast:** Se `ADMIN_SESSION_SECRET` não estiver definido ou tiver menos de 32 caracteres, o servidor lança erro na inicialização em vez de falhar silenciosamente em runtime.
 
 ### Camada 3 — Webhook do Mercado Pago (`src/app/api/webhook/route.ts`)
 
@@ -49,14 +52,16 @@ Rotas de `/api/*` recebem `Cache-Control: no-store, no-cache, must-revalidate, p
 - **Schema:** `products`, `orders`, `order_items` com chaves estrangeiras e índices.
 - **Seed:** Popula automaticamente se o banco estiver vazio.
 
-### Camada 5 — Checkout e pedidos (`src/app/api/checkout/route.ts`, `src/lib/orders.ts`, `src/lib/customer.ts`, `src/app/api/cupom/route.ts`)
+### Camada 5 — Checkout e pedidos (`src/app/api/checkout/route.ts`, `src/lib/orders.ts`, `src/lib/customer.ts`, `src/app/api/cupom/route.ts`, `src/app/api/pedido-whatsapp/route.ts`)
 
 - **Preço e estoque:** Vêm sempre do banco; o cliente envia apenas `productId` e `quantity`. O servidor valida estoque real e limites (quantidade 1–20).
+- **Validação de entrada em todas as rotas de API:** `checkout`, `cupom` e `pedido-whatsapp` validam que `items` é um array não-vazio com no máximo 30 itens antes de processar. `resolveLines` valida `productId` com regex `^[A-Za-z0-9_-]{4,64}$` e `quantity` como inteiro 1–20.
 - **Transações:** Criação de pedido e baixa de estoque em transação ACID.
-- **Código do pedido:** `randomBytes(6)` com alfabeto sem caracteres ambíguos, com retry em caso de colisão.
+- **Código do pedido:** `randomBytes(6)` com alfabeto sem caracteres ambíguos, com retry em caso de colisão. Código de 10 caracteres sobre alfabeto de 32 símbolos (~1.1e15 combinações) reduz risco de enumeração/IDOR.
 - **Fluxo Mercado Pago:** O pedido é criado via `createOrder` (canal `mercadopago`, com cupom e frete no total) **antes** de criar a preferência MP; o `external_reference` é `smokeshop_<orderId>`; se a preferência falhar, o pedido é cancelado com `applyOrderStatus(id, "cancelado")` para não sobrar pedido fantasma; a resposta retorna `orderId`. As `back_urls` e `notification_url` usam `NEXT_PUBLIC_BASE_URL` com fallback para `new URL(req.url).origin`.
 - **Dados do cliente:** O checkout coleta nome, WhatsApp, email, CEP, endereço e os valida no servidor (`cleanCustomer`/`validateCustomer`). A resposta 400 inclui `fields` com os erros por campo. Os dados são salvos no pedido (`customer_name`, `customer_phone`, `customer_email`, `shipping_address`). Não são gravados em `localStorage` (usa `sessionStorage` da aba atual) nem em log de segurança.
 - **Rota cupom (`/api/cupom`):** Só confere o cupom e devolve o desconto. Não cria pedido nem abre pagamento (evita pedido fantasma ao aplicar cupom).
+- **Log seguro:** O bloco `catch` do checkout loga mensagem, status e causa do erro sem expor o token de acesso do Mercado Pago.
 
 ### Camada 6 — WhatsApp (`src/app/api/pedido-whatsapp/route.ts`)
 

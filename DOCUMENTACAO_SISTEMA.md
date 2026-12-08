@@ -179,13 +179,16 @@ Se o SKU já estiver preenchido, não é sobrescrito.
 
 ## 7. Segurança
 
-- **Rate limit** (`src/lib/rate-limit.ts`): prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`); `x-forwarded-for` é fallback marcado.
-- **Webhook Mercado Pago**: retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho; retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado (não vaza motivo interno).
+- **Rate limit** (`src/lib/rate-limit.ts`): prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`); `x-forwarded-for` é fallback marcado. Limite: 10 req/min por IP com ban temporário por bruteforce.
+- **Webhook Mercado Pago**: retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho; retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado (não vaza motivo interno). Assinatura HMAC-SHA256 com `timingSafeEqual` é obrigatória.
 - **Honeypot** (`/api/honeypot`): detecção de bots.
 - **IP ban** (`src/lib/ip-ban.ts`): bloqueia tentativas repetidas de login.
 - **Audit log** (`src/lib/audit-log.ts`): registra ações no painel.
 - **CSRF/hydration**: formulários aninhados corrigidos; inputs usam `defaultValue` onde apropriado.
-- **CSP**: em dev com Turbopack requer `unsafe-eval` no `script-src`.
+- **CSP**: em produção usa `script-src 'self'` (sem `unsafe-inline` nem `unsafe-eval`); em dev com Turbopack requer `'unsafe-eval'`. Em produção também envia `Strict-Transport-Security` (HSTS).
+- **Segredo de sessão**: apenas `ADMIN_SESSION_SECRET` (mínimo 32 caracteres); aliases `SESSION_SECRET` / `JWT_SECRET` foram removidos. Falha rápido se não definido ou curto.
+- **Validação de entrada em rotas de API**: `checkout`, `cupom` e `pedido-whatsapp` validam que `items` é array não-vazio com no máximo 30 itens. `resolveLines` valida `productId` com regex `^[A-Za-z0-9_-]{4,64}$` e `quantity` como inteiro 1–20.
+- **Log seguro**: o `catch` do checkout loga mensagem/status/causa sem expor o token do Mercado Pago.
 
 ---
 

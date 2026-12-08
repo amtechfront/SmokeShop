@@ -42,7 +42,7 @@ Variáveis de ambiente (`.env.local`, gitignorado):
 - `NEXT_PUBLIC_BASE_URL` — URL pública da loja
 - `ADMIN_PASSWORD` — senha do admin (texto claro, modo dev/legado)
 - `ADMIN_PASSWORD_HASH` — hash scrypt (`scrypt:salt:hash`, recomendado)
-- `ADMIN_SESSION_SECRET` — mínimo 32 caracteres, obrigatório para sessão
+- `ADMIN_SESSION_SECRET` — mínimo 32 caracteres, obrigatório para sessão (apenas este nome é aceito)
 - `MERCADOPAGO_ACCESS_TOKEN` — token do Mercado Pago
 - `MERCADOPAGO_WEBHOOK_SECRET` — segredo do webhook MP
 - `DATABASE_URL` — `file:./data/smokeshop.db` (dev) ou Turso (prod)
@@ -226,7 +226,44 @@ Suíte Vitest: `auth.test.ts`, `mp-signature.test.ts`, `orders.test.ts`, `rate-l
 
 ---
 
-## 14. Como rodar (comandos verificados)
+## 14. Segurança
+
+### Cabeçalhos HTTP (`next.config.ts`)
+- **Content-Security-Policy:** Produção usa `script-src 'self'` (sem `unsafe-inline` nem `unsafe-eval`). Dev com Turbopack mantém `'unsafe-eval'` (requerido pelo React) e `'unsafe-inline'`. Estilos usam `'self'` em produção, `'self' 'unsafe-inline'` em dev.
+- **Strict-Transport-Security:** `max-age=31536000; includeSubDomains` em produção.
+- **X-Content-Type-Options:** `nosniff`
+- **X-Frame-Options:** `DENY`
+- **Referrer-Policy:** `strict-origin-when-cross-origin`
+- **Permissions-Policy:** `geolocation=(), microphone=(), camera=(), payment=()`
+
+### Autenticação administrativa (`src/lib/auth.ts`)
+- **Senha:** `scrypt` (salt 16 bytes, chave 64 bytes) armazenada como `scrypt:salt:hash` em `ADMIN_PASSWORD_HASH`. Nunca texto claro nem SHA-256 simples.
+- **Comparação:** `timingSafeEqual` (ataque de timing mitigado).
+- **Sessão:** Cookie `__Host-admin_session` (produção) / `admin_session` (dev), `HttpOnly`, `SameSite=Strict`, `Secure=true` (produção), expiração 10h, assinado com HMAC-SHA256 usando `ADMIN_SESSION_SECRET`.
+- **Segredo de sessão:** Apenas `ADMIN_SESSION_SECRET` é aceito (mínimo 32 caracteres). Aliases `SESSION_SECRET` / `JWT_SECRET` foram removidos. Falha rápido (lança erro) se não definido ou curto.
+
+### Checkout e pedidos
+- **Validação de entrada:** Todas as rotas de API (`checkout`, `cupom`, `pedido-whatsapp`) validam que `items` é um array não-vazio com no máximo 30 itens. `resolveLines` valida `productId` com regex `^[A-Za-z0-9_-]{4,64}$` e `quantity` como inteiro 1–20.
+- **Preço e estoque:** Vêm sempre do banco. Validação de estoque dentro da transação (evita venda excessiva sob concorrência).
+- **Dados do cliente:** Validados no servidor (`cleanCustomer`/`validateCustomer`). Não gravados em `localStorage` nem em log de segurança.
+- **Cupom:** Rota `/api/cupom` só confere, não cria pedido.
+- **Logs seguros:** O `catch` do checkout loga mensagem/status/causa sem expor o token do Mercado Pago.
+
+### Webhook Mercado Pago
+- Assinatura obrigatória (HMAC-SHA256 com `timingSafeEqual`).
+- Não confia no corpo: consulta o pagamento diretamente na API do MP.
+- Retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho.
+- Idempotência por `mp_payment_id`.
+
+### Rate limit
+- 10 requisições por minuto por IP.
+- Prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`).
+- IP ban temporário por tentativas repetidas.
+- Em ambiente serverless (Vercel), gravação em disco é ignorada silenciosamente (sistema de arquivos somente-leitura); o rate limit funciona apenas em memória.
+
+---
+
+## 15. Como rodar (comandos verificados)
 
 ```bash
 # Instalar dependências
