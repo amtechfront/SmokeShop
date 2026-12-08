@@ -8,6 +8,20 @@ type Params = {
   external_reference?: string;
 };
 
+interface PedidoRemoto {
+  id: string;
+  code: string;
+  status: string;
+  customerName: string | null;
+  customerPhone: string | null;
+  customerEmail: string | null;
+  shippingAddress: string | null;
+  totalCents: number;
+  paidAt: string | null;
+  channel: string;
+  createdAt: string;
+}
+
 const PASSOS_WHATSAPP = [
   "Envie a mensagem do pedido no WhatsApp.",
   "Confirmamos o pagamento e separamos os produtos.",
@@ -24,18 +38,63 @@ const PASSOS_PENDENTE = [
   "Assim que confirmar, a gente separa o pedido.",
 ];
 
-export default async function ConfirmacaoPage({ searchParams }: { searchParams: Promise<Params> }) {
+async function buscarPedidoPorCodigo(code: string): Promise<PedidoRemoto | null> {
+  try {
+    const r = await fetch(`${process.env.NEXT_PUBLIC_BASE_URL ?? ""}/api/pedido/${code}`, {
+      cache: "no-store",
+    });
+    if (!r.ok) return null;
+    return (await r.json()) as PedidoRemoto;
+  } catch {
+    return null;
+  }
+}
+
+export default async function ConfirmacaoPage({
+  searchParams,
+}: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
 
   // O Mercado Pago devolve o cliente com ?status=... e o external_reference (smokeshop_<código>)
   const ref = (sp.external_reference ?? "").replace(/^smokeshop_/, "");
   const raw = sp.pedido ?? ref;
   const code = raw && /^[A-Z0-9]{6}$/.test(raw) ? raw : null;
-  const status = sp.status ?? sp.collection_status ?? null;
+  const statusUrl = sp.status ?? sp.collection_status ?? null;
 
-  const falhou = status === "failure" || status === "rejected" || status === "null";
-  const pendente = status === "pending" || status === "in_process";
-  const pago = status === "approved";
+  // Se não veio status na URL do Mercado Pago, mas temos o código do pedido,
+  // consultamos o servidor para saber o status real.
+  let pedido: PedidoRemoto | null = null;
+  if (!statusUrl && code) {
+    pedido = await buscarPedidoPorCodigo(code);
+  } else if (statusUrl && code) {
+    pedido = {
+      id: "",
+      code,
+      status: statusUrl,
+      customerName: null,
+      customerPhone: null,
+      customerEmail: null,
+      shippingAddress: null,
+      totalCents: 0,
+      paidAt: null,
+      channel: "",
+      createdAt: "",
+    };
+  }
+
+  // Usa o status do servidor se disponível, senão o da URL
+  const status = pedido?.status ?? statusUrl ?? null;
+
+  const falhou =
+    status === "failure" ||
+    status === "rejected" ||
+    status === "null" ||
+    status === "cancelado";
+  const pendente =
+    status === "pending" ||
+    status === "in_process" ||
+    status === "aguardando_pagamento";
+  const pago = status === "approved" || status === "pagamento_confirmado";
 
   const titulo = falhou ? "Pagamento não concluído" : pago ? "Pagamento aprovado" : pendente ? "Pagamento em análise" : "Pedido registrado";
   const texto = falhou
@@ -57,6 +116,12 @@ export default async function ConfirmacaoPage({ searchParams }: { searchParams: 
         <p className="mt-5 inline-block rounded-md border-[3px] border-dashed border-ink bg-bg-soft px-4 py-1 text-lg">
           Código do pedido <strong className="font-display text-xl tracking-wider">#{code}</strong>
         </p>
+      )}
+      {pedido?.customerName && (
+        <p className="mt-2 text-sm text-muted">Cliente: {pedido.customerName}</p>
+      )}
+      {pedido?.shippingAddress && (
+        <p className="mt-1 text-sm text-muted">{pedido.shippingAddress}</p>
       )}
       <p className="mt-5 text-xl text-muted">{texto}</p>
       {passos.length > 0 && (
