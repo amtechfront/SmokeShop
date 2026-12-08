@@ -61,8 +61,13 @@ export default async function ConfirmacaoPage({
   const sp = await searchParams;
 
   // Código pode vir em ?pedido= (nosso) ou em ?external_reference=smokeshop_<id> (do Mercado Pago).
-  const ref = sp.pedido ?? sp.external_reference ?? "";
-  const statusUrl = sp.status ?? sp.collection_status ?? null;
+  // O Mercado Pago pode enviar o mesmo parâmetro duas vezes; normaliza para string.
+  const refRaw = sp.pedido ?? sp.external_reference ?? "";
+  const ref = Array.isArray(refRaw) ? String(refRaw[0]) : String(refRaw);
+  const statusRaw = sp.status ?? sp.collection_status ?? null;
+  // O Mercado Pago pode enviar o mesmo parâmetro duas vezes na URL,
+  // o que faz o Next.js devolver um array. Normaliza para string.
+  const statusUrl = Array.isArray(statusRaw) ? String(statusRaw[0]) : String(statusRaw);
 
   // Consulta o banco direto, sem passar por fetch na própria API.
   let pedido: PedidoPublico | null = null;
