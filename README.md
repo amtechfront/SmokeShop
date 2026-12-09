@@ -1,20 +1,10 @@
 # SmokeShop
 
-**Loja de sedas, filtros e artigos de tabacaria — visual roots, old school e psicodélico.**  
-Feito para grandes de 18 anos. ✨
+**Loja de sedas, filtros e artigos de tabacaria — visual roots, old school e retro.**  
 
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · SQLite (libSQL) · Mercado Pago
 
 > Os preços e produtos são fictícios. Projeto para estudo — não inclui produtos de tabaco.
-
----
-
-## 🎨 Visual roots
-
-Tudo aqui tem cara de **cartoon, roots e old school**:  
-cores terrosas, bordas grossas, linhas pontilhadas, carimbos postais, sol amarelo brilhando, sombras projetadas e aquele traço à mão que não esconde o traço.  
-
-Sem neon. Sem minimalismo gelado. Aqui é tabacaria de verdade, com cores terrosas e aquele clima de loja antiga de esquina.
 
 ---
 
