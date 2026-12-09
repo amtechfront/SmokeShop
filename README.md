@@ -82,6 +82,15 @@ Defina no `.env.local`:
 - `MERCADOPAGO_WEBHOOK_SECRET` — segredo do webhook
 - `NEXT_PUBLIC_BASE_URL` — URL pública da loja (ex: `http://localhost:3000`)
 
+## 🔴 Rate Limit (Upstash Redis)
+
+Defina no `.env.local` (obrigatório em produção na Vercel):
+
+- `UPSTASH_REDIS_REST_URL` — URL do Redis Upstash
+- `UPSTASH_REDIS_REST_TOKEN` — token de acesso do Upstash
+
+Sem essas variáveis, o rate limit funciona apenas em memória (desenvolvimento local) e não é compartilhado entre instâncias da Vercel.
+
 Rotas da API:
 
 | Rota | Método | O que faz |

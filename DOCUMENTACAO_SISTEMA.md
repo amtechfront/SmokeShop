@@ -96,7 +96,6 @@ SmokeShop/
 │   │   ├── rate-limit.ts            # Rate limit geral (60 req/min)
 │   │   ├── rate-limit-checkout.ts   # Rate limit checkout (5 req/min)
 │   │   ├── rate-limit-login.ts      # Rate limit login admin (3 req/min)
-│   │   ├── rate-limit-store.ts      # Persistência de rate limit em JSON
 │   │   ├── auth.ts                  # Auth admin (scrypt, cookie __Host-admin_session)
 │   │   ├── format.ts                # formatBRL, formatDateTime
 │   │   ├── orders.ts                # Pedidos, estoque, geração de código
@@ -236,8 +235,11 @@ Veja `SECURITY.md` para o documento completo de segurança.
 - **5 req/min** por IP em checkout e pedido-whatsapp (`src/lib/rate-limit-checkout.ts`)
 - **3 req/min** por IP no login admin (`src/lib/rate-limit-login.ts`)
 - Ban temporário por bruteforce
-- Prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`)
+- **Produção (Vercel)**: estado compartilhado via Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)
+- **Desenvolvimento local**: fallback em memória quando Upstash não está configurado
+- Prioriza headers de proxy confiável (`x-vercel-forwarded-for`, `x-real-ip`)
 - `x-forwarded-for` só como fallback sem proxy na frente
+- `x-vercel-ip` e `cf-connecting-ip` NÃO são usados (podem ser forjados pelo cliente na Vercel)
 
 ### Webhook Mercado Pago
 - Assinatura HMAC-SHA256 com `timingSafeEqual` é obrigatória
@@ -327,6 +329,10 @@ MERCADOPAGO_ACCESS_TOKEN=seu_token
 MERCADOPAGO_WEBHOOK_SECRET=seu_secret
 INCIDENT_VIEWER_SECRET=uma_string_longa_e_aleatoria_de_16_ou_mais_caracteres
 
+# Rate limit com Upstash Redis (obrigatório em produção na Vercel)
+UPSTASH_REDIS_REST_URL=https://seu-upstash.vercel.dev
+UPSTASH_REDIS_REST_TOKEN=seu_token_do_upstash
+
 # Opcional
 NEXT_PUBLIC_BASE_URL=http://localhost:3000
 DATABASE_URL=file:./data/smokeshop.db   (desenvolvimento, usa SQLite local)
@@ -359,6 +365,7 @@ node -e "const crypto = require('node:crypto'); const CHARS='ABCDEFGHJKLMNPQRSTU
 
 ## 12. Contato e Manutenção
 
+- Desenvolvedor- Anderson Menegatti - AmTech
 - Repositório: `github.com/amtechfront/SmokeShop.git`
 - Branch principal: `main`
 - Versionamento: tags semânticas (atual `v1.0.0`)
@@ -366,4 +373,3 @@ node -e "const crypto = require('node:crypto'); const CHARS='ABCDEFGHJKLMNPQRSTU
 
 ---
 
-*Documentação gerada para revisão por outro agente. Sugestões de melhoria são bem-vindas.*
