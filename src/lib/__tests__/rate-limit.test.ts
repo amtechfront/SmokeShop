@@ -33,8 +33,8 @@ describe("rateLimit", () => {
     expect(rl.remaining).toBe(59);
   });
 
-  it("returns unknown for missing ip", () => {
+  it("returns local for missing ip", () => {
     const rl = rateLimit(new Headers());
-    expect(rl.ip).toBe("unknown");
+    expect(rl.ip).toBe("local");
   });
 });

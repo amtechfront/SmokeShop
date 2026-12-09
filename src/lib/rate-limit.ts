@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { recordFailedAttempt, isIpBanned } from "@/lib/ip-ban";
 import { setStoreEntry, clearExpiredStoreEntries } from "@/lib/rate-limit-store";
+import { getClientIp } from "@/lib/client-ip";
 
 interface RateLimitEntry {
   count: number;
@@ -31,35 +32,6 @@ try {
   // começa vazio se não houver arquivo ainda
 }
 
-// Headers injetados apenas por proxies confiáveis (Vercel, Cloudflare).
-// O cliente NÃO pode falsificar esses headers quando a aplicação está atrás
-// desses proxies, porque o proxy sobrescreve ou ignora o valor enviado pelo cliente.
-const TRUSTED_HEADERS = ["x-vercel-ip", "cf-connecting-ip", "x-real-ip"];
-
-function getIdentifier(reqHeaders: Headers): string {
-  // 1. Proxies confiáveis (não spoofáveis pelo cliente quando atrás deles)
-  for (const header of TRUSTED_HEADERS) {
-    const value = reqHeaders.get(header);
-    if (value) {
-      const first = value.split(",")[0]?.trim();
-      if (first) return first;
-    }
-  }
-
-  // 2. x-forwarded-for é spoofável pelo cliente. Só usamos como fallback
-  //    quando não há proxy confiável na frente da aplicação.
-  const forwarded = reqHeaders.get("x-forwarded-for");
-  if (forwarded) {
-    return "forwarded:" + forwarded.split(",")[0]?.trim();
-  }
-
-  return "unknown";
-}
-
-export function getClientIp(reqHeaders: Headers): string {
-  return getIdentifier(reqHeaders);
-}
-
 export function rateLimit(reqHeaders: Headers): {
   ok: boolean;
   remaining: number;
@@ -69,7 +41,7 @@ export function rateLimit(reqHeaders: Headers): {
   banRemainingMs?: number;
   banReason?: string;
 } {
-  const ip = getIdentifier(reqHeaders);
+  const ip = getClientIp(reqHeaders);
   const ban = isIpBanned(ip);
   if (ban.banned) {
     return {
