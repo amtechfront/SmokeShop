@@ -5,19 +5,14 @@ const BAN_MS = 5 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
 
 let redis: Redis | null = null;
-let useFallback = false;
 
 try {
   const url = process.env.UPSTASH_REDIS_REST_URL;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN;
   if (url && token) {
     redis = new Redis({ url, token });
-  } else {
-    useFallback = true;
   }
-} catch {
-  useFallback = true;
-}
+} catch {}
 
 // Fallback em memória para desenvolvimento sem Upstash
 const memoryBans = new Map<string, { banUntil: number; reason: string; attempts: number }>();

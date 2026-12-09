@@ -51,7 +51,12 @@ export default async function SegurancaPage() {
     bySeverity: Record<string, number>;
     byType: Record<string, number>;
     recent: SecurityEvent[];
-  } = (stats as any) || {
+  } = (stats as {
+    total: number;
+    bySeverity: Record<string, number>;
+    byType: Record<string, number>;
+    recent: SecurityEvent[];
+  }) || {
     total: 0,
     bySeverity: {},
     byType: {},

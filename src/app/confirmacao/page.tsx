@@ -107,8 +107,6 @@ export default async function ConfirmacaoPage({
         ? { linhas: ["EM", "ANÁLISE"], cor: "#d97706" }
         : { linhas: ["PEDIDO", "REGISTRADO"], cor: "#2563eb" };
 
-  const nomeAssinatura = null;
-
   return (
   <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center px-6 py-10 text-center">
     <style>{`

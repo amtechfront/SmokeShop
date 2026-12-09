@@ -9,6 +9,10 @@ import { buscarPedidoPublico } from "@/lib/pedido-publico";
 
 const mockExecute = vi.fn();
 
+type DbMock = {
+  execute: typeof mockExecute;
+};
+
 describe("buscarPedidoPublico", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -16,11 +20,11 @@ describe("buscarPedidoPublico", () => {
   });
 
   it("retorna o pedido quando encontrado por id", async () => {
-    (getDb as any).mockResolvedValueOnce({
+    (getDb as unknown as { mockResolvedValueOnce: (v: DbMock) => void }).mockResolvedValueOnce({
       execute: mockExecute.mockResolvedValue({
         rows: [{ id: "abc123", code: "ABC123", status: "pagamento_confirmado", total_cents: 10000, paid_at: "2024-01-01", channel: "mercadopago", created_at: "2024-01-01" }],
       }),
-    });
+    } as DbMock);
 
     const pedido = await buscarPedidoPublico("abc123");
     expect(pedido).not.toBeNull();
@@ -29,9 +33,9 @@ describe("buscarPedidoPublico", () => {
   });
 
   it("retorna null quando pedido não encontrado", async () => {
-    (getDb as any).mockResolvedValueOnce({
+    (getDb as unknown as { mockResolvedValueOnce: (v: DbMock) => void }).mockResolvedValueOnce({
       execute: mockExecute.mockResolvedValue({ rows: [] }),
-    });
+    } as DbMock);
 
     const pedido = await buscarPedidoPublico("nao-existe");
     expect(pedido).toBeNull();
@@ -43,11 +47,11 @@ describe("buscarPedidoPublico", () => {
   });
 
   it("aceita external_reference com prefixo smokeshop_", async () => {
-    (getDb as any).mockResolvedValueOnce({
+    (getDb as unknown as { mockResolvedValueOnce: (v: DbMock) => void }).mockResolvedValueOnce({
       execute: mockExecute.mockResolvedValue({
         rows: [{ id: "abc123", code: "ABC123", status: "pagamento_confirmado", total_cents: 10000, paid_at: null, channel: "mercadopago", created_at: "2024-01-01" }],
       }),
-    });
+    } as DbMock);
 
     const pedido = await buscarPedidoPublico("smokeshop_abc123");
     expect(pedido).not.toBeNull();

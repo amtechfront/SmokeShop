@@ -169,7 +169,7 @@ export async function clearOldSecurityEvents(days: number): Promise<number> {
   const db = await getDb();
   const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
-  const { rows } = await db.execute({
+  await db.execute({
     sql: `DELETE FROM security_events WHERE timestamp < ?`,
     args: [cutoff],
   });
