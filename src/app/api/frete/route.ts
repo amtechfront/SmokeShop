@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   let rl;
   try {
-    rl = rateLimit(req.headers);
+    rl = await rateLimit(req.headers);
   } catch {
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }

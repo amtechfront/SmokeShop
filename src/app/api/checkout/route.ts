@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   // Rate limit geral (60 req/min)
   let rl;
   try {
-    rl = rateLimit(req.headers);
+    rl = await rateLimit(req.headers);
   } catch {
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
   // Rate limit dedicado para checkout (5 req/min por IP)
   let rlCheckout;
   try {
-    rlCheckout = rateLimitCheckout(req.headers);
+    rlCheckout = await rateLimitCheckout(req.headers);
   } catch {
     rlCheckout = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }

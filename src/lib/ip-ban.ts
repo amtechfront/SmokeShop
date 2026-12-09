@@ -1,142 +1,124 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
-
-const BANS_FILE = path.resolve(process.cwd(), "data", "ip-bans.json");
-const INCIDENTS_FILE = path.resolve(process.cwd(), "data", "security-incidents.json");
-
-interface BanRecord {
-  ip: string;
-  bannedAt: number;
-  banUntil: number;
-  reason: string;
-  attempts: number;
-}
-
-interface IncidentRecord {
-  ts: number;
-  eventType: string;
-  path: string;
-  description: string;
-  severity: string;
-  metadata: Record<string, unknown>;
-}
-
-function ensureDataDir() {
-  try {
-    fs.mkdirSync(path.dirname(BANS_FILE), { recursive: true });
-  } catch {
-    // Em ambiente serverless (Vercel) o sistema de arquivos é somente-leitura.
-    // Não falhar a operação por causa disso.
-  }
-}
-
-function loadBans(): BanRecord[] {
-  try {
-    ensureDataDir();
-    const raw = fs.readFileSync(BANS_FILE, "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveBans(bans: BanRecord[]) {
-  ensureDataDir();
-  fs.writeFileSync(BANS_FILE, JSON.stringify(bans, null, 2));
-}
+import { Redis } from "@upstash/redis";
 
 const BAN_MS = 5 * 60 * 1000;
 const MAX_FAILED_ATTEMPTS = 5;
 
-export function recordFailedAttempt(ip: string, reason: string): { banned: boolean; remainingMs?: number } {
-  const bans = loadBans();
-  const now = Date.now();
-  const existing = bans.find((b) => b.ip === ip);
-  if (existing && now < existing.banUntil) {
-    return { banned: true, remainingMs: existing.banUntil - now };
+let redis: Redis | null = null;
+let useFallback = false;
+
+try {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    redis = new Redis({ url, token });
+  } else {
+    useFallback = true;
   }
-  let attempt = existing ? existing.attempts + 1 : 1;
-  let banUntil = 0;
-  if (attempt >= MAX_FAILED_ATTEMPTS) {
-    banUntil = now + BAN_MS;
-    attempt = 0;
-  }
-  const updated = bans.filter((b) => b.ip !== ip);
-  updated.push({ ip, bannedAt: now, banUntil, reason, attempts: attempt });
-  saveBans(updated);
-  return { banned: banUntil > 0, remainingMs: banUntil > 0 ? BAN_MS : undefined };
+} catch {
+  useFallback = true;
 }
 
-export function isIpBanned(ip: string): { banned: boolean; remainingMs?: number; reason?: string } {
-  const bans = loadBans();
-  const now = Date.now();
-  const ban = bans.find((b) => b.ip === ip && now < b.banUntil);
-  if (!ban) return { banned: false };
-  return { banned: true, remainingMs: ban.banUntil - now, reason: ban.reason };
-}
+// Fallback em memória para desenvolvimento sem Upstash
+const memoryBans = new Map<string, { banUntil: number; reason: string; attempts: number }>();
 
-export function getAllBans() {
-  const bans = loadBans();
-  const now = Date.now();
-  return bans
-    .filter((b) => now < b.banUntil)
-    .map((b) => ({
-      ip: b.ip,
-      reason: b.reason,
-      attempts: b.attempts,
-      remainingMs: b.banUntil - now,
-    }));
-}
+export async function recordFailedAttempt(ip: string, reason: string): Promise<{ banned: boolean; remainingMs?: number }> {
+  if (redis) {
+    const key = `smokeshop:ban:${ip}`;
+    const now = Date.now();
+    const existing = await redis.get<{ attempts: number; banUntil: number }>(key);
 
-/**
- * Remove o banimento de um IP específico.
- * Retorna true se o IP foi encontrado e desbanido.
- */
-export function unbanIp(ip: string): boolean {
-  try {
-    const bans = loadBans();
-    const before = bans.length;
-    const filtered = bans.filter((b) => b.ip !== ip);
-    if (filtered.length < before) {
-      saveBans(filtered);
-      return true;
+    if (existing && now < existing.banUntil) {
+      return { banned: true, remainingMs: existing.banUntil - now };
     }
-    return false;
-  } catch {
-    return false;
+
+    let attempt = existing ? existing.attempts + 1 : 1;
+    let banUntil = 0;
+    if (attempt >= MAX_FAILED_ATTEMPTS) {
+      banUntil = now + BAN_MS;
+      attempt = 0;
+    }
+
+    await redis.set(key, { attempts: attempt, banUntil }, { ex: Math.ceil(BAN_MS / 1000) });
+
+    return { banned: banUntil > 0, remainingMs: banUntil > 0 ? BAN_MS : undefined };
+  } else {
+    // Fallback em memória
+    const now = Date.now();
+    const existing = memoryBans.get(ip);
+    if (existing && now < existing.banUntil) {
+      return { banned: true, remainingMs: existing.banUntil - now };
+    }
+
+    let attempt = existing ? existing.attempts + 1 : 1;
+    let banUntil = 0;
+    if (attempt >= MAX_FAILED_ATTEMPTS) {
+      banUntil = now + BAN_MS;
+      attempt = 0;
+    }
+
+    memoryBans.set(ip, { banUntil, reason, attempts: attempt });
+
+    return { banned: banUntil > 0, remainingMs: banUntil > 0 ? BAN_MS : undefined };
   }
 }
 
-export function logSecurityEvent(opts: {
-  eventType: string;
-  path: string;
-  description: string;
-  severity: string;
-  metadata?: Record<string, unknown>;
-}) {
-  try {
-    ensureDataDir();
-    let incidents: IncidentRecord[] = [];
-    try {
-      const raw = fs.readFileSync(INCIDENTS_FILE, "utf8");
-      incidents = JSON.parse(raw);
-      if (!Array.isArray(incidents)) incidents = [];
-    } catch {
-      incidents = [];
+export async function isIpBanned(ip: string): Promise<{ banned: boolean; remainingMs?: number; reason?: string }> {
+  if (redis) {
+    const key = `smokeshop:ban:${ip}`;
+    const now = Date.now();
+    const ban = await redis.get<{ banUntil: number; reason: string }>(key);
+    if (!ban || now >= ban.banUntil) return { banned: false };
+    return { banned: true, remainingMs: ban.banUntil - now, reason: ban.reason };
+  } else {
+    const now = Date.now();
+    const ban = memoryBans.get(ip);
+    if (!ban || now >= ban.banUntil) return { banned: false };
+    return { banned: true, remainingMs: ban.banUntil - now, reason: ban.reason };
+  }
+}
+
+export async function getAllBans(): Promise<Array<{ ip: string; reason: string; attempts: number; remainingMs: number }>> {
+  if (redis) {
+    const keys = await redis.keys("smokeshop:ban:*");
+    const now = Date.now();
+    const result: Array<{ ip: string; reason: string; attempts: number; remainingMs: number }> = [];
+
+    for (const key of keys) {
+      const ban = await redis.get<{ banUntil: number; reason: string; attempts: number }>(key);
+      if (ban && now < ban.banUntil) {
+        const ip = key.replace("smokeshop:ban:", "");
+        result.push({
+          ip,
+          reason: ban.reason,
+          attempts: ban.attempts,
+          remainingMs: ban.banUntil - now,
+        });
+      }
     }
-    incidents.push({
-      ts: Date.now(),
-      eventType: opts.eventType,
-      path: opts.path,
-      description: opts.description,
-      severity: opts.severity,
-      metadata: opts.metadata ?? {},
-    });
-    if (incidents.length > 1000) incidents = incidents.slice(-1000);
-    fs.writeFileSync(INCIDENTS_FILE, JSON.stringify(incidents, null, 2));
-  } catch {
-    // Falha silenciosa
+
+    return result;
+  } else {
+    const now = Date.now();
+    return Array.from(memoryBans.entries())
+      .filter(([, ban]) => now < ban.banUntil)
+      .map(([ip, ban]) => ({
+        ip,
+        reason: ban.reason,
+        attempts: ban.attempts,
+        remainingMs: ban.banUntil - now,
+      }));
+  }
+}
+
+export async function unbanIp(ip: string): Promise<boolean> {
+  if (redis) {
+    const key = `smokeshop:ban:${ip}`;
+    const deleted = await redis.del(key);
+    return deleted > 0;
+  } else {
+    const before = memoryBans.size;
+    memoryBans.delete(ip);
+    return memoryBans.size < before;
   }
 }

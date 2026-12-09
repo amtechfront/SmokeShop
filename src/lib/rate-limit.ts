@@ -1,38 +1,10 @@
 import "server-only";
-import fs from "node:fs";
-import path from "node:path";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
 import { recordFailedAttempt, isIpBanned } from "@/lib/ip-ban";
-import { setStoreEntry, clearExpiredStoreEntries } from "@/lib/rate-limit-store";
 import { getClientIp } from "@/lib/client-ip";
 
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-
-// Cache em memória para leitura rápida durante a execução do processo.
-// É carregado do store persistente ao iniciar e mantido sincronizado com ele
-// a cada operação, de forma que um reinício do servidor não zerá os contadores
-// (achado Medium do pentest: rate limit em memória perdido em restart).
-const memoryStore = new Map<string, RateLimitEntry>();
-const WINDOW_MS = 60 * 1000;
-const MAX_REQUESTS = 60;
-
-// Popula o cache a partir do disco (ignora erros de leitura, começa vazio).
-const RATE_LIMIT_FILE = path.resolve(process.cwd(), "data", "rate-limit.json");
-try {
-  const raw = fs.readFileSync(RATE_LIMIT_FILE, "utf8");
-  const parsed = JSON.parse(raw);
-  if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
-    for (const [ip, entry] of Object.entries(parsed as Record<string, RateLimitEntry>)) {
-      memoryStore.set(ip, entry);
-    }
-  }
-} catch {
-  // começa vazio se não houver arquivo ainda
-}
-
-export function rateLimit(reqHeaders: Headers): {
+interface RateLimitResult {
   ok: boolean;
   remaining: number;
   resetAt: number;
@@ -40,9 +12,37 @@ export function rateLimit(reqHeaders: Headers): {
   banned: boolean;
   banRemainingMs?: number;
   banReason?: string;
-} {
+}
+
+// Fallback em memória para desenvolvimento sem Upstash
+const memoryStore = new Map<string, { count: number; resetAt: number }>();
+const WINDOW_MS = 60 * 1000;
+const MAX_REQUESTS = 60;
+
+let ratelimit: Ratelimit | null = null;
+let useFallback = false;
+
+try {
+  const url = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (url && token) {
+    const redis = new Redis({ url, token });
+    ratelimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(MAX_REQUESTS, "60 s"),
+      prefix: "smokeshop:ratelimit:geral",
+    });
+  } else {
+    useFallback = true;
+  }
+} catch {
+  useFallback = true;
+}
+
+export async function rateLimit(reqHeaders: Headers): Promise<RateLimitResult> {
   const ip = getClientIp(reqHeaders);
-  const ban = isIpBanned(ip);
+
+  const ban = await isIpBanned(ip);
   if (ban.banned) {
     return {
       ok: false,
@@ -54,52 +54,89 @@ export function rateLimit(reqHeaders: Headers): {
       banReason: ban.reason,
     };
   }
-  const now = Date.now();
-  const entry = memoryStore.get(ip);
-  if (!entry || now > entry.resetAt) {
-    const fresh = { count: 1, resetAt: now + WINDOW_MS };
-    memoryStore.set(ip, fresh);
-    setStoreEntry(ip, fresh);
-    return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS, ip, banned: false };
+
+  if (useFallback || !ratelimit) {
+    // Fallback em memória (desenvolvimento local sem Upstash)
+    const now = Date.now();
+    const entry = memoryStore.get(ip);
+    if (!entry || now > entry.resetAt) {
+      const fresh = { count: 1, resetAt: now + WINDOW_MS };
+      memoryStore.set(ip, fresh);
+      return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS, ip, banned: false };
+    }
+    if (entry.count >= MAX_REQUESTS) {
+      const banResult = await recordFailedAttempt(ip, "rate_limit_exceeded");
+      return {
+        ok: false,
+        remaining: 0,
+        resetAt: entry.resetAt,
+        ip,
+        banned: banResult.banned,
+        banRemainingMs: banResult.remainingMs,
+        banReason: banResult.banned ? "Muitas tentativas. IP bloqueado temporariamente por 5 minutos." : undefined,
+      };
+    }
+    entry.count++;
+    memoryStore.set(ip, entry);
+    return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt, ip, banned: false };
   }
-  if (entry.count >= MAX_REQUESTS) {
-    const banResult = recordFailedAttempt(ip, "rate_limit_exceeded");
+
+  // Upstash Redis (produção)
+  try {
+    const result = await ratelimit.limit(ip);
+    if (!result.success) {
+      const banResult = await recordFailedAttempt(ip, "rate_limit_exceeded");
+      return {
+        ok: false,
+        remaining: 0,
+        resetAt: result.reset,
+        ip,
+        banned: banResult.banned,
+        banRemainingMs: banResult.remainingMs,
+        banReason: banResult.banned ? "Muitas tentativas. IP bloqueado temporariamente por 5 minutos." : undefined,
+      };
+    }
     return {
-      ok: false,
-      remaining: 0,
-      resetAt: entry.resetAt,
+      ok: true,
+      remaining: result.remaining,
+      resetAt: result.reset,
       ip,
-      banned: banResult.banned,
-      banRemainingMs: banResult.remainingMs,
-      banReason: banResult.banned ? "Muitas tentativas. IP bloqueado temporariamente por 5 minutos." : undefined,
+      banned: false,
     };
+  } catch (err) {
+    console.error("Erro no rate limit Upstash (geral):", err);
+    // Em produção, se o Redis falhar, deixe passar para nao bloquear usuarios legítimos
+    return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: Date.now() + WINDOW_MS, ip, banned: false };
   }
-  entry.count++;
-  setStoreEntry(ip, entry);
-  return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt, ip, banned: false };
 }
 
-export function rateLimitKey(key: string): { ok: boolean; remaining: number; resetAt: number } {
+export async function rateLimitKey(key: string): Promise<{ ok: boolean; remaining: number; resetAt: number }> {
   const now = Date.now();
-  const entry = memoryStore.get(key);
-  if (!entry || now > entry.resetAt) {
-    const fresh = { count: 1, resetAt: now + WINDOW_MS };
-    memoryStore.set(key, fresh);
-    setStoreEntry(key, fresh);
+
+  if (useFallback || !ratelimit) {
+    const entry = memoryStore.get(key);
+    if (!entry || now > entry.resetAt) {
+      const fresh = { count: 1, resetAt: now + WINDOW_MS };
+      memoryStore.set(key, fresh);
+      return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS };
+    }
+    if (entry.count >= MAX_REQUESTS) {
+      return { ok: false, remaining: 0, resetAt: entry.resetAt };
+    }
+    entry.count++;
+    memoryStore.set(key, entry);
+    return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt };
+  }
+
+  try {
+    const result = await ratelimit.limit(key);
+    return {
+      ok: result.success,
+      remaining: result.remaining,
+      resetAt: Number(result.reset),
+    };
+  } catch (err) {
+    console.error("Erro no rate limit Upstash (key):", err);
     return { ok: true, remaining: MAX_REQUESTS - 1, resetAt: now + WINDOW_MS };
   }
-  if (entry.count >= MAX_REQUESTS) {
-    return { ok: false, remaining: 0, resetAt: entry.resetAt };
-  }
-  entry.count++;
-  setStoreEntry(key, entry);
-  return { ok: true, remaining: MAX_REQUESTS - entry.count, resetAt: entry.resetAt };
 }
-
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of memoryStore.entries()) {
-    if (now > entry.resetAt) memoryStore.delete(key);
-  }
-  clearExpiredStoreEntries(now);
-}, WINDOW_MS);

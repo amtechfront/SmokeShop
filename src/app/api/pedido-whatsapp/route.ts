@@ -8,7 +8,7 @@ import { validateCoupon } from "@/lib/coupons";
 export async function POST(req: Request) {
   let rl;
   try {
-    rl = rateLimit(req.headers);
+    rl = await rateLimit(req.headers);
   } catch {
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   // Rate limit dedicado para criação de pedido (5 req/min por IP)
   let rlPedido;
   try {
-    rlPedido = rateLimitPedido(req.headers);
+    rlPedido = await rateLimitPedido(req.headers);
   } catch {
     rlPedido = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }

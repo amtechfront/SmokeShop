@@ -10,7 +10,7 @@ export async function GET(
 ) {
   let rl;
   try {
-    rl = rateLimit(req.headers);
+    rl = await rateLimit(req.headers);
   } catch {
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }

@@ -34,7 +34,7 @@ export async function unbanIpAction(formData: FormData) {
 export async function getAllSecurityEventsAction() {
   await requireIncidentAuth();
   const events = await getAllSecurityEvents();
-  const bans = getAllBans();
+  const bans = await getAllBans();
   return { events, bans };
 }
 

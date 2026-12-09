@@ -3,15 +3,16 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { incidentViewerEnabled, startIncidentSession, endIncidentSession } from "@/lib/security-log";
-import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { rateLimit } from "@/lib/rate-limit";
 import { recordFailedAttempt } from "@/lib/ip-ban";
+import { getClientIp } from "@/lib/client-ip";
 import { scryptSync, timingSafeEqual } from "node:crypto";
 
 export async function incidentAction(formData: FormData) {
   const headersList = await headers();
   let rl;
   try {
-    rl = rateLimit(headersList);
+    rl = await rateLimit(headersList);
   } catch {
     rl = { ok: true, remaining: 0, resetAt: 0, ip: "unknown", banned: false };
   }

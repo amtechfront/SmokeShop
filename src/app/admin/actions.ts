@@ -4,9 +4,10 @@ import { type Client, type InArgs } from "@libsql/client";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { adminEnabled, endSession, passwordMatches, requireAdmin, startSession, userMatches } from "@/lib/auth";
-import { rateLimit, getClientIp } from "@/lib/rate-limit";
+import { rateLimit } from "@/lib/rate-limit";
 import { rateLimit as rateLimitLogin } from "@/lib/rate-limit-login";
 import { recordFailedAttempt } from "@/lib/ip-ban";
+import { getClientIp } from "@/lib/client-ip";
 import { ART_KEYS, CATEGORIES } from "@/data/categories";
 import { getDb } from "@/lib/db";
 import { setKitConfig } from "@/lib/site-settings";
@@ -17,13 +18,13 @@ import type { KitConfig } from "@/types/kit-builder";
 
 export async function loginAction(formData: FormData) {
   const headersList = await headers();
-  const rl = rateLimit(headersList);
+  const rl = await rateLimit(headersList);
   if (!rl.ok) {
     redirect("/admin/login?erro=limite");
   }
 
   // Rate limit dedicado para login (3 req/min por IP)
-  const rlLogin = rateLimitLogin(headersList);
+  const rlLogin = await rateLimitLogin(headersList);
   if (!rlLogin.ok) {
     redirect("/admin/login?erro=limite");
   }
@@ -32,13 +33,13 @@ export async function loginAction(formData: FormData) {
   const senha = String(formData.get("senha") ?? "");
   if (!userMatches(usuario)) {
     const ip = getClientIp(headersList);
-    recordFailedAttempt(ip, "admin_login_failed");
+    await recordFailedAttempt(ip, "admin_login_failed");
     await new Promise((r) => setTimeout(r, 600));
     redirect("/admin/login?erro=usuario");
   }
   if (!passwordMatches(senha)) {
     const ip = getClientIp(headersList);
-    recordFailedAttempt(ip, "admin_login_failed");
+    await recordFailedAttempt(ip, "admin_login_failed");
     await new Promise((r) => setTimeout(r, 600));
     redirect("/admin/login?erro=senha");
   }

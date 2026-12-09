@@ -42,7 +42,7 @@ export default async function SegurancaPage() {
     })(),
     (async () => {
       const { getAllBans } = await import("@/lib/ip-ban");
-      return getAllBans();
+      return await getAllBans();
     })(),
   ]);
 
