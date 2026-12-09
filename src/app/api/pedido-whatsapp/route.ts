@@ -3,6 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { rateLimit as rateLimitPedido } from "@/lib/rate-limit-checkout";
 import { createOrder, orderMessage, resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
+import { MAX_QTY_PER_ITEM } from "@/lib/checkout-limits";
 
 // Registra o pedido antes de abrir o WhatsApp, para ele aparecer no painel.
 export async function POST(req: Request) {
@@ -40,6 +41,17 @@ export async function POST(req: Request) {
     // Validar estrutura de items antes de processar
     if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
       return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
+    }
+
+    // Limite máximo de unidades por item
+    for (const item of items) {
+      const qty = Number(item?.quantity);
+      if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+        return NextResponse.json(
+          { error: `Quantidade máxima de ${MAX_QTY_PER_ITEM} unidades por item.` },
+          { status: 400 },
+        );
+      }
     }
 
     const resolved = await resolveLines(items);

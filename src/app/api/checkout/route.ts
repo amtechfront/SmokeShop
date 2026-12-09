@@ -6,6 +6,7 @@ import { applyOrderStatus, createOrder, resolveLines } from "@/lib/orders";
 import { validateCoupon } from "@/lib/coupons";
 import { cleanCustomer, formatAddress, normalizePhone, validateCustomer } from "@/lib/customer";
 import { getMercadoPagoClient, Preference } from "@/lib/mercadopago";
+import { MAX_QTY_PER_ITEM } from "@/lib/checkout-limits";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,17 @@ export async function POST(req: Request) {
     // Validar estrutura de items antes de processar
     if (!Array.isArray(items) || items.length === 0 || items.length > 30) {
       return NextResponse.json({ error: "Itens inválidos." }, { status: 400 });
+    }
+
+    // Limite máximo de unidades por item
+    for (const item of items) {
+      const qty = Number(item?.quantity);
+      if (!Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+        return NextResponse.json(
+          { error: `Quantidade máxima de ${MAX_QTY_PER_ITEM} unidades por item.` },
+          { status: 400 },
+        );
+      }
     }
 
     console.error("[CHECKOUT] etapa 1: dados recebidos", { itemsCount: items?.length ?? 0 });
