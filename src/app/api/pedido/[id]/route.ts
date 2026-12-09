@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
-import { buscarPedidoPublico } from "@/lib/pedido-publico";
+import { buscarPedidoPublico, type PedidoPublico } from "@/lib/pedido-publico";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +23,9 @@ export async function GET(
 
   const { id } = await params;
 
+  let pedido: PedidoPublico | null = null;
   try {
-    const pedido = await buscarPedidoPublico(id);
+    pedido = await buscarPedidoPublico(id);
   } catch (err) {
     console.error("Erro ao buscar pedido:", err);
     return NextResponse.json(
@@ -32,4 +33,13 @@ export async function GET(
       { status: 500 },
     );
   }
+
+  if (!pedido) {
+    return NextResponse.json(
+      { error: "Pedido não encontrado." },
+      { status: 404 },
+    );
+  }
+
+  return NextResponse.json(pedido);
 }
