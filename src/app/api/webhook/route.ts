@@ -3,6 +3,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { mpSignatureIsValid } from "@/lib/mp-signature";
 import { applyOrderStatus } from "@/lib/orders";
 import { logSecurityEvent } from "@/lib/security-log";
+import { sendOrderConfirmedEmail } from "@/lib/email";
 import { getDb } from "@/lib/db";
 import { getMercadoPagoClient, Payment } from "@/lib/mercadopago";
 import type { InArgs } from "@libsql/client";
@@ -124,7 +125,7 @@ export async function POST(req: Request) {
 
       const db = await getDb();
       const existing = await db.execute({
-        sql: "SELECT mp_payment_id, status FROM orders WHERE id = ?",
+        sql: "SELECT mp_payment_id, status, customer_email FROM orders WHERE id = ?",
         args: [orderId] as InArgs,
       });
       const row = existing.rows[0] as unknown as Record<string, unknown> | undefined;
@@ -174,6 +175,18 @@ export async function POST(req: Request) {
         severity: "low",
         metadata: { mpPaymentId: paymentId ?? "", orderId, status: statusLoja },
       });
+
+      // Envia email de confirmação se houver email do cliente
+      const customerEmail = String(row?.customer_email ?? "");
+      if (customerEmail && statusLoja === "pagamento_confirmado") {
+        const totalCents = Number(row.total_cents ?? 0);
+        await sendOrderConfirmedEmail({
+          to: customerEmail,
+          orderId,
+          totalCents,
+          channel: String(row.channel ?? "mercadopago"),
+        });
+      }
 
       return NextResponse.json({ ok: true });
     } catch (err) {
