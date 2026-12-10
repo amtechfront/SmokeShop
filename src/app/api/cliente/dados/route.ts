@@ -4,9 +4,18 @@ import { isClient, getEmailFromToken } from "@/lib/auth-client";
 import { getDb } from "@/lib/db";
 import type { InArgs } from "@libsql/client";
 
+const COOKIE = "__Host-client_session";
+
 export async function GET() {
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get(COOKIE)?.value;
+  
+  // Debug temporário
+  console.log("DEBUG cookie:", rawCookie?.substring(0, 50) + "...");
+  console.log("DEBUG cookieExists:", Boolean(rawCookie));
+  
   if (!(await isClient())) {
-    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
+    return NextResponse.json({ error: "Não autorizado", debug: { hasCookie: Boolean(rawCookie), cookieLen: rawCookie?.length } }, { status: 401 });
   }
 
   const token = (await cookies()).get("__Host-client_session")?.value;
