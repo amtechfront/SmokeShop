@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { useState } from "react";
 import { requireIncidentAuth, getSecurityStats } from "@/lib/security-log";
