@@ -1,6 +1,6 @@
 import "server-only";
 import { Ratelimit } from "@upstash/ratelimit";
-import { Redis } from "@upstash/redis";
+import { getRedis } from "@/lib/redis";
 import { recordFailedAttempt, isIpBanned } from "@/lib/ip-ban";
 import { getClientIp } from "@/lib/client-ip";
 
@@ -21,23 +21,18 @@ const WINDOW_MS = 60 * 1000;
 const MAX_REQUESTS = 3;
 
 let ratelimit: Ratelimit | null = null;
-let useFallback = false;
+let ratelimitError: string | null = null;
 
 try {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
-    const redis = new Redis({ url, token });
-    ratelimit = new Ratelimit({
-      redis,
-      limiter: Ratelimit.slidingWindow(MAX_REQUESTS, "60 s"),
-      prefix: "smokeshop:ratelimit:login",
-    });
-  } else {
-    useFallback = true;
-  }
-} catch {
-  useFallback = true;
+  const redis = getRedis();
+  ratelimit = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(MAX_REQUESTS, "60 s"),
+    prefix: "smokeshop:ratelimit:login",
+  });
+} catch (err) {
+  ratelimitError = err instanceof Error ? err.message : "Erro ao inicializar rate limit login";
+  console.error(ratelimitError);
 }
 
 export async function rateLimit(reqHeaders: Headers): Promise<RateLimitResult> {
@@ -56,7 +51,7 @@ export async function rateLimit(reqHeaders: Headers): Promise<RateLimitResult> {
     };
   }
 
-  if (useFallback || !ratelimit) {
+  if (ratelimitError || !ratelimit) {
     const now = Date.now();
     const entry = memoryStore.get(ip);
     if (!entry || now > entry.resetAt) {
