@@ -1,0 +1,17 @@
+HTTP/1.1 200 OK
+Cache-Control: public, max-age=0, must-revalidate
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.mercadopago.com https://*.mercadolibre.com; connect-src 'self' https://api.mercadopago.com https://*.mercadopago.com; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self';
+Content-Type: application/json
+Date: Thu, 10 Dec 2026 22:10:18 GMT
+Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
+Referrer-Policy: strict-origin-when-cross-origin
+Server: Vercel
+Set-Cookie: __Host-client_session=teste%40teste.com.1796969418230.28236e1e3b17467c447d46e5ce3f095336e3d4f0875ab7ff9b6b29f26568db93; Path=/; Expires=Fri, 11 Dec 2026 06:10:18 GMT; Max-Age=28800; Secure; HttpOnly; SameSite=strict
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Matched-Path: /api/cliente/login
+X-Vercel-Cache: MISS
+X-Vercel-Id: gru1::iad1::x84r7-1796940617531-8ec0b0da42df
+Transfer-Encoding: chunked
+
