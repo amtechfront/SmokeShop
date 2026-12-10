@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import { BRAND } from "@/lib/brand";
@@ -9,7 +10,33 @@ import { MobileMenu } from "@/components/MobileMenu";
 export function Header() {
   const { count } = useCart();
   const pathname = usePathname();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [clienteName, setClienteName] = useState("");
   if (pathname.startsWith("/admin")) return null;
+
+  useEffect(() => {
+    checkLogin();
+  }, []);
+
+  async function checkLogin() {
+    try {
+      const res = await fetch("/api/cliente/sessao");
+      const data = await res.json();
+      setIsLoggedIn(data.loggedIn || false);
+      if (data.loggedIn && data.cliente?.name) {
+        setClienteName(data.cliente.name);
+      }
+    } catch (e) {
+      console.error("Erro ao verificar sessão:", e);
+    }
+  }
+
+  async function fazerLogout() {
+    await fetch("/api/cliente/logout", { method: "POST" });
+    setIsLoggedIn(false);
+    setClienteName("");
+    window.location.href = "/cliente/login";
+  }
 
   return (
     <header className="sticky top-0 z-40 bg-ink text-paper">
@@ -31,6 +58,30 @@ export function Header() {
           </Link>
           <button type="button" className="min-h-11 rounded px-3 py-2 text-lg text-sun hover:text-paper" onClick={() => { document.dispatchEvent(new CustomEvent("open-coupon")); }}>
             🏷️
+          </button>
+          {/* Usuário logado ou login */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isLoggedIn) {
+                fazerLogout();
+              } else {
+                window.location.href = "/cliente/login";
+              }
+            }}
+            className="flex items-center gap-2 min-h-11 rounded px-3 py-2 text-lg font-bold border-2 border-ink bg-sun hover:bg-[#ffd23f] transition-colors"
+          >
+            {isLoggedIn ? (
+              <>
+                <span>👤 {clienteName}</span>
+                <span className="text-xs">Sair</span>
+              </>
+            ) : (
+              <>
+                <span>👤</span>
+                <span className="text-xs">Entrar</span>
+              </>
+            )}
           </button>
         </nav>
         <MobileMenu />
