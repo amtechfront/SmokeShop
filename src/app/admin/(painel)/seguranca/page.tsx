@@ -146,23 +146,26 @@ export default async function SegurancaPage() {
           <form
             action={clearOldSecurityEventsAction}
             className="flex"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const days = prompt(
-                "Remover eventos com mais de quantos dias?",
-                "30"
-              );
-              if (days) {
-                const input = e.target.querySelector(
-                  'input[name="days"]'
-                ) as HTMLInputElement;
-                input.value = days;
-                (e.target as HTMLFormElement).submit();
-              }
-            }}
           >
             <input type="hidden" name="days" value="30" />
-            <button type="submit" className="btn-secondary text-sm">
+            <button
+              type="submit"
+              className="btn-secondary text-sm"
+              onClick={(e) => {
+                e.preventDefault();
+                const days = prompt(
+                  "Remover eventos com mais de quantos dias?",
+                  "30"
+                );
+                if (days) {
+                  const input = e.currentTarget.form?.querySelector(
+                    'input[name="days"]'
+                  ) as HTMLInputElement;
+                  if (input) input.value = days;
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+            >
               Limpar eventos antigos (30+ dias)
             </button>
           </form>
