@@ -15,11 +15,11 @@ const COOKIE =
   process.env.NODE_ENV === "production" ? "__Host-admin_session" : "admin_session";
 
 export function adminEnabled(): boolean {
-  // Ativa o admin se houver usuário + senha configurados via variáveis de
+  // Ativa o admin se houver usuário + senha hash configurados via variáveis de
   // ambiente. Não há credenciais hardcoded no código.
   return Boolean(
     process.env.ADMIN_USER &&
-      (process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD_HASH)
+      process.env.ADMIN_PASSWORD_HASH
   );
 }
 
@@ -35,20 +35,14 @@ export function userMatches(input: string): boolean {
 }
 
 /**
- * Valida a senha do admin. Suporta duas formas:
- * 1. scrypt:<salt_hex>:<hash_hex> (recomendado, definido via ADMIN_PASSWORD_HASH)
- * 2. Senha em texto claro (ADMIN_PASSWORD) — modo legado/desenvolvimento
+ * Valida a senha do admin. Suporta apenas scrypt:
+ * scrypt:<salt_hex>:<hash_hex> (definido via ADMIN_PASSWORD_HASH)
+ * Senha em texto claro (ADMIN_PASSWORD) foi removida por segurança.
  */
 export function passwordMatches(input: string): boolean {
   const hashEnv = process.env.ADMIN_PASSWORD_HASH;
-  if (hashEnv && hashEnv.startsWith("scrypt:")) {
-    return verifyScrypt(input, hashEnv);
-  }
-  const real = process.env.ADMIN_PASSWORD;
-  if (!real) return false;
-  const a = Buffer.from(createHash("sha256").update(input).digest());
-  const b = Buffer.from(createHash("sha256").update(real).digest());
-  return a.length === b.length && timingSafeEqual(a, b);
+  if (!hashEnv || !hashEnv.startsWith("scrypt:")) return false;
+  return verifyScrypt(input, hashEnv);
 }
 
 function verifyScrypt(input: string, stored: string): boolean {
