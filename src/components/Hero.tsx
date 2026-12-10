@@ -8,16 +8,17 @@ export function Hero() {
     <section className="relative flex flex-1 items-center overflow-hidden">
       <div className="sunburst absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-8 px-5 py-10 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:py-14">
-        <div className="relative z-10">
+        <div className="relative z-10 flex flex-col items-start gap-3">
           <div className="absolute inset-0 -z-10 bg-sun rotate-[-8deg] origin-top-left -translate-y-[60px] translate-x-[-10%] opacity-90" />
-          <p className="mb-4 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-display">
+          <p className="inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-display leading-none">
             Sedas, filtros e artigos de tabacaria
           </p>
-          <h1 className="text-balance text-4xl sm:text-5xl lg:text-6xl font-display">
+          <h1 className="text-balance text-4xl sm:text-5xl lg:text-6xl font-display leading-none">
             Tudo para a sua sessão em um só lugar.
-            <br />
-            <span className="accent-text font-display text-3xl sm:text-4xl">Confira nosso catálogo!</span>
           </h1>
+          <p className="accent-text font-display text-3xl sm:text-4xl leading-none">
+            Confira nosso catálogo!
+          </p>
           <div className="mt-8">
             <Link href="/produtos" className="btn-primary">
               Ver catálogo e comprar
