@@ -4,8 +4,15 @@ import { isClient, getEmailFromToken } from "@/lib/auth-client";
 import { getDb } from "@/lib/db";
 
 export async function GET() {
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get("__Host-client_session")?.value;
+  const cookieExists = Boolean(rawCookie);
+
   if (!(await isClient())) {
-    return NextResponse.json({ loggedIn: false }, { status: 200 });
+    return NextResponse.json({
+      loggedIn: false,
+      debug: { cookieExists, cookieLength: rawCookie?.length ?? 0 },
+    }, { status: 200 });
   }
 
   const token = (await cookies()).get("__Host-client_session")?.value;
