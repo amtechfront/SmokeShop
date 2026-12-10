@@ -121,7 +121,46 @@ const SCHEMA = [
     updated_at TEXT NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets (user_id)`,
-  `CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets (status)`
+  `CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets (status)`,
+  `CREATE TABLE IF NOT EXISTS user_addresses (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    label TEXT NOT NULL DEFAULT 'Casa',
+    rua TEXT NOT NULL,
+    numero TEXT NOT NULL,
+    complemento TEXT DEFAULT '',
+    bairro TEXT NOT NULL,
+    cidade TEXT NOT NULL,
+    uf TEXT NOT NULL,
+    cep TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_user_addresses_user ON user_addresses (user_id)`,
+  `CREATE TABLE IF NOT EXISTS user_favorites (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    product_id TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_user_favorites_user ON user_favorites (user_id)`,
+  `CREATE TABLE IF NOT EXISTS user_notifications (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    read INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_user_notifications_user ON user_notifications (user_id)`,
+  `CREATE TABLE IF NOT EXISTS user_coupons (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    coupon_code TEXT NOT NULL,
+    used INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_user_coupons_user ON user_coupons (user_id)`
 ];
 
 // ALTER TABLEs para bancos existentes (bancos criados antes desta migration)
@@ -172,42 +211,42 @@ async function init(): Promise<Client> {
       url,
       authToken: process.env.LIBSQL_AUTH_TOKEN || process.env.DATABASE_AUTH_TOKEN,
     });
-  await db.execute("PRAGMA foreign_keys = ON");
-  await db.batch(SCHEMA, "write");
+    await db.execute("PRAGMA foreign_keys = ON");
+    await db.batch(SCHEMA, "write");
 
-  // Aplica ALTER TABLEs em bancos existentes (ignora erro se coluna já existir)
-  await Promise.all(MIGRATE_EXISTING.map(async (stmt) => {
-    try {
-      await db.execute({ sql: stmt, args: [] });
-    } catch {
-      // coluna já existe — ignora
+    // Aplica ALTER TABLEs em bancos existentes (ignora erro se coluna já existir)
+    await Promise.all(MIGRATE_EXISTING.map(async (stmt) => {
+      try {
+        await db.execute({ sql: stmt, args: [] });
+      } catch {
+        // coluna já existe — ignora
+      }
+    }));
+
+    const { rows } = await db.execute("SELECT COUNT(*) AS n FROM products");
+    // Só popula automaticamente em desenvolvimento local. No Turso (LIBSQL_URL
+    // definido) o schema e os dados iniciais são aplicados via
+    // scripts/push-to-turso.mjs antes do deploy, para não depender de
+    // comportamento implícito no serverless.
+    const isTurso = Boolean(process.env.LIBSQL_URL);
+    if (Number(rows[0].n) === 0 && (!isTurso || process.env.AUTO_SEED === "1")) {
+      await seed(db);
     }
-  }));
 
-  const { rows } = await db.execute("SELECT COUNT(*) AS n FROM products");
-  // Só popula automaticamente em desenvolvimento local. No Turso (LIBSQL_URL
-  // definido) o schema e os dados iniciais são aplicados via
-  // scripts/push-to-turso.mjs antes do deploy, para não depender de
-  // comportamento implícito no serverless.
-  const isTurso = Boolean(process.env.LIBSQL_URL);
-  if (Number(rows[0].n) === 0 && (!isTurso || process.env.AUTO_SEED === "1")) {
-    await seed(db);
-  }
-
-  // Pré-popular site_settings com valores padrão (não sobrescreve se já existir)
-  await db.batch([
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('free_shipping_min_cents', '29900') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_enabled', '1') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_text', 'Você tem 18 anos ou mais?') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('top_bar_text', 'Frete grátis acima de R$ 299,00 · Envio para todo o Brasil') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('whatsapp_number', '5511999999999') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('instagram_url', '') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('support_email', '') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('cnpj', '') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_code', 'PRIMEIRACOMPRA') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_discount', '5') ON CONFLICT(key) DO NOTHING", args: [] },
-    { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_min_subtotal', '10000') ON CONFLICT(key) DO NOTHING", args: [] },
-  ], "write");
+    // Pré-popular site_settings com valores padrão (não sobrescreve se já existir)
+    await db.batch([
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('free_shipping_min_cents', '29900') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_enabled', '1') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('age_gate_text', 'Você tem 18 anos ou mais?') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('top_bar_text', 'Frete grátis acima de R$ 299,00 · Envio para todo o Brasil') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('whatsapp_number', '5511999999999') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('instagram_url', '') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('support_email', '') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('cnpj', '') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_code', 'PRIMEIRACOMPRA') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_discount', '5') ON CONFLICT(key) DO NOTHING", args: [] },
+      { sql: "INSERT INTO site_settings (key, value) VALUES ('coupon_modal_min_subtotal', '10000') ON CONFLICT(key) DO NOTHING", args: [] },
+    ], "write");
     return db;
   } catch (err) {
     throw err;
