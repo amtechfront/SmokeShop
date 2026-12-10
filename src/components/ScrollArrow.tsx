@@ -48,7 +48,7 @@ export function ScrollArrow() {
     <button
       type="button"
       onClick={irParaProxima}
-      className="fixed bottom-8 right-8 z-50 flex size-14 items-center justify-center rounded-full border-[3px] border-ink bg-sun shadow-[3px_3px_0_#17110b] transition-all duration-100 hover:bg-[#ffd23f] hover:shadow-[4px_4px_0_#17110b] active:translate-x-px active:translate-y-px active:shadow-[1px_1px_0_#17110b] motion-safe:animate-bounce"
+      className="scroll-hop fixed bottom-5 left-1/2 z-50 flex size-14 -translate-x-1/2 items-center justify-center rounded-full border-[3px] border-ink bg-sun shadow-[3px_3px_0_#17110b] transition-[background-color,box-shadow] duration-100 hover:bg-[#ffd23f] hover:shadow-[4px_4px_0_#17110b] active:shadow-[1px_1px_0_#17110b]"
       aria-label="Ir para a próxima seção"
       title="Ir para a próxima seção"
     >

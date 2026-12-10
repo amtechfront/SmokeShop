@@ -1,47 +1,24 @@
 import { MetadataRoute } from "next";
 import { getProducts } from "@/lib/catalog";
 
+const BASE_URL = (process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+// Carrinho, checkout e confirmação ficam de fora: são páginas pessoais e o robots.ts já bloqueia.
+// Sem lastModified de propósito: se o catálogo ganhar um campo de data de atualização,
+// vale usar ele aqui em vez de uma data inventada.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getProducts();
 
-  const productUrls = products.map((p) => ({
-    url: `https://smokeshop.example.com/produto/${p.slug}`,
-    lastModified: new Date().toISOString(),
-    changeFrequency: "weekly" as const,
-    priority: 0.8,
-  }));
+  const productUrls: MetadataRoute.Sitemap = products
+    .filter((p) => p.available)
+    .map((p) => ({
+      url: `${BASE_URL}/produto/${p.slug}`,
+    }));
 
   return [
-    {
-      url: "https://smokeshop.example.com",
-      lastModified: new Date().toISOString(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: "https://smokeshop.example.com/produtos",
-      lastModified: new Date().toISOString(),
-      changeFrequency: "daily",
-      priority: 0.9,
-    },
-    {
-      url: "https://smokeshop.example.com/carrinho",
-      lastModified: new Date().toISOString(),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
-    {
-      url: "https://smokeshop.example.com/checkout",
-      lastModified: new Date().toISOString(),
-      changeFrequency: "weekly",
-      priority: 0.5,
-    },
-    {
-      url: "https://smokeshop.example.com/monte-seu-kit",
-      lastModified: new Date().toISOString(),
-      changeFrequency: "weekly",
-      priority: 0.7,
-    },
+    { url: BASE_URL },
+    { url: `${BASE_URL}/produtos` },
+    { url: `${BASE_URL}/monte-seu-kit` },
     ...productUrls,
   ];
 }
