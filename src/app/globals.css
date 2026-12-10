@@ -319,6 +319,21 @@ h1, h2, h3 { font-family: var(--font-shrikhand), Georgia, serif; font-weight: 40
   animation: heroPulse 3s ease-in-out infinite;
 }
 
+/* Círculo do Hero flutuando de leve (fica no wrapper, para não brigar com o hover do .hero-svg) */
+.hero-float { animation: heroFloat 6s ease-in-out infinite; }
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* Pulinho sutil da seta de rolagem (o centro fica por conta do translate do Tailwind, que é outra propriedade) */
+.scroll-hop { animation: scrollHop 1.8s ease-in-out infinite; }
+@keyframes scrollHop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+.scroll-hop:hover { animation-play-state: paused; }
+
 /* Animações de rolagem suave — estilo cartaz old school */
 .reveal {
   opacity: 0;
@@ -483,6 +498,8 @@ a.card:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink
 
 @media (prefers-reduced-motion: reduce) {
   .spin { animation: none; }
+  .hero-float { animation: none; }
+  .scroll-hop { animation: none; }
   html { scroll-behavior: auto; }
   .btn-primary, .btn-secondary, .card, .size-btn { transition: none; }
   .reveal, .reveal-text { opacity: 1; transform: none; transition: none; }
