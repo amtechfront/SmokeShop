@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useState } from "react";
 import { requireIncidentAuth, getSecurityStats } from "@/lib/security-log";
 import { getAllBans } from "@/lib/ip-ban";
 
@@ -7,6 +8,69 @@ const SEVERITY_LABEL: Record<string, { label: string; color: string; bg: string 
   medium: { label: "Média", color: "text-sun", bg: "#fbe08a" },
   high: { label: "Alta", color: "text-fire", bg: "#f6b8b2" },
   critical: { label: "Crítica", color: "text-plum", bg: "#d7352b" },
+};
+
+const INCIDENT_DETAILS: Record<string, { aconteceu: string; acao: string; icon: string }> = {
+  webhook_invalid_signature: {
+    aconteceu: "O Mercado Pago enviou um webhook com assinatura HMAC inválida. Possível tentativa de falsificação ou erro de configuração do segredo.",
+    acao: "Verificar se MERCADOPAGO_WEBHOOK_SECRET está configurado corretamente na Vercel. Se a assinatura continuar inválida, investigar a origem da requisição.",
+    icon: "🔐",
+  },
+  webhook_missing_fields: {
+    aconteceu: "Webhook recebido sem campos obrigatórios (data.id ou timestamp). Requisição malformada ou tentativa de ataque.",
+    acao: "Ignorar se for evento isolado. Se repetir, bloquear o IP de origem no firewall da aplicação.",
+    icon: "📭",
+  },
+  webhook_replay: {
+    aconteceu: "Webhook recebido fora da janela de tempo permitida (>5 min). Possível ataque de replay (reenvio intencional de webhook antigo).",
+    acao: "Investigar a origem. Webhooks de replay podem ser usados para tentar processar pagamentos duas vezes.",
+    icon: "⏰",
+  },
+  webhook_processed: {
+    aconteceu: "Webhook do Mercado Pago processado com sucesso. Pagamento confirmado ou atualizado no pedido.",
+    acao: "Nenhuma ação necessária. O pedido foi atualizado automaticamente.",
+    icon: "✅",
+  },
+  webhook_idempotent_skip: {
+    aconteceu: "Webhook duplicado recebido para o mesmo payment_id. Ignorado para evitar processamento duplo.",
+    acao: "Nenhuma ação necessária. A idempotência está funcionando corretamente.",
+    icon: "⏭️",
+  },
+  honeypot_api: {
+    aconteceu: "Acesso detectado a endpoint honeypot (armadilha). Robô ou ator malicioso explorando rotas inexistentes.",
+    acao: "Bloquear o IP de origem. Revisar logs de acesso para identificar padrão de ataque.",
+    icon: "🍯",
+  },
+  rate_limit_exceeded: {
+    aconteceu: "IP excedeu o limite geral de 60 requisições por minuto. Possível abuso ou robô fazendo requisições em massa.",
+    acao: "O IP está limitado temporariamente. Se for um usuário legítimo, orientar a reduzir a frequência. Se for ataque, manter o bloqueio.",
+    icon: "🚦",
+  },
+  login_rate_limit_exceeded: {
+    aconteceu: "IP excedeu o limite de login admin (3 req/min). Possível ataque de força bruta contra o painel administrativo.",
+    acao: "Investigar o IP. Se for legítimo, aguardar o bloqueio expirar. Se for ataque, considerar bloqueio permanente no firewall.",
+    icon: "🔑",
+  },
+  checkout_rate_limit_exceeded: {
+    aconteceu: "IP excedeu o limite de checkout (5 req/min). Possível tentativa de criar pedidos em massa ou teste de carga.",
+    acao: "Revisar se há carrinhos abandonados ou pedidos fantasma. Manter o limite rígido para evitar abuso.",
+    icon: "🛒",
+  },
+  incident_login_failed: {
+    aconteceu: "Tentativa de login no painel de incidentes com senha incorreta.",
+    acao: "Verificar se foi erro de digitação ou tentativa de invasão. Após 5 falhas, o IP é bloqueado por 5 minutos.",
+    icon: "🚪",
+  },
+  incident_login_failed_no_hash: {
+    aconteceu: "Tentativa de acesso ao painel de incidentes sem INCIDENT_PASSWORD_HASH configurado.",
+    acao: "Configurar INCIDENT_PASSWORD_HASH nas variáveis de ambiente da Vercel para habilitar o painel.",
+    icon: "⚙️",
+  },
+  incident_login_failed_bad_hash: {
+    aconteceu: "Hash de senha do painel de incidentes está em formato inválido (não é scrypt).",
+    acao: "Regenerar INCIDENT_PASSWORD_HASH usando scrypt com formato: scrypt:salt:hash.",
+    icon: "🔧",
+  },
 };
 
 const TYPE_LABEL: Record<string, string> = {
@@ -29,6 +93,15 @@ export default async function IncidentPage() {
 
   const stats = await getSecurityStats();
   const bannedIps = await getAllBans();
+  const [detalheAberto, setDetalheAberto] = useState<{ id: string; tipo: string; descricao: string } | null>(null);
+
+  const abrirDetalhe = (id: string, tipo: string, descricao: string) => {
+    setDetalheAberto({ id, tipo, descricao });
+  };
+
+  const fecharDetalhe = () => setDetalheAberto(null);
+
+  const detalhe = INCIDENT_DETAILS[detalheAberto?.tipo ?? ""];
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:py-12">
@@ -185,6 +258,15 @@ export default async function IncidentPage() {
                       <td className="py-3 text-sm truncate max-w-xs">
                         {e.description}
                       </td>
+                      <td className="py-3 text-center">
+                        <button
+                          type="button"
+                          onClick={() => abrirDetalhe(e.id ?? idx, e.eventType, e.description)}
+                          className="text-xs font-bold text-ink hover:text-fire border border-ink rounded px-2 py-1 transition-colors"
+                        >
+                          Detalhes
+                        </button>
+                      </td>
                     </tr>
                   );
                 })}
@@ -228,6 +310,47 @@ export default async function IncidentPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de detalhes do incidente */}
+      {detalheAberto && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 backdrop-blur-sm" onClick={fecharDetalhe}>
+          <div className="hud p-6 w-full max-w-2xl mx-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-extrabold flex items-center gap-2">
+                {detalhe?.icon ?? "📄"} Detalhes do Incidente
+              </h2>
+              <button type="button" onClick={fecharDetalhe} className="text-2xl font-bold text-ink hover:text-fire">
+                ✕
+              </button>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-xs text-muted uppercase tracking-wider font-bold">Tipo</p>
+              <p className="text-sm text-muted">{TYPE_LABEL[detalheAberto.tipo] || detalheAberto.tipo}</p>
+            </div>
+
+            <div className="mb-4">
+              <p className="text-xs text-muted uppercase tracking-wider font-bold">O que aconteceu</p>
+              <div className="p-3 bg-ink/5 border border-ink/10 rounded-lg">
+                <p className="text-sm">{detalhe?.aconteceu ?? detalheAberto.descricao}</p>
+              </div>
+            </div>
+
+            <div className="mb-6">
+              <p className="text-xs text-muted uppercase tracking-wider font-bold">Ação recomendada</p>
+              <div className="p-3 bg-leaf-bright/10 border border-leaf-bright/30 rounded-lg">
+                <p className="text-sm text-leaf">{detalhe?.acao ?? "Sem ação específica definida."}</p>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button type="button" onClick={fecharDetalhe} className="btn-secondary">
+                Fechar
+              </button>
+            </div>
           </div>
         </div>
       )}
