@@ -50,12 +50,17 @@ export default function ClientePage() {
         window.location.href = "/cliente/login";
         return;
       }
+      if (!res.ok) {
+        setMsg({ tipo: "erro", texto: "Erro ao carregar seus dados. Tente novamente." });
+        return;
+      }
       const data = await res.json();
       setCliente(data.cliente);
       setPedidos(data.pedidos || []);
       setTickets(data.tickets || []);
     } catch (e) {
       console.error("Erro ao carregar cliente:", e);
+      setMsg({ tipo: "erro", texto: "Erro ao carregar seus dados. Tente novamente." });
     } finally {
       setLoading(false);
     }
