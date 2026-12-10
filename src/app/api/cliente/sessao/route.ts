@@ -9,7 +9,8 @@ export async function GET() {
   }
 
   const token = (await cookies()).get("__Host-client_session")?.value;
-  const email = getEmailFromToken(token);
+  const emailEncoded = getEmailFromToken(token);
+  const email = emailEncoded ? decodeURIComponent(emailEncoded) : null;
 
   if (!email) {
     return NextResponse.json({ loggedIn: false }, { status: 200 });
