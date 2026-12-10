@@ -51,8 +51,9 @@ function sign(payload: string): string {
 
 function tokenIsValid(token: string | undefined): boolean {
   if (!token) return false;
-  const [email, exp, sig] = token.split(".");
-  if (!email || !exp || !sig || Number(exp) < Date.now()) return false;
+  const [emailEncoded, exp, sig] = token.split(".");
+  if (!emailEncoded || !exp || !sig || Number(exp) < Date.now()) return false;
+  const email = decodeURIComponent(emailEncoded);
   const a = Buffer.from(sign(`${email}.${exp}`));
   const b = Buffer.from(sig);
   return a.length === b.length && timingSafeEqual(a, b);
@@ -60,8 +61,8 @@ function tokenIsValid(token: string | undefined): boolean {
 
 export function getEmailFromToken(token: string | undefined): string | null {
   if (!token) return null;
-  const [email] = token.split(".");
-  return email || null;
+  const [emailEncoded] = token.split(".");
+  return emailEncoded ? decodeURIComponent(emailEncoded) : null;
 }
 
 export async function isClient(): Promise<boolean> {
