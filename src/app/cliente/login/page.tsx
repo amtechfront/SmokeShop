@@ -110,7 +110,7 @@ export default function ClienteLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-[#17110b] bg-[#f2b705] border-b-3 border-[#17110b] rounded-md hover:bg-[#d7352b] hover:text-[#fff] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[6px_6px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {loading ? "Entrando..." : "Entrar"}
             </button>
