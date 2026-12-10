@@ -75,7 +75,8 @@ export async function requireClient(): Promise<void> {
 
 export async function startClientSession(email: string): Promise<void> {
   const exp = String(Date.now() + SESSION_MS);
-  (await cookies()).set(COOKIE, `${email}.${exp}.${sign(exp)}`, {
+  const tokenPayload = `${email}.${exp}`;
+  (await cookies()).set(COOKIE, `${tokenPayload}.${sign(tokenPayload)}`, {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
