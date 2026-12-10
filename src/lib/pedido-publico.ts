@@ -20,9 +20,9 @@ export async function buscarPedidoPublico(ref: string): Promise<PedidoPublico | 
 
   const db = await getDb();
   const result = await db.execute({
-    sql: `SELECT id, code, status, total_cents, paid_at, channel, created_at
-          FROM orders WHERE id = ? OR code = ? LIMIT 1`,
-    args: [limpo, limpo.toUpperCase()] as InArgs,
+    sql: `SELECT id, status, total_cents, paid_at, channel, created_at
+          FROM orders WHERE id = ? LIMIT 1`,
+    args: [limpo] as InArgs,
   });
 
   const row = result.rows[0] as unknown as Record<string, unknown> | undefined;
@@ -30,7 +30,7 @@ export async function buscarPedidoPublico(ref: string): Promise<PedidoPublico | 
 
   return {
     id: String(row.id),
-    code: String(row.code),
+    code: String(row.code ?? row.id),
     status: String(row.status),
     totalCents: row.total_cents ? Number(row.total_cents) : 0,
     paidAt: row.paid_at ? String(row.paid_at) : null,

@@ -95,12 +95,13 @@ export async function createOrder(input: CreateOrderInput, ip = "unknown") {
 
   for (let attempt = 0; attempt < 5; attempt++) {
     const id = newCode();
+    const code = id;
     const tx = await db.transaction("write");
     try {
       await tx.execute({
-        sql: `INSERT INTO orders (id, channel, status, total_cents, customer_name, customer_phone, customer_email, shipping_address, created_at)
-              VALUES (?, ?, 'aguardando_pagamento', ?, ?, ?, ?, ?, ?)`,
-        args: [id, channel, totalCents, customerName, customerPhone, customerEmail, shippingAddress, now] as InArgs,
+        sql: `INSERT INTO orders (id, code, channel, status, total_cents, customer_name, customer_phone, customer_email, shipping_address, created_at)
+              VALUES (?, ?, ?, 'aguardando_pagamento', ?, ?, ?, ?, ?, ?)`,
+        args: [id, code, channel, totalCents, customerName, customerPhone, customerEmail, shippingAddress, now] as InArgs,
       });
 
       // Validação de estoque DENTRO da transação (evita race condition / venda excessiva
