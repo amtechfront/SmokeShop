@@ -7,37 +7,8 @@ import type { InArgs } from "@libsql/client";
 const COOKIE = "__Host-client_session";
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const rawCookie = cookieStore.get(COOKIE)?.value;
-  
-  // Debug temporário
-  console.log("DEBUG cookie:", rawCookie?.substring(0, 50) + "...");
-  console.log("DEBUG cookieExists:", Boolean(rawCookie));
-  
-  const parts = rawCookie?.split(".") ?? [];
-  console.log("DEBUG parts:", parts.length, parts.map((p, i) => `p${i}=${p?.substring(0, 30)}...`));
-  
-  const emailEncoded = parts[0] ?? "";
-  const expStr = parts[1] ?? "";
-  const sig = parts[2] ?? "";
-  const exp = Number(expStr);
-  const now = Date.now();
-  
   if (!(await isClient())) {
-    return NextResponse.json({ 
-      error: "Não autorizado", 
-      debug: { 
-        hasCookie: Boolean(rawCookie), 
-        cookieLen: rawCookie?.length,
-        partsCount: parts.length,
-        emailEncoded: emailEncoded?.substring(0, 30),
-        exp: exp,
-        now: now,
-        expValid: exp > now,
-        hasSig: Boolean(sig),
-        sigLen: sig?.length
-      } 
-    }, { status: 401 });
+    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
   }
 
   const token = (await cookies()).get("__Host-client_session")?.value;
