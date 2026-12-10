@@ -21,6 +21,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Diagnóstico dos binários nativos
+        run: |
+          node -v && npm -v
+          npm config ls -l | grep -E "force|ignore-scripts|legacy-peer|omit|optional|include" || true
+          env | grep -i npm_config || true
+          npm ls lightningcss lightningcss-linux-x64-gnu @tailwindcss/oxide @tailwindcss/oxide-linux-x64-gnu @next/swc-linux-x64-gnu || true
+          ls node_modules/lightningcss-linux-x64-gnu node_modules/@tailwindcss/oxide-linux-x64-gnu node_modules/@next/swc-linux-x64-gnu || true
+
       - name: Lint
         run: npm run lint
 
