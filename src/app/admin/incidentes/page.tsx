@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
 import { requireIncidentAuth, getSecurityStats } from "@/lib/security-log";
 import { getAllBans } from "@/lib/ip-ban";
 
@@ -95,15 +92,6 @@ export default async function IncidentPage() {
 
   const stats = await getSecurityStats();
   const bannedIps = await getAllBans();
-  const [detalheAberto, setDetalheAberto] = useState<{ id: string; tipo: string; descricao: string } | null>(null);
-
-  const abrirDetalhe = (id: string, tipo: string, descricao: string) => {
-    setDetalheAberto({ id, tipo, descricao });
-  };
-
-  const fecharDetalhe = () => setDetalheAberto(null);
-
-  const detalhe = INCIDENT_DETAILS[detalheAberto?.tipo ?? ""];
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-8 sm:px-6 lg:py-12">
@@ -231,19 +219,21 @@ export default async function IncidentPage() {
                   <th className="pb-3 text-muted font-bold text-sm uppercase">Caminho</th>
                   <th className="pb-3 text-muted font-bold text-sm uppercase">Severidade</th>
                   <th className="pb-3 text-muted font-bold text-sm uppercase">Descrição</th>
+                  <th className="pb-3 text-muted font-bold text-sm uppercase">O que aconteceu</th>
+                  <th className="pb-3 text-muted font-bold text-sm uppercase">Ação recomendada</th>
                 </tr>
               </thead>
               <tbody>
                 {stats.recent.map((e, idx) => {
                   const info = SEVERITY_LABEL[e.severity] || { label: e.severity, color: "text-muted", bg: "#f4e8c8" };
+                  const detalhes = INCIDENT_DETAILS[e.eventType];
                   return (
                     <tr
                       key={e.id ?? idx}
                       className={`border-b border-ink/10 hover:bg-ink/5 transition-colors ${
                         idx % 2 === 0 ? "" : "bg-ink/3"
-                      }`}
-                    >
-                      <td className="py-3 text-muted font-mono text-sm">
+                      }`}>
+                    <td className="py-3 text-muted font-mono text-sm">
                         {e.timestamp ? new Date(e.timestamp).toLocaleString("pt-BR") : "-"}
                       </td>
                       <td className="py-3 text-sm text-muted truncate max-w-[200px]">
@@ -260,14 +250,11 @@ export default async function IncidentPage() {
                       <td className="py-3 text-sm truncate max-w-xs">
                         {e.description}
                       </td>
-                      <td className="py-3 text-center">
-                        <button
-                          type="button"
-                          onClick={() => abrirDetalhe(e.id ?? idx, e.eventType, e.description)}
-                          className="text-xs font-bold text-ink hover:text-fire border border-ink rounded px-2 py-1 transition-colors"
-                        >
-                          Detalhes
-                        </button>
+                      <td className="py-3 text-sm truncate max-w-[200px]">
+                        {detalhes?.aconteceu ?? e.description}
+                      </td>
+                      <td className="py-3 text-sm truncate max-w-[200px]">
+                        {detalhes?.acao ?? "Sem ação específica definida."}
                       </td>
                     </tr>
                   );
@@ -316,46 +303,6 @@ export default async function IncidentPage() {
         </div>
       )}
 
-      {/* Modal de detalhes do incidente */}
-      {detalheAberto && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/60 backdrop-blur-sm" onClick={fecharDetalhe}>
-          <div className="hud p-6 w-full max-w-2xl mx-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-extrabold flex items-center gap-2">
-                {detalhe?.icon ?? "📄"} Detalhes do Incidente
-              </h2>
-              <button type="button" onClick={fecharDetalhe} className="text-2xl font-bold text-ink hover:text-fire">
-                ✕
-              </button>
-            </div>
-
-            <div className="mb-4">
-              <p className="text-xs text-muted uppercase tracking-wider font-bold">Tipo</p>
-              <p className="text-sm text-muted">{TYPE_LABEL[detalheAberto.tipo] || detalheAberto.tipo}</p>
-            </div>
-
-            <div className="mb-4">
-              <p className="text-xs text-muted uppercase tracking-wider font-bold">O que aconteceu</p>
-              <div className="p-3 bg-ink/5 border border-ink/10 rounded-lg">
-                <p className="text-sm">{detalhe?.aconteceu ?? detalheAberto.descricao}</p>
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <p className="text-xs text-muted uppercase tracking-wider font-bold">Ação recomendada</p>
-              <div className="p-3 bg-leaf-bright/10 border border-leaf-bright/30 rounded-lg">
-                <p className="text-sm text-leaf">{detalhe?.acao ?? "Sem ação específica definida."}</p>
-              </div>
-            </div>
-
-            <div className="flex justify-end">
-              <button type="button" onClick={fecharDetalhe} className="btn-secondary">
-                Fechar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
