@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
-import { endClientSession } from "@/lib/auth-client";
 
 interface Favorite {
   id: string;
