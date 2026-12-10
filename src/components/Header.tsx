@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import { BRAND } from "@/lib/brand";
+import { MobileMenu } from "@/components/MobileMenu";
 
 export function Header() {
   const { count } = useCart();
@@ -16,7 +17,7 @@ export function Header() {
         <Link href="/" className="font-display text-3xl leading-none">
           {BRAND.name}<span className="text-sun">{BRAND.suffix}</span>
         </Link>
-        <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-3">
+        <nav aria-label="Principal" className="flex items-center gap-1 sm:gap-3 hidden sm:flex">
           <Link href="/" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Início</Link>
           <Link href="/produtos" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Produtos</Link>
           <Link href="/monte-seu-kit" className="hidden min-h-11 items-center rounded px-3 text-lg font-bold transition-colors hover:text-sun sm:inline-flex">Monte seu kit</Link>
@@ -32,6 +33,7 @@ export function Header() {
             🏷️
           </button>
         </nav>
+        <MobileMenu />
       </div>
       {/* Aviso de maioridade (tabacaria) */}
       <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-1 sm:px-6 text-xs text-center sm:text-left">
