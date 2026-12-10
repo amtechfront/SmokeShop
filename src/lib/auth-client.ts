@@ -51,17 +51,17 @@ function sign(payload: string): string {
 
 function tokenIsValid(token: string | undefined): boolean {
   if (!token) return false;
-  const [emailEncoded, exp, sig] = token.split(".");
+  const [emailEncoded, exp, sig] = token.split("|");
   if (!emailEncoded || !exp || !sig || Number(exp) < Date.now()) return false;
   const email = decodeURIComponent(emailEncoded);
-  const a = Buffer.from(sign(`${email}.${exp}`));
+  const a = Buffer.from(sign(`${emailEncoded}|${exp}`));
   const b = Buffer.from(sig);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export function getEmailFromToken(token: string | undefined): string | null {
   if (!token) return null;
-  const [emailEncoded] = token.split(".");
+  const [emailEncoded] = token.split("|");
   return emailEncoded ? decodeURIComponent(emailEncoded) : null;
 }
 
@@ -75,8 +75,9 @@ export async function requireClient(): Promise<void> {
 
 export async function startClientSession(email: string): Promise<void> {
   const exp = String(Date.now() + SESSION_MS);
-  const tokenPayload = `${email}.${exp}`;
-  (await cookies()).set(COOKIE, `${tokenPayload}.${sign(tokenPayload)}`, {
+  const emailEncoded = encodeURIComponent(email);
+  const tokenPayload = `${emailEncoded}|${exp}`;
+  (await cookies()).set(COOKIE, `${tokenPayload}|${sign(tokenPayload)}`, {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
