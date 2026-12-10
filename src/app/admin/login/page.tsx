@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
 
       {!enabled && (
         <p role="alert" className="alert mt-6">
-          O painel está desativado. Defina ADMIN_USER e ADMIN_PASSWORD (ou ADMIN_PASSWORD_HASH) no arquivo .env.local e reinicie o servidor.
+          O painel está desativado. Defina ADMIN_USER e ADMIN_PASSWORD_HASH no arquivo .env.local e reinicie o servidor.
         </p>
       )}
       {erro === "usuario" && <p role="alert" className="alert mt-6">Usuário incorreto.</p>}
