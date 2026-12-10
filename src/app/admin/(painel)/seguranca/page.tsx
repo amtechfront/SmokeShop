@@ -5,6 +5,7 @@ import {
   getSecurityStatsAction,
 } from "./actions";
 import Link from "next/link";
+import { requireAdmin } from "@/lib/auth";
 
 const SEVERITY_COLOR: Record<string, string> = {
   low: "text-leaf",
@@ -31,8 +32,7 @@ type SecurityEvent = {
 };
 
 export default async function SegurancaPage() {
-  const { requireIncidentAuth } = await import("@/lib/security-log");
-  await requireIncidentAuth();
+  await requireAdmin();
 
   const [stats, eventsResult, bans] = await Promise.all([
     getSecurityStatsAction(),
