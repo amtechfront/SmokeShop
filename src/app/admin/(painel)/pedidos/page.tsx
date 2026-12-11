@@ -64,6 +64,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                 <th scope="col">Pedido</th>
                 <th scope="col">Cliente</th>
                 <th scope="col">Telefone</th>
+                <th scope="col">Canal</th>
                 <th scope="col">Status</th>
                 <th scope="col">Total</th>
                 <th scope="col">Ações</th>
@@ -79,6 +80,13 @@ export default async function PedidosPage({ searchParams }: { searchParams: Prom
                   </td>
                   <td>{o.customerName || "—"}</td>
                   <td>{o.customerPhone || "—"}</td>
+                  <td>
+                    {o.channel === "whatsapp" ? (
+                      <span className="badge bg-amber-100 text-amber-800 border-amber-200">WhatsApp</span>
+                    ) : (
+                      <span className="badge bg-bg-soft text-muted">Checkout</span>
+                    )}
+                  </td>
                   <td>
                     <span className={`badge ${STATUS_COLOR[o.status as keyof typeof STATUS_COLOR]}`}>
                       {STATUS_LABEL[o.status as keyof typeof STATUS_LABEL]}

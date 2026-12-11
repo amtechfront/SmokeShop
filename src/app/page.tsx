@@ -27,7 +27,7 @@ export default async function Home() {
     <div className="min-h-screen">
       {/* Hero + letreiro de confiança cabem juntos na primeira tela */}
       <section id="hero" className="flex min-h-[calc(100svh-7.5rem)] scroll-mt-20 flex-col overflow-hidden">
-        <Hero heroTitle={config.heroTitle} heroSubtitle={config.heroSubtitle} ageGateEnabled={config.ageGateEnabled} ageGateBadgeText={config.ageGateBadgeText} />
+        <Hero heroTitle={config.heroTitle} heroSubtitle={config.heroSubtitle} ageGateEnabled={config.ageGateEnabled} ageGateBadgeText={config.ageGateBadgeText} whatsappNumber={config.whatsappNumber} />
       </section>
       <ConfiancaBar ageGateEnabled={config.ageGateEnabled} trustItems={config.trustItems} />
       <Marquee ageGateEnabled={config.ageGateEnabled} marqueeItems={config.marqueeItems} />

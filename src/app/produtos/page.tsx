@@ -28,7 +28,7 @@ export async function generateMetadata({
   return {
     title: titulo,
     description: cat
-      ? `Conheça nossa linha de ${cat.label.toLowerCase()}. ${config.siteDescription}`
+      ? `Conheça nossa linha de ${cat.label.toLowerCase()} e artigos de tabacaria com estilo roots.`
       : q
         ? `Resultados para "${q}" na ${config.siteTitle}.`
         : `Todos os produtos da loja ${config.siteTitle.toLowerCase()}.`,

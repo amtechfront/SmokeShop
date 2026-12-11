@@ -11,15 +11,13 @@ export interface HeaderProps {
   brandName?: string;
   brandSuffix?: string;
   primaryColor?: string;
-  whatsappNumber?: string;
   headerAlert?: string | null;
 }
 
 export default function Header({
   brandName = BRAND.name,
   brandSuffix = BRAND.suffix,
-  primaryColor = "#17110b",
-  whatsappNumber = "",
+  primaryColor = "#2f9e4f",
   headerAlert = null,
 }: HeaderProps) {
   const { count } = useCart();
@@ -48,7 +46,6 @@ export default function Header({
   if (pathname.startsWith("/admin")) return null;
 
   const primeiroNome = clienteName.trim().split(/\s+/)[0];
-  const showWhatsApp = Boolean(whatsappNumber && whatsappNumber.trim());
   const showHeaderAlert = Boolean(headerAlert && headerAlert.trim());
 
   return (
@@ -69,17 +66,6 @@ export default function Header({
               <span className="sr-only"> {count === 1 ? "item" : "itens"}</span>
             </span>
           </Link>
-          {showWhatsApp && (
-            <a
-              href={`https://wa.me/${whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="min-h-11 rounded px-3 py-2 text-lg text-sun hover:text-paper flex items-center gap-2"
-            >
-              <span aria-hidden="true">📱</span>
-              <span className="text-xs font-bold">WhatsApp</span>
-            </a>
-          )}
           <button type="button" className="min-h-11 rounded px-3 py-2 text-lg text-sun hover:text-paper" onClick={() => { document.dispatchEvent(new CustomEvent("open-coupon")); }}>
             🏷️
           </button>

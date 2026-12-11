@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import AdminKitConfigForm from "@/components/AdminKitConfigForm";
 import { requireAdmin } from "@/lib/auth";
+import { getPaymentMode, isWhatsappMode } from "@/lib/payment-mode";
 import {
   validarCampo,
   coletarErros,
@@ -414,6 +415,11 @@ export default async function VitrinePage({
       {/* ================= CONTATO ================= */}
       <section className="card mt-6 p-6">
         <h2 className="text-base font-bold mb-4">Contato e redes</h2>
+        {isWhatsappMode() && !settings.whatsappNumber && (
+          <div role="alert" className="alert mt-4 alert-erro">
+            O modo de pagamento é WhatsApp, mas o número de WhatsApp não está configurado. Os clientes verão a mensagem &quot;Esta loja ainda não está recebendo pedidos&quot; no checkout. Configure o número abaixo para ativar pedidos.
+          </div>
+        )}
         <p className="text-sm text-muted mb-4">WhatsApp, e-mail, CNPJ, Instagram e Facebook.</p>
         <form action={salvarContato} className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">

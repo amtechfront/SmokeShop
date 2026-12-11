@@ -78,7 +78,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Header
                 brandName={config.name}
                 brandSuffix={config.suffix}
-                whatsappNumber={config.whatsappNumber}
                 headerAlert={config.ageGateEnabled ? config.headerAlert : null}
               />
               <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">{children}</main>

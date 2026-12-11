@@ -16,7 +16,7 @@ O SmokeShop é uma loja virtual baseada em Next.js App Router destinada a pequen
 
 | Camada | Tecnologia | Versão |
 |--------|-----------|--------|
-| Framework | Next.js | 16.4.6 (Webpack) |
+| Framework | Next.js | 16.4.6 |
 | Frontend | React | 19.3 |
 | Linguagem | TypeScript | 5.x |
 | Estilização | Tailwind CSS | 4.3.3 |
@@ -45,23 +45,30 @@ SmokeShop/
 │   │   ├── carrinho/
 │   │   │   └── page.tsx             # Sacola + link checkout
 │   │   ├── checkout/
-│   │   │   ├── route.ts               # Cria pedido + preferência Mercado Pago (POST)
+│   │   │   ├── route.ts             # Cria pedido + preferência Mercado Pago (POST)
 │   │   │   └── page.tsx             # Pix / Cartão (Mercado Pago)
 │   │   ├── monte-seu-kit/
 │   │   │   └── page.tsx             # Montagem personalizada de kit
 │   │   ├── admin/(painel)/
-│   │   │   ├── produtos/page.tsx    # Admin produtos por categoria (accordion)
+│   │   │   ├── dashboard/page.tsx   # Visão geral da loja
+│   │   │   ├── vitrine/page.tsx     # Aparência + configurações do kit
+│   │   │   ├── produtos/page.tsx    # Admin produtos por categoria
 │   │   │   ├── categorias/page.tsx  # Admin categorias
+│   │   │   ├── cupons/page.tsx      # Admin cupons
 │   │   │   ├── configuracoes/page.tsx
-│   │   │   └── ...
+│   │   │   ├── pedidos/page.tsx     # Admin pedidos
+│   │   │   ├── seguranca/page.tsx   # Relatório de segurança (requer auth)
+│   │   │   └── layout.tsx           # Layout do painel admin
 │   │   ├── api/
-│   │   │   ├── checkout/route.ts   # Valida dados do cliente, cria pedido + preferência MP (POST)
-│   │   │   ├── cupom/route.ts      # Só confere cupom, não cria pedido (POST)
-│   │   │   ├── frete/route.ts       # Cálculo de frete por CEP
+│   │   │   ├── checkout/route.ts    # Valida dados do cliente, cria pedido + preferência MP (POST)
+│   │   │   ├── cupom/route.ts       # Só confere cupom, não cria pedido (POST)
+│   │   │   ├── frete/route.ts       # Cálculo de frete por CEP (apenas CEP)
 │   │   │   ├── pedido-whatsapp/route.ts
+│   │   │   ├── pedido/[id]/route.ts # Consulta pública de pedido (sem dados pessoais)
 │   │   │   ├── webhook/route.ts     # Webhook Mercado Pago
-│   │   │   └── ...
-│   │   └── ...
+│   │   │   ├── honeypot/route.ts    # Honeypot — detecção de bots
+│   │   │   └── seguranca/export/route.ts  # Exportação de relatório de segurança
+│   │   └── confirmacao/page.tsx   # Página de confirmação de pedido
 │   ├── components/
 │   │   ├── Hero.tsx                 # Hero da home com sunburst
 │   │   ├── ConfiancaBar.tsx         # Barra de confiança (3 selos)
@@ -86,11 +93,19 @@ SmokeShop/
 │   │   ├── catalog.ts               # getProducts, getAdminProducts, getProductBySlug
 │   │   ├── categories.ts            # CRUD de categorias
 │   │   ├── frete.ts                 # Cálculo de frete por faixa de CEP
-│   │   ├── rate-limit.ts            # Rate limit com trusted proxy headers
-│   │   ├── auth.ts                  # Admin password (scrypt)
+│   │   ├── rate-limit.ts            # Rate limit geral (60 req/min)
+│   │   ├── rate-limit-checkout.ts   # Rate limit checkout (5 req/min)
+│   │   ├── rate-limit-login.ts      # Rate limit login admin (3 req/min)
+│   │   ├── auth.ts                  # Auth admin (scrypt, cookie __Host-admin_session)
 │   │   ├── format.ts                # formatBRL, formatDateTime
-│   │   ├── orders.ts, ip-ban.ts, audit-log.ts, site-settings.ts
-│   │   └── ...
+│   │   ├── orders.ts                # Pedidos, estoque, geração de código
+│   │   ├── ip-ban.ts                # Ban de IP por bruteforce
+│   │   ├── audit-log.ts             # Log de auditoria do admin
+│   │   ├── site-settings.ts         # Configurações da loja
+│   │   ├── customer.ts              # Validação de dados do cliente
+│   │   ├── pedido-publico.ts        # Consulta pública de pedido (sem dados pessoais)
+│   │   ├── mp-signature.ts          # Assinatura do webhook Mercado Pago
+│   │   └── security-log.ts          # Log de eventos de segurança
 │   ├── data/
 │   │   ├── categories.ts            # CATEGORIES (sedas, filtros, isqueiros, acessorios)
 │   │   └── seed.ts                  # 35 produtos de exemplo (seed inicial)
@@ -102,7 +117,14 @@ SmokeShop/
 │   └── favicon.svg
 ├── data/smokeshop.db                # Banco SQLite (gitignorado)
 ├── package.json, tsconfig.json
-└── README.md
+├── README.md
+├── SECURITY.md
+├── DOCUMENTACAO_SISTEMA.md
+├── RELATORIO.md
+├── RELATORIO_PENTEST.md
+├── pentest-smokeshop.sh
+├── CHAVES_INCIDENTES.md
+└── scripts/                         # Scripts auxiliares (ex: gen-secret.js)
 ```
 
 ---
@@ -149,13 +171,13 @@ O banco `data/smokeshop.db` é **gitignorado** — só o código do seed entra n
 ### Carrinho
 - Persistido em `localStorage` (chave `cart-tabacaria`).
 - Contador no ícone da sacola no Header.
-- Modal `CartAddedModal` confirma adição com opções "Ver sacola" / "Continuar comprando".
+- Modal `CartAddedModal` confirma adição com opções "Ver sacola" / "Continuar comprando" (redireciona para `/produtos`).
 
 ---
 
 ## 6. Painel Administrativo
 
-Acesso protegido por senha (`ADMIN_PASSWORD`, hash scrypt em `src/lib/auth.ts`). Sessão via cookie.
+Acesso protegido por senha (`ADMIN_PASSWORD`, hash scrypt em `src/lib/auth.ts`). Sessão via cookie `__Host-admin_session`.
 
 ### Rotas admin
 - `/admin` — Painel principal
@@ -164,6 +186,15 @@ Acesso protegido por senha (`ADMIN_PASSWORD`, hash scrypt em `src/lib/auth.ts`).
 - `/admin/configuracoes` — Configurações do site (frete grátis, age gate, WhatsApp, cupom, etc.).
 - `/admin/pedidos` — Gestão de pedidos e status.
 - `/admin/vitrine` — Configuração de banners.
+- `/admin/seguranca` — Relatório de segurança (requer `INCIDENT_VIEWER_SECRET`).
+  - Cards de resumo (total, críticos, altos, médios, baixos)
+  - Eventos por tipo com contagem
+  - Tabela dos últimos 50 eventos (data, tipo, severidade, caminho, descrição)
+  - Botão "Detalhes" para ver dados completos de cada evento (inclui metadata e mitigação)
+  - Botão "Remover" para eventos críticos/altos
+  - Lista de IPs bloqueados com botão "Desbanir"
+  - Relatório de mitigação de erros
+  - Exportação JSON/CSV via `/api/seguranca/export`
 
 ### SKU automático
 Ao criar ou editar um produto com o campo SKU vazio, o sistema gera automaticamente no formato `PREFIX-000` baseado na categoria:
@@ -179,16 +210,53 @@ Se o SKU já estiver preenchido, não é sobrescrito.
 
 ## 7. Segurança
 
-- **Rate limit** (`src/lib/rate-limit.ts`): prioriza headers de proxy confiável (`x-vercel-ip`, `cf-connecting-ip`, `x-real-ip`); `x-forwarded-for` é fallback marcado. Limite: 10 req/min por IP com ban temporário por bruteforce.
-- **Webhook Mercado Pago**: retorna **200 OK sempre** (mesmo em erro interno) para evitar que o MP marque o webhook como falho; retorna erro genérico quando `MERCADOPAGO_WEBHOOK_SECRET` não está configurado (não vaza motivo interno). Assinatura HMAC-SHA256 com `timingSafeEqual` é obrigatória.
-- **Honeypot** (`/api/honeypot`): detecção de bots.
-- **IP ban** (`src/lib/ip-ban.ts`): bloqueia tentativas repetidas de login.
-- **Audit log** (`src/lib/audit-log.ts`): registra ações no painel.
-- **CSRF/hydration**: formulários aninhados corrigidos; inputs usam `defaultValue` onde apropriado.
-- **CSP**: em produção usa `script-src 'self'` (sem `unsafe-inline` nem `unsafe-eval`); em dev com Turbopack requer `'unsafe-eval'`. Em produção também envia `Strict-Transport-Security` (HSTS).
-- **Segredo de sessão**: apenas `ADMIN_SESSION_SECRET` (mínimo 32 caracteres); aliases `SESSION_SECRET` / `JWT_SECRET` foram removidos. Falha rápido se não definido ou curto.
-- **Validação de entrada em rotas de API**: `checkout`, `cupom` e `pedido-whatsapp` validam que `items` é array não-vazio com no máximo 30 itens. `resolveLines` valida `productId` com regex `^[A-Za-z0-9_-]{4,64}$` e `quantity` como inteiro 1–20.
-- **Log seguro**: o `catch` do checkout loga mensagem/status/causa sem expor o token do Mercado Pago.
+Veja `SECURITY.md` para o documento completo de segurança.
+
+### Resumo das camadas:
+
+| Camada | Proteção |
+|--------|----------|
+| **CSP** | `script-src 'self'` em produção (sem `unsafe-inline`/`unsafe-eval`) |
+| **X-Frame-Options** | `DENY` |
+| **X-Content-Type-Options** | `nosniff` |
+| **Referrer-Policy** | `strict-origin-when-cross-origin` |
+| **Permissions-Policy** | `geolocation=(), microphone=(), camera=(), payment=()` |
+| **HSTS** | `max-age=31536000; includeSubDomains` (produção) |
+| **Cache** | `no-store, no-cache, must-revalidate` em rotas `/api/*` |
+
+### Autenticação admin
+- Senha com scrypt (salt + work factor) — nunca texto claro
+- Cookie `__Host-admin_session` (HttpOnly, SameSite=Strict, Secure)
+- `ADMIN_SESSION_SECRET` obrigatório (32+ caracteres)
+- Rate limit dedicado: **3 req/min** por IP no login
+
+### Rate limiting
+- **60 req/min** por IP em rotas públicas (`src/lib/rate-limit.ts`)
+- **5 req/min** por IP em checkout e pedido-whatsapp (`src/lib/rate-limit-checkout.ts`)
+- **3 req/min** por IP no login admin (`src/lib/rate-limit-login.ts`)
+- Ban temporário por bruteforce
+- **Produção (Vercel)**: estado compartilhado via Upstash Redis (`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`)
+- **Desenvolvimento local**: fallback em memória quando Upstash não está configurado
+- Prioriza headers de proxy confiável (`x-vercel-forwarded-for`, `x-real-ip`)
+- `x-forwarded-for` só como fallback sem proxy na frente
+- `x-vercel-ip` e `cf-connecting-ip` NÃO são usados (podem ser forjados pelo cliente na Vercel)
+
+### Webhook Mercado Pago
+- Assinatura HMAC-SHA256 com `timingSafeEqual` é obrigatória
+- `MERCADOPAGO_WEBHOOK_SECRET` obrigatório
+- Proteção contra replay (janela de 5 min)
+- Idempotência por `mp_payment_id`
+- Resposta sempre 200 OK (mesmo em erro interno)
+
+### Banco de dados
+- Todas as queries são parametrizadas (proteção contra SQL injection)
+
+### Dados do cliente
+- A consulta pública `/api/pedido/[id]` NÃO expõe nome, email, telefone ou endereço
+- Apenas código do pedido, status, total, data, canal
+
+### Erros
+- Resposta 500 não expõe detalhes internos (stack trace, caminhos, mensagens de erro)
 
 ---
 
@@ -237,8 +305,11 @@ npm run build
 # Lint
 npm run lint
 
-# TypeScript
-npx tsc --noEmit
+# Testes (Vitest)
+npm run test
+
+# Verificar dependências vulneráveis
+npm audit
 
 # Iniciar servidor (Nota: no Windows 10 o servidor pode não responder HTTP — problema de ambiente)
 npm run start
@@ -249,12 +320,35 @@ Na primeira inicialização, `src/lib/db.ts` cria as tabelas e roda o seed se `p
 
 ### Variáveis de ambiente
 Criar `.env.local` com:
+
 ```
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
-ADMIN_PASSWORD=sua_senha_aqui
+# Obrigatório
+ADMIN_PASSWORD=sua_senha_aqui        # ou ADMIN_PASSWORD_HASH=scrypt:...
+ADMIN_SESSION_SECRET=uma_string_longa_e_aleatoria_de_32_ou_mais_caracteres
 MERCADOPAGO_ACCESS_TOKEN=seu_token
 MERCADOPAGO_WEBHOOK_SECRET=seu_secret
-DATABASE_URL=file:./data/smokeshop.db
+INCIDENT_VIEWER_SECRET=uma_string_longa_e_aleatoria_de_16_ou_mais_caracteres
+
+# Rate limit com Upstash Redis (obrigatório em produção na Vercel)
+UPSTASH_REDIS_REST_URL=https://seu-upstash.vercel.dev
+UPSTASH_REDIS_REST_TOKEN=seu_token_do_upstash
+
+# Opcional
+NEXT_PUBLIC_BASE_URL=http://localhost:3000
+DATABASE_URL=file:./data/smokeshop.db   (desenvolvimento, usa SQLite local)
+DATABASE_AUTH_TOKEN=                    (para Turso em produção)
+```
+
+### Como gerar o `ADMIN_PASSWORD_HASH`
+
+```bash
+node -e "const {scryptSync, randomBytes} = require('node:crypto'); const salt = randomBytes(16); const key = scryptSync('SUA_SENHA_AQUI', salt, 64); console.log('scrypt:' + salt.toString('hex') + ':' + key.toString('hex'));"
+```
+
+### Como gerar o `INCIDENT_VIEWER_SECRET`
+
+```bash
+node -e "const crypto = require('node:crypto'); const CHARS='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; let s=''; for(let i=0;i<16;i++) s+=CHARS[crypto.randomInt(0,CHARS.length)]; console.log(s);"
 ```
 
 ---
@@ -271,6 +365,7 @@ DATABASE_URL=file:./data/smokeshop.db
 
 ## 12. Contato e Manutenção
 
+- Desenvolvedor- Anderson Menegatti - AmTech
 - Repositório: `github.com/amtechfront/SmokeShop.git`
 - Branch principal: `main`
 - Versionamento: tags semânticas (atual `v1.0.0`)
@@ -278,4 +373,3 @@ DATABASE_URL=file:./data/smokeshop.db
 
 ---
 
-*Documentação gerada para revisão por outro agente. Sugestões de melhoria são bem-vindas.*

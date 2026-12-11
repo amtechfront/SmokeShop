@@ -1,5 +1,6 @@
 export const ORDER_STATUSES = [
   "aguardando_pagamento",
+  "aguardando_confirmacao",
   "pagamento_confirmado",
   "em_separacao",
   "enviado",
@@ -12,6 +13,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   aguardando_pagamento: "Aguardando Pagamento",
+  aguardando_confirmacao: "Aguardando Confirmação",
   pagamento_confirmado: "Pagamento Confirmado",
   em_separacao: "Em Separação",
   enviado: "Enviado / A Caminho",
@@ -22,6 +24,7 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 
 export const STATUS_COLOR: Record<OrderStatus, string> = {
   aguardando_pagamento: "bg-amber-100 text-amber-800 border-amber-200",
+  aguardando_confirmacao: "bg-amber-100 text-amber-800 border-amber-200",
   pagamento_confirmado: "bg-blue-100 text-blue-800 border-blue-200",
   em_separacao: "bg-purple-100 text-purple-800 border-purple-200",
   enviado: "bg-blue-100 text-blue-900 border-blue-200",

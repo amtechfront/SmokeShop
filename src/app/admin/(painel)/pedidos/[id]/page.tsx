@@ -47,6 +47,21 @@ export default async function PedidoPage({
         <dl className="grid gap-2 sm:grid-cols-2 text-sm">
           <dt className="text-muted">Nome</dt><dd className="font-semibold">{order.customerName || "Não informado"}</dd>
           <dt className="text-muted">Telefone</dt><dd className="font-semibold">{order.customerPhone || "Não informado"}</dd>
+          {order.customerPhone && order.channel === "whatsapp" && (
+            <>
+              <dt className="text-muted">Conversa</dt>
+              <dd className="font-semibold">
+                <a
+                  href={`https://wa.me/${order.customerPhone.replace(/\D/g, "")}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-leaf font-bold underline underline-offset-4 hover:text-leaf"
+                >
+                  <span aria-hidden="true">💬</span> Abrir conversa com o cliente
+                </a>
+              </dd>
+            </>
+          )}
           <dt className="text-muted">E-mail</dt><dd className="font-semibold">{order.customerEmail || "Não informado"}</dd>
           <dt className="text-muted">Endereço</dt><dd className="font-semibold">{order.shippingAddress || "Não informado"}</dd>
         </dl>

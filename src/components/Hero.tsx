@@ -6,15 +6,17 @@ export interface HeroProps {
   heroSubtitle?: string;
   ageGateEnabled?: boolean;
   ageGateBadgeText?: string;
+  whatsappNumber?: string;
 }
 
 const TRUST = ["Pedido pelo WhatsApp", "Entrega combinada com você"];
 
 export function Hero({
   heroTitle = "Tudo para a sua sessão em um só lugar.",
-  heroSubtitle = "Sedas, filtros e muito mais.",
+  heroSubtitle = "Sedas, filtros e artigos de tabacaria",
   ageGateEnabled = true,
   ageGateBadgeText = "Só para maiores de 18 anos",
+  whatsappNumber = "",
 }: HeroProps) {
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">
@@ -34,6 +36,16 @@ export function Hero({
             <Link href="/produtos" className="btn-primary w-full text-center sm:w-auto">
               Ver catálogo e comprar
             </Link>
+            {whatsappNumber && (
+              <a
+                href={`https://wa.me/${whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary w-full sm:w-auto"
+              >
+                Chamar no WhatsApp
+              </a>
+            )}
           </div>
 
           <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-lg font-semibold">
