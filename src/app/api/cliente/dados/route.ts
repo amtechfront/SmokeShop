@@ -4,8 +4,6 @@ import { isClient, getEmailFromToken } from "@/lib/auth-client";
 import { getDb } from "@/lib/db";
 import type { InArgs } from "@libsql/client";
 
-const COOKIE = "__Host-client_session";
-
 export async function GET() {
   if (!(await isClient())) {
     return NextResponse.json({ error: "Não autorizado" }, { status: 401 });

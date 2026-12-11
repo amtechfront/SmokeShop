@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { getClientByEmail, clientPasswordMatches, startClientSession } from "@/lib/auth-client";
 
 export async function POST(req: Request) {

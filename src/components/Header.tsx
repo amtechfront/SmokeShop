@@ -12,31 +12,28 @@ export function Header() {
   const pathname = usePathname();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [clienteName, setClienteName] = useState("");
+
+  // Confere a sessão a cada troca de página. Sem isso, depois do login o menu
+  // continuava mostrando "Entrar", porque o Header não é recriado na navegação.
+  useEffect(() => {
+    if (pathname.startsWith("/admin")) return;
+    let cancelado = false;
+    fetch("/api/cliente/sessao")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelado) return;
+        setIsLoggedIn(Boolean(data.loggedIn));
+        setClienteName(data.loggedIn && data.cliente?.name ? String(data.cliente.name) : "");
+      })
+      .catch((e) => console.error("Erro ao verificar sessão:", e));
+    return () => {
+      cancelado = true;
+    };
+  }, [pathname]);
+
   if (pathname.startsWith("/admin")) return null;
 
-  useEffect(() => {
-    checkLogin();
-  }, []);
-
-  async function checkLogin() {
-    try {
-      const res = await fetch("/api/cliente/sessao");
-      const data = await res.json();
-      setIsLoggedIn(data.loggedIn || false);
-      if (data.loggedIn && data.cliente?.name) {
-        setClienteName(data.cliente.name);
-      }
-    } catch (e) {
-      console.error("Erro ao verificar sessão:", e);
-    }
-  }
-
-  async function fazerLogout() {
-    await fetch("/api/cliente/logout", { method: "POST" });
-    setIsLoggedIn(false);
-    setClienteName("");
-    window.location.href = "/cliente/login";
-  }
+  const primeiroNome = clienteName.trim().split(/\s+/)[0];
 
   return (
     <header className="sticky top-0 z-40 bg-ink text-paper">
@@ -60,29 +57,13 @@ export function Header() {
             🏷️
           </button>
           {/* Usuário logado ou login */}
-          <button
-            type="button"
-            onClick={() => {
-              if (isLoggedIn) {
-                fazerLogout();
-              } else {
-                window.location.href = "/cliente/login";
-              }
-            }}
+          <Link
+            href={isLoggedIn ? "/cliente" : "/cliente/login"}
             className="flex items-center gap-2 min-h-11 rounded px-3 py-2 text-lg font-bold border-2 border-ink bg-sun hover:bg-[#ffd23f] transition-colors"
           >
-            {isLoggedIn ? (
-              <>
-                <span>👤 {clienteName}</span>
-                <span className="text-xs">Sair</span>
-              </>
-            ) : (
-              <>
-                <span>👤</span>
-                <span className="text-xs">Entrar</span>
-              </>
-            )}
-          </button>
+            <span aria-hidden="true">👤</span>
+            <span className="text-xs">{isLoggedIn ? (primeiroNome || "Minha conta") : "Entrar"}</span>
+          </Link>
         </nav>
         <MobileMenu />
       </div>

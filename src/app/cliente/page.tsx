@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, useEffect } from "react";
+import ClienteShell, { type ClienteTab } from "@/components/cliente/ClienteShell";
 
 interface Pedido {
   id: string;
@@ -29,20 +30,71 @@ interface Cliente {
   whatsapp: string;
 }
 
-type Tab = "dados" | "pedidos" | "tickets" | "enderecos" | "favoritos" | "notificacoes" | "cupons";
+type Aba = "dados" | "pedidos" | "tickets";
+
+const ABAS: Aba[] = ["dados", "pedidos", "tickets"];
+
+function abaDoHash(): Aba {
+  const h = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+  return (ABAS as string[]).includes(h) ? (h as Aba) : "dados";
+}
+
+function statusPedido(status: string): { texto: string; badge: string; faixa: string } {
+  switch (status) {
+    case "aguardando_pagamento":
+      return { texto: "Aguardando pagamento", badge: "cl-badge--wait", faixa: "cl-order--wait" };
+    case "pagamento_confirmado":
+      return { texto: "Pago", badge: "cl-badge--ok", faixa: "cl-order--ok" };
+    case "enviado":
+      return { texto: "A caminho", badge: "cl-badge--dark", faixa: "cl-order--dark" };
+    case "cancelado":
+      return { texto: "Cancelado", badge: "cl-badge--off", faixa: "cl-order--off" };
+    default:
+      return { texto: status.replace(/_/g, " "), badge: "", faixa: "cl-order--dark" };
+  }
+}
+
+function statusTicket(status: string): { texto: string; badge: string } {
+  switch (status) {
+    case "aberto":
+      return { texto: "Aberto", badge: "cl-badge--wait" };
+    case "respondido":
+      return { texto: "Respondido", badge: "cl-badge--ok" };
+    case "fechado":
+      return { texto: "Fechado", badge: "cl-badge--dark" };
+    default:
+      return { texto: status, badge: "" };
+  }
+}
+
+function dinheiro(cents: number): string {
+  return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
 
 export default function ClientePage() {
   const [cliente, setCliente] = useState<Cliente | null>(null);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
-  const [novoTicket, setNovoTicket] = useState<{ subject: string; message: string }>({ subject: "", message: "" });
-  const [activeTab, setActiveTab] = useState<Tab>("dados");
+  const [novoTicket, setNovoTicket] = useState({ subject: "", message: "" });
+  const [activeTab, setActiveTab] = useState<Aba>("dados");
   const [loading, setLoading] = useState(true);
+  const [salvando, setSalvando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "sucesso" | "erro"; texto: string } | null>(null);
 
   useEffect(() => {
+    setActiveTab(abaDoHash());
+    const onHash = () => setActiveTab(abaDoHash());
+    window.addEventListener("hashchange", onHash);
     carregarCliente();
+    return () => window.removeEventListener("hashchange", onHash);
   }, []);
+
+  function trocarAba(tab: ClienteTab) {
+    if (!(ABAS as string[]).includes(tab)) return;
+    setActiveTab(tab as Aba);
+    setMsg(null);
+    window.history.replaceState(null, "", `/cliente#${tab}`);
+  }
 
   async function carregarCliente() {
     try {
@@ -52,7 +104,7 @@ export default function ClientePage() {
         return;
       }
       if (!res.ok) {
-        setMsg({ tipo: "erro", texto: "Erro ao carregar seus dados. Tente novamente." });
+        setMsg({ tipo: "erro", texto: "Não deu pra carregar seus dados agora. Tenta de novo daqui a pouco." });
         return;
       }
       const data = await res.json();
@@ -61,7 +113,7 @@ export default function ClientePage() {
       setTickets(data.tickets || []);
     } catch (e) {
       console.error("Erro ao carregar cliente:", e);
-      setMsg({ tipo: "erro", texto: "Erro ao carregar seus dados. Tente novamente." });
+      setMsg({ tipo: "erro", texto: "Não deu pra carregar seus dados agora. Tenta de novo daqui a pouco." });
     } finally {
       setLoading(false);
     }
@@ -69,22 +121,27 @@ export default function ClientePage() {
 
   async function atualizarDados() {
     if (!cliente) return;
-    const res = await fetch("/api/cliente/dados", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: cliente.name, whatsapp: cliente.whatsapp }),
-    });
-    if (res.ok) {
-      setMsg({ tipo: "sucesso", texto: "Dados atualizados com sucesso!" });
-      setTimeout(() => setMsg(null), 3000);
-    } else {
-      setMsg({ tipo: "erro", texto: "Erro ao atualizar dados." });
+    setSalvando(true);
+    try {
+      const res = await fetch("/api/cliente/dados", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: cliente.name, whatsapp: cliente.whatsapp }),
+      });
+      if (res.ok) {
+        setMsg({ tipo: "sucesso", texto: "Pronto, seus dados foram salvos." });
+        setTimeout(() => setMsg(null), 3000);
+      } else {
+        setMsg({ tipo: "erro", texto: "Não consegui salvar. Confere o nome e tenta de novo." });
+      }
+    } finally {
+      setSalvando(false);
     }
   }
 
   async function criarTicket() {
-    if (!novoTicket.subject || !novoTicket.message) {
-      setMsg({ tipo: "erro", texto: "Preencha assunto e mensagem." });
+    if (!novoTicket.subject.trim() || !novoTicket.message.trim()) {
+      setMsg({ tipo: "erro", texto: "Preenche o assunto e a mensagem pra gente poder te ajudar." });
       return;
     }
     const res = await fetch("/api/cliente/tickets", {
@@ -93,15 +150,16 @@ export default function ClientePage() {
       body: JSON.stringify(novoTicket),
     });
     if (res.ok) {
-      const data = await res.json();
       setNovoTicket({ subject: "", message: "" });
-      setMsg({ tipo: "sucesso", texto: "Ticket criado com sucesso!" });
+      setMsg({ tipo: "sucesso", texto: "Ticket enviado! Em breve a gente responde." });
       setTimeout(() => setMsg(null), 3000);
       const res2 = await fetch("/api/cliente/tickets");
-      const data2 = await res2.json();
-      setTickets(data2.tickets || []);
+      if (res2.ok) {
+        const data2 = await res2.json();
+        setTickets(data2.tickets || []);
+      }
     } else {
-      setMsg({ tipo: "erro", texto: "Erro ao criar ticket." });
+      setMsg({ tipo: "erro", texto: "Não consegui enviar o ticket. Tenta de novo." });
     }
   }
 
@@ -110,22 +168,11 @@ export default function ClientePage() {
     window.location.href = "/cliente/login";
   }
 
-  const tabs: { id: Tab; icon: string; label: string }[] = [
-    { id: "dados", icon: "👤", label: "Meus Dados" },
-    { id: "pedidos", icon: "📦", label: "Meus Pedidos" },
-    { id: "tickets", icon: "🎫", label: "Meus Tickets" },
-    { id: "enderecos", icon: "📍", label: "Endereços" },
-    { id: "favoritos", icon: "⭐", label: "Favoritos" },
-    { id: "notificacoes", icon: "🔔", label: "Notificações" },
-    { id: "cupons", icon: "🎟️", label: "Cupons" },
-  ];
-
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f4e8c8]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-4 border-[#17110b]"></div>
-          <span className="text-lg font-bold text-[#17110b]">Carregando sua área...</span>
+      <div className="cl-root">
+        <div className="cl-loading">
+          <div className="cl-spinner" role="status" aria-label="Carregando" />
         </div>
       </div>
     );
@@ -133,317 +180,222 @@ export default function ClientePage() {
 
   if (!cliente) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f4e8c8]">
-        <div className="text-center">
-          <h1 className="text-3xl font-extrabold text-[#17110b] mb-2">Acessando…</h1>
-          <p className="text-lg text-[#5b4a33]">Redirecionando para sua área do cliente</p>
+      <div className="cl-root">
+        <div className="cl-auth">
+          <div className="cl-card cl-card-pad cl-auth-card" style={{ textAlign: "center" }}>
+            <h1 className="cl-auth-title font-display">Eita!</h1>
+            <p style={{ margin: "0.8rem 0 1.2rem" }}>
+              {msg?.texto ?? "Não consegui abrir a sua conta."}
+            </p>
+            <div style={{ display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+              <button type="button" className="cl-btn" onClick={() => window.location.reload()}>
+                Tentar de novo
+              </button>
+              <Link href="/cliente/login" className="cl-btn" style={{ background: "var(--cl-cream)" }}>
+                Ir para o login
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f4e8c8] text-[#17110b]">
-      <a href="#main-content" className="skip-link">
-        Pular para o conteúdo principal
-      </a>
+    <ClienteShell active={activeTab} nome={cliente.name} onSelect={trocarAba} onLogout={fazerLogout}>
+      {msg && (
+        <div className={`cl-alert ${msg.tipo === "sucesso" ? "cl-alert--ok" : "cl-alert--err"}`} role="status">
+          <span aria-hidden="true">{msg.tipo === "sucesso" ? "✅" : "⚠️"}</span>
+          <span>{msg.texto}</span>
+        </div>
+      )}
 
-      <header className="bg-[#17110b] text-[#f4e8c8] px-6 py-4 sticky top-0 z-40">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="font-display text-2xl font-extrabold">S</span>
-              <span className="font-display text-2xl font-extrabold text-[#f2b705]">S</span>
-            </Link>
-            <span className="font-display text-xl font-bold text-[#f2b705] hidden sm:inline">
-              Minha Conta
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-bold hidden sm:block">Bem-vindo, {cliente.name}</span>
+      {activeTab === "dados" && (
+        <section>
+          <h2 className="cl-title font-display">
+            <span aria-hidden="true">👤</span> Meus dados
+          </h2>
+          <div className="cl-card cl-card-pad" style={{ maxWidth: "34rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "1rem", marginBottom: "1.4rem" }}>
+              <span className="cl-avatar font-display">{cliente.name.charAt(0).toUpperCase()}</span>
+              <div style={{ minWidth: 0 }}>
+                <h3 className="font-display" style={{ fontSize: "1.35rem", fontWeight: 800, overflowWrap: "anywhere" }}>
+                  {cliente.name}
+                </h3>
+                <p style={{ fontSize: "0.9rem", color: "var(--cl-brown)", overflowWrap: "anywhere" }}>{cliente.email}</p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <div className="cl-field">
+                <label className="cl-label" htmlFor="cl-nome">Nome</label>
+                <input
+                  id="cl-nome"
+                  type="text"
+                  className="cl-input"
+                  value={cliente.name}
+                  onChange={(e) => setCliente({ ...cliente, name: e.target.value })}
+                />
+              </div>
+              <div className="cl-field">
+                <label className="cl-label" htmlFor="cl-whats">WhatsApp</label>
+                <input
+                  id="cl-whats"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="(49) 90000-0000"
+                  className="cl-input"
+                  value={cliente.whatsapp}
+                  onChange={(e) => setCliente({ ...cliente, whatsapp: e.target.value })}
+                />
+              </div>
+              <div className="cl-field">
+                <label className="cl-label" htmlFor="cl-email">E-mail</label>
+                <input id="cl-email" type="email" className="cl-input" value={cliente.email} readOnly />
+              </div>
+            </div>
+
             <button
-              onClick={fazerLogout}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[6px_6px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100"
+              type="button"
+              onClick={atualizarDados}
+              disabled={salvando}
+              className="cl-btn cl-btn-block"
+              style={{ marginTop: "1.5rem" }}
             >
-              Sair
+              {salvando ? "Salvando..." : "Salvar alterações"}
             </button>
           </div>
-        </div>
-      </header>
+        </section>
+      )}
 
-      <div className="max-w-6xl mx-auto" id="main-content">
-        {msg && (
-          <div className={`mx-6 mt-4 px-4 py-3 rounded-xl flex items-center gap-3 ${
-            msg.tipo === "sucesso"
-              ? "bg-[#2f9e4f]/20 border border-[#2f9e4f]/40 text-[#2f9e4f]"
-              : "bg-[#d7352b]/20 border border-[#d7352b]/40 text-[#d7352b]"
-          }`}>
-            <span className="text-lg">{msg.tipo === "sucesso" ? "✅" : "⚠️"}</span>
-            <span className="text-sm font-medium">{msg.texto}</span>
-          </div>
-        )}
-
-        <div className="mt-6 flex flex-col lg:flex-row gap-6">
-          <aside className="hidden lg:flex lg:w-72 flex-col">
-            <div className="bg-[#2f9e4f] p-5 border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] mb-5">
-              <div className="flex items-center gap-2">
-                <span className="font-display text-2xl font-extrabold">S</span>
-                <span className="font-display text-2xl font-extrabold text-[#f2b705]">S</span>
-              </div>
-              <p className="text-xs font-bold mt-2 text-[#f4e8c8]/90">Sua Área</p>
+      {activeTab === "pedidos" && (
+        <section>
+          <h2 className="cl-title font-display">
+            <span aria-hidden="true">📦</span> Meus pedidos
+          </h2>
+          {pedidos.length === 0 ? (
+            <div className="cl-empty">
+              <span>📦</span>
+              <p style={{ fontSize: "1.1rem", fontWeight: 800 }}>Ainda não tem nenhum pedido por aqui.</p>
+              <p style={{ fontSize: "0.9rem", color: "var(--cl-brown)", margin: "0.4rem 0 1.2rem" }}>
+                Quando você comprar, ele aparece aqui assim que o pagamento for confirmado.
+              </p>
+              <Link href="/produtos" className="cl-btn">
+                Ver os produtos
+              </Link>
             </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              {pedidos.map((p) => {
+                const st = statusPedido(p.status);
+                return (
+                  <article key={p.id} className={`cl-card cl-order ${st.faixa}`}>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
+                        <span className="font-display" style={{ fontSize: "1.25rem", fontWeight: 800 }}>
+                          Pedido {p.code}
+                        </span>
+                        <span className={`cl-badge ${st.badge}`}>{st.texto}</span>
+                      </div>
+                      <p style={{ fontSize: "0.85rem", color: "var(--cl-brown)", marginTop: "0.3rem" }}>
+                        Feito em {new Date(p.createdAt).toLocaleDateString("pt-BR")}
+                        {p.paidAt ? ` · pago em ${new Date(p.paidAt).toLocaleDateString("pt-BR")}` : ""}
+                        {p.channel ? ` · via ${p.channel}` : ""}
+                      </p>
+                    </div>
+                    <span className="cl-order-total font-display">{dinheiro(p.totalCents)}</span>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
-            <nav className="flex-1 flex flex-col gap-1">
-              {tabs.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setActiveTab(t.id)}
-                  className={`w-full flex items-center gap-3 px-5 py-3.5 text-sm font-bold rounded-xl transition-all duration-150 ${
-                    activeTab === t.id
-                      ? "bg-[#f2b705] text-[#17110b] border-2 border-[#17110b] box-shadow-[3px_3px_0_#17110b]"
-                      : "text-[#f4e8c8] hover:bg-[#17110b]/20 hover:text-[#f2b705] hover:translate-x-[4px] border-transparent"
-                  }`}
-                >
-                  <span className="text-lg">{t.icon}</span>
-                  <span>{t.label}</span>
-                </button>
-              ))}
-            </nav>
+      {activeTab === "tickets" && (
+        <section style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
+          <h2 className="cl-title font-display" style={{ marginBottom: 0 }}>
+            <span aria-hidden="true">🎫</span> Tickets de suporte
+          </h2>
 
-            <div className="mt-auto pt-5 border-t border-[#d7352b]/30">
-              <button
-                onClick={fazerLogout}
-                className="w-full flex items-center gap-3 px-5 py-3.5 text-xs font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[3px_3px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[4px_4px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100"
-              >
-                🚪 Sair da conta
+          <div className="cl-card cl-card-pad" style={{ maxWidth: "40rem" }}>
+            <h3 className="font-display" style={{ fontSize: "1.2rem", fontWeight: 800, marginBottom: "1rem" }}>
+              Abrir um ticket novo
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              <div className="cl-field">
+                <label className="cl-label" htmlFor="cl-assunto">Assunto</label>
+                <input
+                  id="cl-assunto"
+                  type="text"
+                  className="cl-input"
+                  placeholder="Sobre o que você quer falar?"
+                  value={novoTicket.subject}
+                  onChange={(e) => setNovoTicket({ ...novoTicket, subject: e.target.value })}
+                />
+              </div>
+              <div className="cl-field">
+                <label className="cl-label" htmlFor="cl-mensagem">Mensagem</label>
+                <textarea
+                  id="cl-mensagem"
+                  className="cl-input"
+                  rows={4}
+                  placeholder="Conta pra gente o que aconteceu..."
+                  value={novoTicket.message}
+                  onChange={(e) => setNovoTicket({ ...novoTicket, message: e.target.value })}
+                />
+              </div>
+              <button type="button" onClick={criarTicket} className="cl-btn" style={{ alignSelf: "flex-start" }}>
+                Enviar ticket
               </button>
             </div>
-          </aside>
+          </div>
 
-          <main className="flex-1">
-            <header className="mb-6 flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-extrabold text-[#17110b] tracking-tight">
-                  {tabs.find((t) => t.id === activeTab)?.label}
-                </h1>
-                <p className="text-sm text-[#5b4a33] mt-1">
-                  Gerencie suas informações na área do cliente.
-                </p>
-              </div>
-            </header>
-
-            {activeTab === "dados" && (
-              <section>
-                <div className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[6px_6px_0_#17110b] p-6 max-w-md">
-                  <div className="flex items-center gap-4 mb-6">
-                    <div className="w-14 h-14 rounded-full bg-[#17110b] text-[#f4e8c8] flex items-center justify-center text-2xl font-bold shadow-[4px_4px_0_#17110b]">
-                      {cliente.name.charAt(0).toUpperCase()}
+          {tickets.length === 0 ? (
+            <div className="cl-empty">
+              <span>🎫</span>
+              <p style={{ fontSize: "1.1rem", fontWeight: 800 }}>Nenhum ticket por enquanto.</p>
+              <p style={{ fontSize: "0.9rem", color: "var(--cl-brown)", marginTop: "0.4rem" }}>
+                Se precisar de ajuda, é só abrir um ticket aí em cima.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+              {tickets.map((t) => {
+                const st = statusTicket(t.status);
+                return (
+                  <article key={t.id} className="cl-card cl-card-pad" style={{ padding: "1.1rem 1.3rem" }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: "0.75rem", alignItems: "flex-start" }}>
+                      <h3 className="font-display" style={{ fontSize: "1.15rem", fontWeight: 800, overflowWrap: "anywhere" }}>
+                        {t.subject}
+                      </h3>
+                      <span className={`cl-badge ${st.badge}`}>{st.texto}</span>
                     </div>
-                    <div>
-                      <h2 className="text-2xl font-bold text-[#17110b]">{cliente.name}</h2>
-                      <p className="text-sm text-[#5b4a33]">{cliente.email}</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-[#f4e8c8] rounded-xl border-2 border-[#17110b]/20">
-                      <div>
-                        <p className="text-sm text-[#5b4a33] font-medium">WhatsApp</p>
-                        <p className="text-sm font-mono text-[#17110b]">{cliente.whatsapp || "Não informado"}</p>
-                      </div>
-                      <input
-                        type="tel"
-                        value={cliente.whatsapp}
-                        onChange={(e) => setCliente({ ...cliente, whatsapp: e.target.value })}
-                        placeholder="(11) 99999-9999"
-                        className="w-full px-3 py-2 text-sm border-2 border-[#17110b] rounded-lg bg-[#fffdf4] focus:border-[#2f9e4f] outline-none"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between p-4 bg-[#f4e8c8] rounded-xl border-2 border-[#17110b]/20">
-                      <div>
-                        <p className="text-sm text-[#5b4a33] font-medium">E-mail</p>
-                        <p className="text-sm font-mono text-[#17110b]">{cliente.email}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={atualizarDados}
-                    className="mt-8 w-full flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[6px_6px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100"
-                  >
-                    💾 Salvar alterações
-                  </button>
-                </div>
-              </section>
-            )}
-
-            {activeTab === "pedidos" && (
-              <section>
-                <h2 className="text-2xl font-extrabold text-[#17110b] mb-6 flex items-center gap-2">
-                  📦 Meus Pedidos
-                </h2>
-                {pedidos.length === 0 ? (
-                  <div className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[6px_6px_0_#17110b] p-8 text-center max-w-md mx-auto">
-                    <span className="text-5xl mb-3 block">📦</span>
-                    <h3 className="text-xl font-bold text-[#17110b] mb-2">Nenhum pedido ainda</h3>
-                    <p className="text-[#5b4a33] text-sm">
-                      Seus pedidos aparecerão aqui após a confirmação de pagamento.
+                    <p style={{ margin: "0.6rem 0", fontSize: "0.92rem", color: "var(--cl-brown)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                      {t.message}
                     </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {pedidos.map((p) => (
-                      <div
-                        key={p.id}
-                        className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:shadow-[8px_8px_0_#17110b] hover:translate-[-2px_-2px] transition-all duration-150"
-                      >
-                        <div className="flex items-center gap-3">
-                          <span className="text-xl font-bold text-[#17110b]">{p.code}</span>
-                          <span
-                            className={`text-xs font-bold px-3 py-1 rounded-full ${
-                              p.status === "aguardando_pagamento"
-                                ? "bg-[#f2b705]/30 text-[#17110b] border border-[#17110b]/30"
-                                : p.status === "pagamento_confirmado"
-                                ? "bg-[#2f9e4f]/30 text-[#2f9e4f] border border-[#2f9e4f]/30"
-                                : p.status === "enviado"
-                                ? "bg-[#17110b]/30 text-[#17110b] border border-[#17110b]/30"
-                                : p.status === "cancelado"
-                                ? "bg-[#d7352b]/30 text-[#d7352b] border border-[#d7352b]/30"
-                                : "bg-[#5b4a33]/30 text-[#5b4a33] border border-[#5b4a33]/30"
-                            }`}
-                          >
-                            {p.status.replace("_", " ").toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between w-full md:w-auto gap-4">
-                          <div>
-                            <p className="text-xs text-[#5b4a33] uppercase tracking-wider">
-                              {new Date(p.createdAt).toLocaleDateString("pt-BR")}
-                            </p>
-                            <p className="text-lg font-bold text-[#17110b]">
-                              R$ {(p.totalCents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                            </p>
-                          </div>
-                          <span className="text-xs text-[#5b4a33] font-medium uppercase">{p.channel}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {activeTab === "tickets" && (
-              <section className="space-y-6">
-                <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                  <div>
-                    <h2 className="text-2xl font-extrabold text-[#17110b] mb-1 flex items-center gap-2">
-                      🎫 Meus Tickets
-                    </h2>
-                    <p className="text-sm text-[#5b4a33]">Envie dúvidas, reclamações ou sugestões.</p>
-                  </div>
-                </div>
-
-                <div className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[6px_6px_0_#17110b] p-6">
-                  <form onSubmit={criarTicket} className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-bold text-[#17110b] mb-1">Assunto</label>
-                      <input
-                        type="text"
-                        placeholder="Ex: Problema com o meu pedido"
-                        value={novoTicket.subject}
-                        onChange={(e) => setNovoTicket({ ...novoTicket, subject: e.target.value })}
-                        className="w-full px-4 py-3 text-sm border-3 border-[#17110b] rounded-xl bg-[#fffdf4] focus:border-[#2f9e4f] outline-none"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-bold text-[#17110b] mb-1">Sua mensagem</label>
-                      <textarea
-                        placeholder="Conte o que aconteceu…"
-                        value={novoTicket.message}
-                        onChange={(e) => setNovoTicket({ ...novoTicket, message: e.target.value })}
-                        rows={4}
-                        className="w-full px-4 py-3 text-sm border-3 border-[#17110b] rounded-xl bg-[#fffdf4] focus:border-[#2f9e4f] outline-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full flex items-center justify-center gap-2 px-5 py-3.5 text-sm font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[6px_6px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100"
+                    <p
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        gap: "0.5rem",
+                        flexWrap: "wrap",
+                        paddingTop: "0.6rem",
+                        borderTop: "2px dashed rgba(23,17,11,0.25)",
+                        fontSize: "0.75rem",
+                        color: "var(--cl-brown)",
+                      }}
                     >
-                      📤 Enviar Ticket
-                    </button>
-                  </form>
-                </div>
-
-                <h3 className="text-xl font-bold text-[#17110b] mt-8 mb-4">
-                  📋 Seus Tickets
-                </h3>
-                {tickets.length === 0 ? (
-                  <div className="bg-[#f4e8c8] border-2 border-[#17110b]/20 border-radius-999px p-8 text-center">
-                    <span className="text-4xl mb-3 block">🎫</span>
-                    <p className="text-[#5b4a33] text-sm">Nenhum ticket ainda.</p>
-                    <p className="text-xs text-[#5b4a33] mt-1">Envie sua primeira mensagem acima.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {tickets.map((t) => (
-                      <div
-                        key={t.id}
-                        className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] p-5 flex flex-col gap-3"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <span className="font-bold text-lg text-[#17110b]">{t.subject}</span>
-                            <span
-                              className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
-                                t.status === "aberto"
-                                  ? "bg-[#2f9e4f]/30 text-[#2f9e4f] border border-[#2f9e4f]/30"
-                                  : t.status === "respondido"
-                                  ? "bg-[#17110b]/30 text-[#17110b] border border-[#17110b]/30"
-                                  : t.status === "fechado"
-                                  ? "bg-[#d7352b]/30 text-[#d7352b] border border-[#d7352b]/30"
-                                  : "bg-[#5b4a33]/30 text-[#5b4a33] border border-[#5b4a33]/30"
-                              }`}
-                            >
-                              {t.status.toUpperCase()}
-                            </span>
-                          </div>
-                          <span className="text-xs text-[#5b4a33] font-mono">
-                            {new Date(t.created_at).toLocaleDateString("pt-BR")}
-                          </span>
-                        </div>
-                        <p className="text-sm text-[#5b4a33] leading-relaxed">{t.message}</p>
-                        <div className="flex justify-between items-center pt-3 border-t border-[#17110b]/20">
-                          <span className="text-xs text-[#5b4a33] font-mono">
-                            Criado: {new Date(t.created_at).toLocaleDateString("pt-BR")}
-                          </span>
-                          <span className="text-xs text-[#5b4a33] font-mono">
-                            Atualizado: {new Date(t.updated_at).toLocaleDateString("pt-BR")}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {["enderecos", "favoritos", "notificacoes", "cupons"].includes(activeTab) && (
-              <section>
-                <div className="bg-[#fff8e6] border-3 border-[#17110b] border-radius-999px box-shadow-[6px_6px_0_#17110b] p-10 text-center max-w-md mx-auto">
-                  <span className="text-5xl mb-4 block">
-                    {activeTab === "enderecos" ? "📍" : activeTab === "favoritos" ? "⭐" : activeTab === "notificacoes" ? "🔔" : "🎟️"}
-                  </span>
-                  <h3 className="text-xl font-bold text-[#17110b] mb-2">{tabs.find((t) => t.id === activeTab)?.label}</h3>
-                  <p className="text-[#5b4a33] text-sm">
-                    Esta seção estará disponível em breve. Enquanto isso, explore seus dados, pedidos e tickets acima.
-                  </p>
-                </div>
-              </section>
-            )}
-          </main>
-        </div>
-      </div>
-    </div>
+                      <span>Aberto em {new Date(t.created_at).toLocaleDateString("pt-BR")}</span>
+                      <span>Atualizado em {new Date(t.updated_at).toLocaleDateString("pt-BR")}</span>
+                    </p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </ClienteShell>
   );
 }

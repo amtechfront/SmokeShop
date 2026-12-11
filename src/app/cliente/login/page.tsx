@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import "@/components/cliente/cliente-theme.css";
 
 export default function ClienteLoginPage() {
   const [email, setEmail] = useState("");
@@ -26,7 +27,7 @@ export default function ClienteLoginPage() {
       const data = await res.json();
 
       if (res.ok) {
-        setMsg({ tipo: "sucesso", texto: data.mensagem || "Login realizado com sucesso!" });
+        setMsg({ tipo: "sucesso", texto: data.message || data.mensagem || "Login realizado com sucesso!" });
         setTimeout(() => {
           router.push("/cliente");
         }, 1000);
@@ -42,38 +43,26 @@ export default function ClienteLoginPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[#f4e8c8]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#2f9e4f]"></div>
+      <div className="cl-root">
+        <div className="cl-loading">
+          <div className="cl-spinner" role="status" aria-label="Carregando" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#f4e8c8] text-[#17110b]">
-      <header className="bg-[#17110b] text-[#f4e8c8] px-6 py-4">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="font-display text-xl font-extrabold">S</span>
-          <span className="font-display text-xl font-extrabold text-[#f2b705]">S</span>
-        </Link>
-        <Link href="/" className="text-xs font-bold underline underline-offset-4">
-          Voltar para a loja
-        </Link>
-      </header>
-
-      <div className="mx-auto flex min-h-[calc(100vh-112px)] max-w-md flex-col items-center justify-center px-6 py-8">
-        <div className="w-full max-w-md space-y-6">
+    <div className="cl-root">
+      <div className="cl-auth">
+        <div className="cl-card cl-card-pad cl-auth-card space-y-5">
           <div className="text-center">
-            <h1 className="text-2xl font-extrabold text-[#17110b]">Entrar</h1>
+            <h1 className="cl-auth-title font-display">Entrar</h1>
             <p className="text-sm text-[#5b4a33] mt-2">Acesse sua conta para gerenciar seus pedidos e dados</p>
           </div>
 
           {msg && (
             <div
-              className={`p-3 rounded-md flex items-center gap-2 mb-4 ${
-                msg.tipo === "sucesso"
-                  ? "bg-[#2f9e4f]/20 border border-[#2f9e4f]/40 text-[#2f9e4f]"
-                  : "bg-[#d7352b]/20 border border-[#d7352b]/40 text-[#d7352b]"
-              }`}
+              className={`cl-alert ${msg.tipo === "sucesso" ? "cl-alert--ok" : "cl-alert--err"}`}
             >
               {msg.tipo === "sucesso" ? "✅" : "⚠️"}
               <span className="text-sm">{msg.texto}</span>
@@ -81,8 +70,8 @@ export default function ClienteLoginPage() {
           )}
 
           <form onSubmit={fazerLogin} className="space-y-4">
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#17110b]">E-mail</label>
+            <div className="cl-field">
+              <label className="cl-label">E-mail</label>
               <input
                 type="email"
                 name="email"
@@ -90,12 +79,12 @@ export default function ClienteLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-4 py-3 text-sm border-2 border-[#17110b] rounded-lg bg-[#f4e8c8] focus:border-[#2f9e4f] outline-none"
+                className="cl-input"
               />
             </div>
 
-            <div className="flex flex-col gap-2">
-              <label className="text-sm font-bold text-[#17110b]">Senha</label>
+            <div className="cl-field">
+              <label className="cl-label">Senha</label>
               <input
                 type="password"
                 name="senha"
@@ -103,14 +92,14 @@ export default function ClienteLoginPage() {
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
-                className="w-full px-4 py-3 text-sm border-2 border-[#17110b] rounded-lg bg-[#f4e8c8] focus:border-[#2f9e4f] outline-none"
+                className="cl-input"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-sm font-bold text-[#17110b] bg-[#f2b705] border-3 border-[#17110b] border-radius-999px box-shadow-[4px_4px_0_#17110b] hover:bg-[#ffd23f] hover:shadow-[6px_6px_0_#17110b] hover:translate-[-2px_-2px] active:bg-[#d7352b] active:text-[#fff] active:shadow-[1px_1px_0_#17110b] active:translate-[2px_2px] transition-all duration-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="cl-btn cl-btn-block"
             >
               {loading ? "Entrando..." : "Entrar"}
             </button>
@@ -120,7 +109,7 @@ export default function ClienteLoginPage() {
             <p className="text-sm text-[#5b4a33]">Não tem uma conta?</p>
             <Link
               href="/cliente/cadastro"
-              className="text-sm font-bold text-[#2f9e4f] hover:underline"
+              className="text-sm font-bold text-[#2f9e4f] underline underline-offset-4 hover:text-[#17110b]"
             >
               Criar conta
             </Link>
