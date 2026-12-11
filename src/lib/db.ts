@@ -65,21 +65,22 @@ const SCHEMA = [
     active INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS orders (
-    id TEXT PRIMARY KEY,
-    channel TEXT NOT NULL,
-    status TEXT NOT NULL,
-    total_cents INTEGER NOT NULL,
-    tracking_code TEXT DEFAULT '',
-    customer_name TEXT DEFAULT '',
-    customer_phone TEXT DEFAULT '',
-    customer_email TEXT DEFAULT '',
-    shipping_address TEXT DEFAULT '',
-    stock_applied INTEGER NOT NULL DEFAULT 0,
-    stock_restored INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT NOT NULL,
-    paid_at TEXT,
-    mp_payment_id TEXT DEFAULT ''
-  )`,
+      id TEXT PRIMARY KEY,
+      code TEXT DEFAULT '',
+      channel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      total_cents INTEGER NOT NULL,
+      tracking_code TEXT DEFAULT '',
+      customer_name TEXT DEFAULT '',
+      customer_phone TEXT DEFAULT '',
+      customer_email TEXT DEFAULT '',
+      shipping_address TEXT DEFAULT '',
+      stock_applied INTEGER NOT NULL DEFAULT 0,
+      stock_restored INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      paid_at TEXT,
+      mp_payment_id TEXT DEFAULT ''
+    )`,
   `CREATE TABLE IF NOT EXISTS order_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     order_id TEXT NOT NULL REFERENCES orders(id),
@@ -190,6 +191,7 @@ const MIGRATE_EXISTING = [
   `ALTER TABLE orders ADD COLUMN shipping_address TEXT DEFAULT ''`,
   `ALTER TABLE orders ADD COLUMN stock_restored INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE orders ADD COLUMN mp_payment_id TEXT DEFAULT ''`,
+  `ALTER TABLE orders ADD COLUMN code TEXT DEFAULT ''`,
 ];
 
 // Uma conexão só por processo.
