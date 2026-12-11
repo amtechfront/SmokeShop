@@ -1,12 +1,24 @@
 "use client";
 
-const TRUST = [
+const TRUST_ALL = [
   { label: "Pedido pelo WhatsApp", icon: "💬" },
   { label: "Entrega combinada com você", icon: "🚚" },
   { label: "Só para maiores de 18 anos", icon: "🔞" },
 ];
 
-export function ConfiancaBar() {
+export function ConfiancaBar({
+  ageGateEnabled = true,
+  trustItems = [
+    { label: "Pedido pelo WhatsApp", icon: "💬" },
+    { label: "Entrega combinada com você", icon: "🚚" },
+    { label: "Só para maiores de 18 anos", icon: "🔞" },
+  ],
+}: {
+  ageGateEnabled?: boolean;
+  trustItems?: Array<{ label: string; icon: string }>;
+}) {
+  const TRUST = ageGateEnabled ? trustItems : trustItems.filter((t) => t.label !== "Só para maiores de 18 anos");
+
   return (
     <section className="mx-auto max-w-6xl px-5 py-10 sm:px-6 border-t-[3px] border-ink bg-paper/5">
       <ul className="grid gap-4 sm:grid-cols-3 text-center items-center">

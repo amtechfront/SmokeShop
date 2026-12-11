@@ -11,7 +11,12 @@ const MENU_ITEMS = [
   { href: "/#como-funciona", label: "Como funciona" },
 ];
 
-export function MobileMenu() {
+export interface MobileMenuProps {
+  ageGateEnabled?: boolean;
+  headerAlert?: string | null;
+}
+
+export function MobileMenu({ ageGateEnabled = true, headerAlert = null }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -104,12 +109,11 @@ export function MobileMenu() {
           </button>
         </div>
 
-        {/* Aviso maioridade */}
-        <div className="p-6 text-center text-xs text-muted">
-          <span className="text-leaf">⚠</span> Somente maiores de 18 anos.
-          <br />
-          Venda de produtos de tabacaria proibida para menores.
-        </div>
+        {headerAlert && (
+          <div className="p-6 text-center text-xs text-muted">
+            <span className="text-leaf">⚠</span> {headerAlert}
+          </div>
+        )}
       </div>
     </>
   );

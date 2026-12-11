@@ -15,10 +15,27 @@ interface CartContextType {
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
-const STORAGE_KEY = "cart-tabacaria";
+const STORAGE_KEY = "cart";
+const LEGACY_STORAGE_KEY = "cart-tabacaria";
 
 function loadCart(): CartItem[] {
   try {
+    // Migração: se existir chave antiga e nada na nova, migra e apaga a antiga.
+    const novo = localStorage.getItem(STORAGE_KEY);
+    const antigo = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!novo && antigo) {
+      try {
+        const parsed: unknown = JSON.parse(antigo);
+        if (Array.isArray(parsed)) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          localStorage.removeItem(LEGACY_STORAGE_KEY);
+          return parsed as CartItem[];
+        }
+      } catch {
+        // Se falhar, segue sem migrar.
+      }
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    }
     const raw = localStorage.getItem(STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? (parsed as CartItem[]) : [];

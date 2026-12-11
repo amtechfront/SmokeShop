@@ -6,7 +6,7 @@ import { ProductArt } from "@/components/ProductArt";
 import { getCategory } from "@/data/categories";
 import { getProductBySlug, getProducts } from "@/lib/catalog";
 import { formatBRL } from "@/lib/format";
-import { BRAND } from "@/lib/brand";
+import { getStoreConfig } from "@/lib/store-config";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -15,10 +15,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+  const config = await getStoreConfig();
   const product = await getProductBySlug(slug);
   if (!product) return { title: "Produto não encontrado" };
   return {
-    title: `${product.name} | Smoke Shop`,
+    title: `${product.name} | ${config.siteTitle}`,
     description: product.description,
     openGraph: {
       title: product.name,
@@ -30,6 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const config = await getStoreConfig();
   const product = await getProductBySlug(slug);
   if (!product || !product.available) notFound();
   const cat = getCategory(product.category);
@@ -75,7 +77,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             name: product.name,
             description: product.description,
             image: product.image,
-            brand: { "@type": "Brand", name: BRAND.name },
+            brand: { "@type": "Brand", name: config.name },
             offers: {
               "@type": "Offer",
               price: product.price,

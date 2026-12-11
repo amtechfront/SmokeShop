@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireIncidentAuth, getSecurityStats } from "@/lib/security-log";
 import { getAllBans } from "@/lib/ip-ban";
+import { getStoreConfig } from "@/lib/store-config";
 
 const SEVERITY_LABEL: Record<string, { label: string; color: string; bg: string }> = {
   low: { label: "Baixa", color: "text-leaf", bg: "#bfe8c8" },
@@ -90,6 +91,7 @@ const TYPE_LABEL: Record<string, string> = {
 export default async function IncidentPage() {
   await requireIncidentAuth();
 
+  const config = await getStoreConfig();
   const stats = await getSecurityStats();
   const bannedIps = await getAllBans();
 
@@ -100,7 +102,7 @@ export default async function IncidentPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-ink pb-4 mb-8">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tighter">
-            Relatórios de Incidentes<span className="text-fire"> SmokeShop</span>
+            Relatórios de Incidentes<span className="text-fire">{` ${config.name}`}</span>
           </h1>
           <p className="mt-2 text-muted text-lg">
             Monitoramento de eventos de segurança e tentativas de ataque.

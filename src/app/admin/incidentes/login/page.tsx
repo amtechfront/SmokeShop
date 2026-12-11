@@ -1,10 +1,18 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { incidentAction } from "@/app/admin/incidentes/actions";
 import { incidentViewerEnabled, isAuthorizedForIncidents } from "@/lib/security-log";
+import { getStoreConfig } from "@/lib/store-config";
 
-export const metadata = { title: "Incidentes - SmokeShop" };
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getStoreConfig();
+  return {
+    title: `Incidentes - ${config.siteTitle}`,
+  };
+}
 
 export default async function IncidentLoginPage({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
+  const config = await getStoreConfig();
   if (await isAuthorizedForIncidents()) redirect("/admin/incidentes");
   const { erro } = await searchParams;
   const enabled = incidentViewerEnabled();

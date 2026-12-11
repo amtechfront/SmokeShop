@@ -2,10 +2,22 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BRAND } from "@/lib/brand";
 
 /** Pergunta se a pessoa tem 18 anos ou mais antes de mostrar a loja. */
-export function AgeGate({ confirmed }: { confirmed: boolean }) {
+export function AgeGate({
+  confirmed,
+  ageGateTitle = "Você tem 18 anos ou mais?",
+  ageGateText = "Este site vende artigos de tabacaria e é só para maiores de 18 anos.",
+  ageGateDeniedTitle = "Entrada só para maiores de 18 anos",
+  ageGateDeniedText = "Sentimos muito, mas este site é só para quem tem 18 anos ou mais.",
+}: {
+  confirmed: boolean;
+  ageGateTitle?: string;
+  ageGateText?: string;
+  ageGateDeniedTitle?: string;
+  ageGateDeniedText?: string;
+  ageGateBadgeText?: string;
+}) {
   const pathname = usePathname();
   const [ok, setOk] = useState(confirmed);
   const [denied, setDenied] = useState(false);
@@ -32,22 +44,25 @@ export function AgeGate({ confirmed }: { confirmed: boolean }) {
         <div className="hazard h-3 border-b-[3px] border-ink" aria-hidden="true" />
         <div className="p-8">
           <span aria-hidden="true" className="sticker mb-5 size-16 text-2xl">+18</span>
-          <p className="font-display text-4xl leading-none">
-            {BRAND.name}<span className="accent-text">{BRAND.suffix}</span>
-          </p>
           {denied ? (
             <>
-              <h2 id="idade-titulo" className="mt-6 text-2xl">Entrada só para maiores de 18 anos</h2>
-              <p className="mt-3 text-lg text-muted">Sentimos muito, mas este site é só para quem tem 18 anos ou mais.</p>
+              <h2 id="idade-titulo" className="mt-6 text-2xl">{ageGateDeniedTitle}</h2>
+              <p className="mt-3 text-lg text-muted">{ageGateDeniedText}</p>
               <button type="button" className="btn-secondary mt-6" onClick={() => setDenied(false)}>Voltar</button>
             </>
           ) : (
             <>
-              <h2 id="idade-titulo" className="mt-6 text-2xl">Você tem 18 anos ou mais?</h2>
-              <p className="mt-3 text-lg text-muted">Este site vende artigos de tabacaria e é só para maiores de 18 anos.</p>
+              <h2 id="idade-titulo" className="mt-6 text-2xl font-display font-extrabold">
+                {ageGateTitle}
+              </h2>
+              <p className="mt-3 text-lg text-muted">{ageGateText}</p>
               <div className="mt-6 flex flex-col gap-4">
-                <button ref={yesRef} type="button" className="btn-primary" onClick={confirm}>Sim, tenho 18 anos ou mais</button>
-                <button type="button" className="btn-secondary" onClick={() => setDenied(true)}>Não</button>
+                <button ref={yesRef} type="button" className="btn-primary" onClick={confirm}>
+                  Sim, tenho 18 anos ou mais
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => setDenied(true)}>
+                  Não
+                </button>
               </div>
             </>
           )}

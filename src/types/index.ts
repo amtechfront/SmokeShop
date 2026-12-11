@@ -91,6 +91,7 @@ export interface SiteSettings {
   freeShippingMinCents: number;
   ageGateEnabled: boolean;
   ageGateText: string;
+  ageGateTitle: string;
   topBarText: string;
   whatsappNumber: string;
   instagramUrl: string;
@@ -99,6 +100,39 @@ export interface SiteSettings {
   couponModalCode: string;
   couponModalDiscount: number;
   couponModalMinSubtotal: number;
+  // Marca / identidade visual
+  storeName: string;
+  storeSuffix: string;
+  storeSlogan: string;
+  storeLogo: string;
+  storeFavicon: string;
+  storePrimaryColor: string;
+  storeAccentColor: string;
+  // Contato / redes
+  storeContactEmail: string;
+  storeFacebook: string;
+  // SEO / metadados
+  siteTitle: string;
+  siteDescription: string;
+  siteKeywords: string;
+  // Textos legais / rodapé / header
+  footerText: string;
+  headerAlert: string;
+  // Hero / seções públicas
+  heroTitle: string;
+  heroSubtitle: string;
+  // Perguntas frequentes (JSON)
+  faqsJson: string;
+  // Textos de maioridade (configuráveis)
+  ageGateBadgeText: string;
+  ageGateDeniedTitle: string;
+  ageGateDeniedText: string;
+  // Itens de confiança (JSON)
+  trustItemsJson: string;
+  // Itens do letreiro (JSON)
+  marqueeItemsJson: string;
+  // Passo 3 do "Como funciona" (texto com referência à maioridade)
+  howItWorksStep3Text: string;
 }
 
 export interface AuditLog {

@@ -5,10 +5,12 @@ import { BrazilMap } from "@/components/BrazilMap";
 import PromocoesSemana from "@/components/PromocoesSemana";
 import Faq from "@/components/Faq";
 import { Marquee } from "@/components/Marquee";
+import { ConfiancaBar } from "@/components/ConfiancaBar";
 import CupomModal from "@/components/CupomModal";
 import { ScrollArrow } from "@/components/ScrollArrow";
 import { ScrollReveal } from "@/components/ScrollReveal";
 import { getProducts } from "@/lib/catalog";
+import { getStoreConfig } from "@/lib/store-config";
 
 // Cada seção ocupa uma tela e o conteúdo fica centralizado, sem sobrar vazio embaixo.
 // Os ids ficam SÓ nestas <section>; os componentes de dentro não repetem o id.
@@ -19,14 +21,16 @@ export default async function Home() {
   const promoProducts = allProducts
     .filter((p) => p.available && p.pricePromo && p.pricePromo < p.price)
     .slice(0, 3);
+  const config = await getStoreConfig();
 
   return (
     <div className="min-h-screen">
       {/* Hero + letreiro de confiança cabem juntos na primeira tela */}
       <section id="hero" className="flex min-h-[calc(100svh-7.5rem)] scroll-mt-20 flex-col overflow-hidden">
-        <Hero />
+        <Hero heroTitle={config.heroTitle} heroSubtitle={config.heroSubtitle} ageGateEnabled={config.ageGateEnabled} ageGateBadgeText={config.ageGateBadgeText} />
       </section>
-      <Marquee />
+      <ConfiancaBar ageGateEnabled={config.ageGateEnabled} trustItems={config.trustItems} />
+      <Marquee ageGateEnabled={config.ageGateEnabled} marqueeItems={config.marqueeItems} />
 
       <section id="mais-vendidos" className={TELA}>
         <ScrollReveal delay={350} className="reveal-delay-3 flex flex-1 flex-col">
@@ -36,7 +40,7 @@ export default async function Home() {
 
       <section id="como-funciona" className={TELA}>
         <ScrollReveal delay={500} className="reveal-delay-3 flex flex-1 flex-col">
-          <HowItWorks />
+          <HowItWorks ageGateEnabled={config.ageGateEnabled} howItWorksStep3Text={config.howItWorksStep3Text} />
         </ScrollReveal>
       </section>
 
@@ -54,7 +58,7 @@ export default async function Home() {
       </section>
 
       <section id="perguntas-frequentes" className={TELA}>
-        <Faq />
+        <Faq faqs={config.faqs} />
       </section>
 
       {/* O cupom é um modal: não precisa de uma tela só para ele */}

@@ -6,6 +6,7 @@ import { CATEGORIES } from "@/data/categories";
 import { getProducts } from "@/lib/catalog";
 import { filtrarProdutos, type FiltrosBusca } from "@/lib/busca";
 import CupomModal from "@/components/CupomModal";
+import { getStoreConfig } from "@/lib/store-config";
 
 type ProdutosSearchParams = FiltrosBusca & {
   categoria?: string;
@@ -16,20 +17,22 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<ProdutosSearchParams>;
 }): Promise<Metadata> {
+  const config = await getStoreConfig();
   const { q, categoria } = await searchParams;
   const cat = categoria ? CATEGORIES.find((c) => c.id === categoria) : undefined;
   const titulo = cat
-    ? `${cat.label} | Smoke Shop`
+    ? `${cat.label} | ${config.siteTitle}`
     : q
-      ? `Busca: "${q}" | Smoke Shop`
-      : "Produtos | Smoke Shop";
+      ? `Busca: "${q}" | ${config.siteTitle}`
+      : `Todos os produtos | ${config.siteTitle}`;
   return {
     title: titulo,
     description: cat
-      ? `Conheça nossa linha de ${cat.label.toLowerCase()} e artigos de tabacaria com estilo roots.`
+      ? `Conheça nossa linha de ${cat.label.toLowerCase()}. ${config.siteDescription}`
       : q
-        ? `Resultados para "${q}" na Smoke Shop: sedas, filtros, isqueiros, dichavadores e mais.`
-        : "Todos os produtos da loja: sedas, filtros, isqueiros, dichavadores e mais.",
+        ? `Resultados para "${q}" na ${config.siteTitle}.`
+        : `Todos os produtos da loja ${config.siteTitle.toLowerCase()}.`,
+    ...(q ? {} : { keywords: config.siteKeywords.split(",").map((k: string) => k.trim()) }),
   };
 }
 

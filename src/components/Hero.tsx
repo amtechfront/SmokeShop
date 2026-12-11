@@ -1,40 +1,39 @@
 import Link from "next/link";
 import { ProductArt } from "@/components/ProductArt";
 
+export interface HeroProps {
+  heroTitle?: string;
+  heroSubtitle?: string;
+  ageGateEnabled?: boolean;
+  ageGateBadgeText?: string;
+}
+
 const TRUST = ["Pedido pelo WhatsApp", "Entrega combinada com você"];
 
-// Defina NEXT_PUBLIC_WHATSAPP no .env.local, só com números (ex.: 5549999999999)
-const WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP ?? "";
-
-export function Hero() {
+export function Hero({
+  heroTitle = "Tudo para a sua sessão em um só lugar.",
+  heroSubtitle = "Sedas, filtros e muito mais.",
+  ageGateEnabled = true,
+  ageGateBadgeText = "Só para maiores de 18 anos",
+}: HeroProps) {
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">
       <div className="sunburst absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-10 sm:px-8 md:grid-cols-[1.25fr_0.75fr] md:py-16">
         <div>
           <p className="mb-5 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-display">
-            Sedas, filtros e artigos de tabacaria
+            {heroSubtitle}
           </p>
           <h1 className="max-w-3xl text-balance text-4xl font-display sm:text-5xl lg:text-7xl">
-            Tudo para a sua sessão em um só lugar.
+            {heroTitle}
             <br />
-            <span className="accent-text font-display">Sedas, filtros e muito mais.</span>
+            <span className="accent-text font-display">{heroSubtitle}</span>
           </h1>
 
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
             <Link href="/produtos" className="btn-primary w-full text-center sm:w-auto">
               Ver catálogo e comprar
             </Link>
-            {WHATSAPP && (
-              <a
-                href={`https://wa.me/${WHATSAPP}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-secondary w-full sm:w-auto"
-              >
-                Chamar no WhatsApp
-              </a>
-            )}
           </div>
 
           <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-lg font-semibold">
@@ -44,10 +43,12 @@ export function Hero() {
                 {t}
               </li>
             ))}
-            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper">
-              +18
-              <span className="font-sans text-base font-semibold">Só para maiores de 18 anos</span>
-            </li>
+            {ageGateEnabled && (
+              <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper">
+                +18
+                <span className="font-sans text-base font-semibold">{ageGateBadgeText}</span>
+              </li>
+            )}
           </ul>
         </div>
 

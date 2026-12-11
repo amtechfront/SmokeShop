@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SectionTitle } from "@/components/SectionTitle";
 
-const STEPS = [
+const DEFAULT_STEPS = [
   {
     n: "1",
     title: "Escolha na loja",
@@ -28,8 +28,20 @@ const STEPS = [
   },
 ];
 
-export function HowItWorks() {
-  // O id="como-funciona" fica só na <section> de app/page.tsx
+export function HowItWorks({
+  steps = DEFAULT_STEPS,
+  ageGateEnabled = true,
+  howItWorksStep3Text = "Frete para todos os CEPs do Brasil, entrega combinada com você. Maiores de 18 anos.",
+}: {
+  steps?: typeof DEFAULT_STEPS;
+  ageGateEnabled?: boolean;
+  howItWorksStep3Text?: string;
+}) {
+  const step3 = ageGateEnabled
+    ? { ...steps[2], text: howItWorksStep3Text }
+    : { ...steps[2], text: steps[2].text.replace(" Maiores de 18 anos.", "") };
+  const itens = [steps[0], steps[1], step3];
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-5 sm:px-6">
       <div className="flex flex-1 flex-col justify-center">
@@ -37,7 +49,7 @@ export function HowItWorks() {
           <SectionTitle kicker="Simples assim" title="Como funciona" subtitle="Três passos simples da escolha até a entrega." />
         </div>
         <ol className="grid gap-8 md:grid-cols-3">
-          {STEPS.map((s, i) => (
+          {itens.map((s, i) => (
             <li key={s.n} className="relative">
               <div className="card group flex h-full min-h-[260px] flex-col justify-between p-6 pt-10 sm:p-8 sm:pt-12 lg:min-h-[300px]">
                 {/* Selo numerado pendurado na borda do cartão */}
@@ -58,7 +70,7 @@ export function HowItWorks() {
                 </span>
               </div>
               {/* Seta tracejada ligando os passos (só no desktop) */}
-              {i < STEPS.length - 1 && (
+              {i < itens.length - 1 && (
                 <span
                   aria-hidden="true"
                   className="absolute -right-7 top-1/2 hidden w-6 -translate-y-1/2 border-t-[3px] border-dashed border-ink after:absolute after:-right-1 after:-top-[7px] after:text-lg after:leading-none after:content-['▸'] md:block"
