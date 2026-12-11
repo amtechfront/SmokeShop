@@ -2,8 +2,8 @@ import { createCategory, deleteCategory, getCategories, reorderCategories, updat
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-export default async function CategoriasPage({ searchParams }: { searchParams: Promise<{ salvo?: string; removido?: string }> }) {
-  const { salvo, removido } = await searchParams;
+export default async function CategoriasPage({ searchParams }: { searchParams: Promise<{ salvo?: string; removido?: string; erro?: string }> }) {
+  const { salvo, removido, erro } = await searchParams;
   const cats = await getCategories();
 
   async function createAction(formData: FormData) {
@@ -33,7 +33,10 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
     "use server";
     const id = String(formData.get("id") ?? "");
     if (!id) return redirect("/admin/categorias");
-    await deleteCategory(id);
+    const result = await deleteCategory(id);
+    if (!result.ok) {
+      redirect(`/admin/categorias?erro=${encodeURIComponent(result.error ?? "")}`);
+    }
     redirect("/admin/categorias?removido=1");
   }
 
@@ -52,6 +55,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
       <p className="mt-2 text-xl text-muted">Gerencie categorias e subcategorias do menu principal.</p>
       {salvo && <p role="status" className="alert alert-ok mt-3">Salvo.</p>}
       {removido && <p role="status" className="alert alert-ok mt-3">Removido.</p>}
+      {erro && <p role="alert" className="alert alert-erro mt-3">{erro}</p>}
 
       <section className="card mt-6 p-6">
         <h2 className="text-base font-bold mb-4">Nova categoria</h2>
@@ -87,7 +91,7 @@ export default async function CategoriasPage({ searchParams }: { searchParams: P
           {cats.map((c) => (
             <div key={c.id} className="flex items-center gap-3 border-b border-terra/30 pb-3">
               <input type="hidden" name="id" value={c.id} />
-              <input type="hidden" name="position" defaultValue={c.position.toString()} className="w-16 input" />
+              <input type="hidden" name="position" defaultValue={String(c.position ?? 0)} className="w-16 input" />
               <span className="text-muted text-sm">{c.parentId ? "↳ " : ""}{c.name}</span>
               <div className="ml-auto flex gap-2">
                 <form action={updateAction} className="inline">

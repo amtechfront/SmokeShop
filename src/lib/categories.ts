@@ -54,9 +54,33 @@ export async function updateCategory(id: string, data: { name?: string; slug?: s
   await db.execute(`UPDATE categories SET ${sets.join(", ")} WHERE id = ?`, args as InArgs);
 }
 
-export async function deleteCategory(id: string) {
+export async function deleteCategory(id: string): Promise<{ ok: boolean; error?: string }> {
   const db = await getDb();
+
+  // Bloqueia se houver subcategorias vinculadas
+  const subcats = await db.execute(
+    "SELECT COUNT(*) as n FROM categories WHERE parent_id = ?",
+    [id] as InArgs,
+  );
+  const subRow = (subcats.rows as unknown[])[0] as unknown as Record<string, unknown>;
+  const nSub = Number(subRow.n ?? 0);
+  if (nSub > 0) {
+    return { ok: false, error: "Não é possível excluir: esta categoria tem subcategorias vinculadas. Remova ou mova as subcategorias primeiro." };
+  }
+
+  // Bloqueia se houver produtos vinculados
+  const prods = await db.execute(
+    "SELECT COUNT(*) as n FROM products WHERE category_id = ?",
+    [id] as InArgs,
+  );
+  const prodRow = (prods.rows as unknown[])[0] as unknown as Record<string, unknown>;
+  const nProd = Number(prodRow.n ?? 0);
+  if (nProd > 0) {
+    return { ok: false, error: `Não é possível excluir: existem ${nProd} produto(s) vinculado(s) a esta categoria. Mova ou remova os produtos primeiro.` };
+  }
+
   await db.execute("DELETE FROM categories WHERE id = ?", [id] as InArgs);
+  return { ok: true };
 }
 
 export async function reorderCategories(order: Array<{ id: string; position: number }>) {

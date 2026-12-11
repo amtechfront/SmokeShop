@@ -13,7 +13,7 @@ const DEFAULTS: SiteSettings = {
   ageGateText: "Este site vende artigos de tabacaria e é só para maiores de 18 anos.",
   ageGateTitle: "Você tem 18 anos ou mais?",
   topBarText: "Frete grátis acima de R$ 299,00 · Envio para todo o Brasil",
-  whatsappNumber: "5511999999999",
+  whatsappNumber: "",
   instagramUrl: "",
   supportEmail: "",
   cnpj: "",
@@ -93,19 +93,19 @@ export async function getSiteSettings(): Promise<SiteSettings> {
   return { ...DEFAULTS, ...result } as SiteSettings;
 }
 
-export async function setSiteSetting(key: keyof SiteSettings, value: string) {
+export async function setSiteSetting(key: string, value: string) {
   const db = await getDb();
   await db.execute(`INSERT INTO site_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`, [key, value] as InArgs);
 }
 
-export async function getSiteSetting(key: keyof SiteSettings): Promise<string> {
+export async function getSiteSetting(key: string): Promise<string> {
   const db = await getDb();
   const res = await db.execute("SELECT value FROM site_settings WHERE key = ?", [key] as InArgs);
   if (res.rows.length === 0) {
-    return String(DEFAULTS[key] ?? "");
+    return String(DEFAULTS[key as keyof SiteSettings] ?? "");
   }
   const x = res.rows[0] as unknown as Record<string, unknown>;
-  return String(x.value);
+  return String(x.value ?? "");
 }
 
 /**
