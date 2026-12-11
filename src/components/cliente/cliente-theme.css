@@ -398,3 +398,30 @@ textarea.cl-input { resize: vertical; min-height: 6rem; }
 }
 .cl-auth-card { width: 100%; max-width: 26rem; padding: 1.75rem; }
 .cl-auth-title { font-size: 2rem; line-height: 1; font-weight: 800; text-shadow: 2px 2px 0 var(--cl-sun); }
+
+/* ---------- Conversa do ticket ---------- */
+.cl-thread { display: flex; flex-direction: column; gap: 0.6rem; margin: 0.8rem 0; }
+.cl-bubble {
+  padding: 0.7rem 0.9rem;
+  border: 2px solid var(--cl-ink);
+  border-radius: 12px;
+  background: var(--cl-paper);
+}
+.cl-bubble--loja {
+  background: #e7f5ea;
+  border-left-width: 10px;
+  border-left-color: var(--cl-leaf);
+}
+.cl-bubble-who {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cl-brown);
+}
+.cl-bubble-text {
+  margin-top: 0.2rem;
+  font-size: 0.92rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

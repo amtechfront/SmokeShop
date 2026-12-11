@@ -122,6 +122,14 @@ const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets (user_id)`,
   `CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets (status)`,
+  `CREATE TABLE IF NOT EXISTS ticket_replies (
+    id TEXT PRIMARY KEY,
+    ticket_id TEXT NOT NULL REFERENCES support_tickets(id),
+    author TEXT NOT NULL,
+    message TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_ticket_replies_ticket ON ticket_replies (ticket_id)`,
   `CREATE TABLE IF NOT EXISTS user_addresses (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),

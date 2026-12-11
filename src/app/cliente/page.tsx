@@ -14,6 +14,13 @@ interface Pedido {
   createdAt: string;
 }
 
+interface TicketReply {
+  id: string;
+  author: "admin" | "cliente";
+  message: string;
+  created_at: string;
+}
+
 interface Ticket {
   id: string;
   subject: string;
@@ -21,6 +28,7 @@ interface Ticket {
   status: string;
   created_at: string;
   updated_at: string;
+  replies?: TicketReply[];
 }
 
 interface Cliente {
@@ -76,6 +84,8 @@ export default function ClientePage() {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [novoTicket, setNovoTicket] = useState({ subject: "", message: "" });
+  const [respostas, setRespostas] = useState<Record<string, string>>({});
+  const [enviandoResposta, setEnviandoResposta] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Aba>("dados");
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -160,6 +170,37 @@ export default function ClientePage() {
       }
     } else {
       setMsg({ tipo: "erro", texto: "Não consegui enviar o ticket. Tenta de novo." });
+    }
+  }
+
+  async function responderTicket(ticketId: string) {
+    const texto = (respostas[ticketId] ?? "").trim();
+    if (!texto) {
+      setMsg({ tipo: "erro", texto: "Escreve a sua resposta antes de enviar." });
+      return;
+    }
+    setEnviandoResposta(ticketId);
+    try {
+      const res = await fetch(`/api/cliente/tickets/${ticketId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: texto }),
+      });
+      if (res.ok) {
+        setRespostas((r) => ({ ...r, [ticketId]: "" }));
+        setMsg({ tipo: "sucesso", texto: "Resposta enviada!" });
+        setTimeout(() => setMsg(null), 3000);
+        const res2 = await fetch("/api/cliente/tickets");
+        if (res2.ok) {
+          const data2 = await res2.json();
+          setTickets(data2.tickets || []);
+        }
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setMsg({ tipo: "erro", texto: data.error || "Não consegui enviar a resposta. Tenta de novo." });
+      }
+    } finally {
+      setEnviandoResposta(null);
     }
   }
 
@@ -371,9 +412,48 @@ export default function ClientePage() {
                       </h3>
                       <span className={`cl-badge ${st.badge}`}>{st.texto}</span>
                     </div>
-                    <p style={{ margin: "0.6rem 0", fontSize: "0.92rem", color: "var(--cl-brown)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-                      {t.message}
-                    </p>
+                    <div className="cl-thread">
+                      <div className="cl-bubble">
+                        <p className="cl-bubble-who">Você · {new Date(t.created_at).toLocaleDateString("pt-BR")}</p>
+                        <p className="cl-bubble-text">{t.message}</p>
+                      </div>
+                      {(t.replies ?? []).map((r) => (
+                        <div key={r.id} className={`cl-bubble ${r.author === "admin" ? "cl-bubble--loja" : ""}`}>
+                          <p className="cl-bubble-who">
+                            {r.author === "admin" ? "Resposta da loja" : "Você"} · {new Date(r.created_at).toLocaleDateString("pt-BR")}
+                          </p>
+                          <p className="cl-bubble-text">{r.message}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {t.status === "fechado" ? (
+                      <p style={{ margin: "0.8rem 0", fontSize: "0.85rem", color: "var(--cl-brown)" }}>
+                        Este ticket foi fechado. Se precisar de mais alguma coisa, abre um novo.
+                      </p>
+                    ) : (
+                      <div className="cl-field" style={{ margin: "0.9rem 0" }}>
+                        <label className="cl-label" htmlFor={`resp-${t.id}`}>Responder</label>
+                        <textarea
+                          id={`resp-${t.id}`}
+                          className="cl-input"
+                          rows={3}
+                          maxLength={2000}
+                          placeholder="Escreve a sua resposta..."
+                          value={respostas[t.id] ?? ""}
+                          onChange={(e) => setRespostas({ ...respostas, [t.id]: e.target.value })}
+                        />
+                        <button
+                          type="button"
+                          className="cl-btn"
+                          style={{ alignSelf: "flex-start", marginTop: "0.4rem" }}
+                          disabled={enviandoResposta === t.id}
+                          onClick={() => responderTicket(t.id)}
+                        >
+                          {enviandoResposta === t.id ? "Enviando..." : "Enviar resposta"}
+                        </button>
+                      </div>
+                    )}
                     <p
                       style={{
                         display: "flex",

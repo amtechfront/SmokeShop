@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { isClient, getEmailFromToken } from "@/lib/auth-client";
 import { getDb } from "@/lib/db";
+import { listTicketsWithReplies } from "@/lib/tickets";
 import type { InArgs } from "@libsql/client";
 
 export async function GET() {
@@ -55,25 +56,8 @@ export async function GET() {
     };
   });
 
-  // Buscar tickets de suporte
-  const { rows: ticketRows } = await db.execute({
-    sql: `SELECT id, subject, message, status, created_at, updated_at
-          FROM support_tickets WHERE user_id = ?
-          ORDER BY created_at DESC`,
-    args: [String(row.id)] as InArgs,
-  });
-
-  const tickets = (ticketRows as unknown[]).map((r) => {
-    const x = r as unknown as Record<string, unknown>;
-    return {
-      id: String(x.id),
-      subject: String(x.subject),
-      message: String(x.message),
-      status: String(x.status),
-      created_at: String(x.created_at),
-      updated_at: String(x.updated_at),
-    };
-  });
+  // Tickets de suporte, já com as respostas da loja
+  const tickets = await listTicketsWithReplies(db, String(row.id));
 
   return NextResponse.json({ cliente, pedidos, tickets });
 }

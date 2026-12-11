@@ -4,6 +4,7 @@ import { isClient, getEmailFromToken } from "@/lib/auth-client";
 import { getDb } from "@/lib/db";
 import type { InArgs } from "@libsql/client";
 import { randomBytes } from "node:crypto";
+import { listTicketsWithReplies } from "@/lib/tickets";
 
 export async function GET() {
   if (!(await isClient())) {
@@ -31,24 +32,7 @@ export async function GET() {
 
   const userId = String(userRows[0].id);
 
-  const { rows } = await db.execute({
-    sql: `SELECT id, subject, message, status, created_at, updated_at
-          FROM support_tickets WHERE user_id = ?
-          ORDER BY created_at DESC`,
-    args: [userId] as InArgs,
-  });
-
-  const tickets = (rows as unknown[]).map((r) => {
-    const x = r as unknown as Record<string, unknown>;
-    return {
-      id: String(x.id),
-      subject: String(x.subject),
-      message: String(x.message),
-      status: String(x.status),
-      created_at: String(x.created_at),
-      updated_at: String(x.updated_at),
-    };
-  });
+  const tickets = await listTicketsWithReplies(db, userId);
 
   return NextResponse.json({ tickets });
 }
