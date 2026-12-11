@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Código antigo zipado (backup/área de clientes legada) — não faz parte
+    // da aplicação Next.js ativa (src/) e gera erros de lint pré-existentes
+    // que bloqueiam o build do Vercel.
+    "zip_cliente/**",
   ]),
 ]);
 
