@@ -333,9 +333,12 @@ export default function ClientePage() {
                   <article key={p.id} className={`cl-card cl-order ${st.faixa}`}>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flexWrap: "wrap" }}>
-                        <span className="font-display" style={{ fontSize: "1.25rem", fontWeight: 800 }}>
+                        <Link
+                          href={`/cliente/pedidos/${p.id}`}
+                          className="font-display text-xl font-extrabold underline underline-offset-4 hover:no-underline"
+                        >
                           Pedido {p.code}
-                        </span>
+                        </Link>
                         <span className={`cl-badge ${st.badge}`}>{st.texto}</span>
                       </div>
                       <p style={{ fontSize: "0.85rem", color: "var(--cl-brown)", marginTop: "0.3rem" }}>
