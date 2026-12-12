@@ -49,7 +49,7 @@ export default function Header({
   const showHeaderAlert = Boolean(headerAlert && headerAlert.trim());
 
   return (
-    <header className="sticky top-0 z-40 bg-ink text-paper">
+    <header className="sticky top-0 z-40 bg-ink text-paper" style={{ paddingTop: `env(safe-area-inset-top)` }}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
         <Link href="/" className="font-display text-3xl leading-none">
           {brandName}<span className="text-sun">{brandSuffix}</span>

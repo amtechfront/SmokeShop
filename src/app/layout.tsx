@@ -36,6 +36,13 @@ export async function generateMetadata(): Promise<Metadata> {
     authors: [{ name: config.name }],
     creator: config.name,
     publisher: config.name,
+    viewport: {
+      width: "device-width",
+      initialScale: 1,
+      viewportFit: "cover",
+      interactiveWidget: "resizes-content",
+    },
+    colorScheme: "light dark",
     openGraph: {
       title: config.siteTitle,
       description: config.siteDescription,

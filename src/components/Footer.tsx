@@ -25,7 +25,7 @@ export default function Footer({
     .replace("{store_suffix}", brandSuffix);
 
   return (
-    <footer className="mt-20 bg-ink text-paper">
+    <footer className="mt-20 bg-ink text-paper" style={{ paddingBottom: `env(safe-area-inset-bottom)` }}>
       <div className="hazard h-3 border-b-[3px] border-paper/20" aria-hidden="true" />
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-5 px-6 py-8">
         <div className="flex items-center gap-4">
