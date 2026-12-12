@@ -9,8 +9,6 @@ export interface HeroProps {
   whatsappNumber?: string;
 }
 
-const TRUST = ["Pedido pelo WhatsApp", "Entrega combinada com você"];
-
 export function Hero({
   heroTitle = "Tudo para a sua sessão em um só lugar.",
   heroSubtitle = "Sedas, filtros e artigos de tabacaria",
@@ -23,9 +21,6 @@ export function Hero({
       <div className="sunburst absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-10 sm:px-8 md:grid-cols-[1.25fr_0.75fr] md:py-16">
         <div>
-          <p className="mb-5 inline-block rounded-full border-2 border-ink bg-sun px-4 py-1 text-base font-display">
-            {heroSubtitle}
-          </p>
           <h1 className="max-w-3xl text-balance text-4xl font-display sm:text-5xl lg:text-7xl">
             {heroTitle}
             <br />
@@ -48,20 +43,12 @@ export function Hero({
             )}
           </div>
 
-          <ul className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-lg font-semibold">
-            {TRUST.map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border-2 border-ink bg-[#2f9e4f] text-xs font-extrabold text-paper">✓</span>
-                {t}
-              </li>
-            ))}
-            {ageGateEnabled && (
-              <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper">
-                +18
-                <span className="font-sans text-base font-semibold">{ageGateBadgeText}</span>
-              </li>
-            )}
-          </ul>
+          {ageGateEnabled && (
+            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper">
+              +18
+              <span className="font-sans text-base font-semibold">{ageGateBadgeText}</span>
+            </li>
+          )}
         </div>
 
         <div className="hero-float relative mx-auto grid aspect-square w-full max-w-md place-items-center" aria-hidden="true">
