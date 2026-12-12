@@ -14,9 +14,16 @@ const MENU_ITEMS = [
 export interface MobileMenuProps {
   ageGateEnabled?: boolean;
   headerAlert?: string | null;
+  isLoggedIn?: boolean;
+  clienteName?: string;
 }
 
-export function MobileMenu({ ageGateEnabled = true, headerAlert = null }: MobileMenuProps) {
+export function MobileMenu({
+  ageGateEnabled = true,
+  headerAlert = null,
+  isLoggedIn = false,
+  clienteName = "",
+}: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -93,6 +100,32 @@ export function MobileMenu({ ageGateEnabled = true, headerAlert = null }: Mobile
               {item.label}
             </Link>
           ))}
+          {isLoggedIn ? (
+            <>
+              <Link
+                href="/cliente"
+                onClick={close}
+                className={`flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors ${pathname === "/cliente" ? "text-sun bg-paper/20" : "text-paper hover:text-sun"}`}
+              >
+                <span aria-hidden="true">👤</span> Minha conta
+              </Link>
+              <Link
+                href="/cliente/pedidos"
+                onClick={close}
+                className={`flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors ${pathname === "/cliente/pedidos" ? "text-sun bg-paper/20" : "text-paper hover:text-sun"}`}
+              >
+                <span aria-hidden="true">📦</span> Meus pedidos
+              </Link>
+            </>
+          ) : (
+            <Link
+              href="/cliente/login"
+              onClick={close}
+              className="flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors bg-sun text-ink"
+            >
+              <span aria-hidden="true">🔐</span> Entrar / Criar conta
+            </Link>
+          )}
         </nav>
 
         {/* Botão carrinho e cupom */}

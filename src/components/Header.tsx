@@ -78,7 +78,7 @@ export default function Header({
             <span className="text-xs">{isLoggedIn ? (primeiroNome || "Minha conta") : "Entrar"}</span>
           </Link>
         </nav>
-        <MobileMenu />
+        <MobileMenu isLoggedIn={isLoggedIn} clienteName={clienteName} />
       </div>
       {showHeaderAlert && (
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-1 sm:px-6 text-xs text-center sm:text-left">
