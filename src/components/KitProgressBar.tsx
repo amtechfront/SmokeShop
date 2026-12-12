@@ -33,19 +33,21 @@ export default function KitProgressBar({
   return (
     <section
       aria-label="Progresso do seu kit"
-      className="card p-4 sm:p-6 space-y-4"
+      className="card p-4 sm:p-6 space-y-3 sm:space-y-4"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <span className="badge" style={{ background: "var(--sun)" }}>
-            Termômetro do Kit
-          </span>
-          <h2 className="mt-2 text-2xl sm:text-3xl text-ink">
+          <div className="hidden sm:block">
+            <span className="badge" style={{ background: "var(--sun)" }}>
+              Termômetro do Kit
+            </span>
+          </div>
+          <h2 className="text-lg sm:mt-2 sm:text-3xl text-ink">
             {evaluation.nextStepMessage}
           </h2>
         </div>
 
-        <div className="text-left sm:text-right">
+        <div className="hidden text-left sm:block sm:text-right">
           <div className="text-xs font-extrabold uppercase tracking-wider text-muted">
             Subtotal atual
           </div>
@@ -61,7 +63,7 @@ export default function KitProgressBar({
 
       {/* Barra horizontal em relevo estilo cartaz roots */}
       <div
-        className="relative h-7 w-full overflow-hidden rounded-full border-[3px] border-ink bg-bg"
+        className="relative h-5 w-full overflow-hidden sm:h-7 rounded-full border-[3px] border-ink bg-bg"
         style={{ boxShadow: "inset 0 2px 0 rgba(23, 17, 11, 0.14)" }}
       >
         <div
@@ -80,9 +82,9 @@ export default function KitProgressBar({
       </div>
 
       {/* Marcos */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
         <div
-          className="rounded-[14px] border-[3px] border-ink p-3.5"
+          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
           style={{
             background:
               evaluation.unlockedTier >= 1
@@ -108,7 +110,7 @@ export default function KitProgressBar({
         </div>
 
         <div
-          className="rounded-[14px] border-[3px] border-ink p-3.5"
+          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
           style={{
             background:
               evaluation.unlockedTier >= 2
@@ -135,7 +137,7 @@ export default function KitProgressBar({
         </div>
 
         <div
-          className="rounded-[14px] border-[3px] border-ink p-3.5"
+          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
           style={{
             background:
               evaluation.unlockedTier >= 3

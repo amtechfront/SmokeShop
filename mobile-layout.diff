@@ -1,0 +1,549 @@
+--- a/src/components/KitProgressBar.tsx
++++ b/src/components/KitProgressBar.tsx
+@@ -33,19 +33,21 @@
+   return (
+     <section
+       aria-label="Progresso do seu kit"
+-      className="card p-4 sm:p-6 space-y-4"
++      className="card p-4 sm:p-6 space-y-3 sm:space-y-4"
+     >
+       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+         <div>
+-          <span className="badge" style={{ background: "var(--sun)" }}>
+-            Termômetro do Kit
+-          </span>
+-          <h2 className="mt-2 text-2xl sm:text-3xl text-ink">
++          <div className="hidden sm:block">
++            <span className="badge" style={{ background: "var(--sun)" }}>
++              Termômetro do Kit
++            </span>
++          </div>
++          <h2 className="text-lg sm:mt-2 sm:text-3xl text-ink">
+             {evaluation.nextStepMessage}
+           </h2>
+         </div>
+ 
+-        <div className="text-left sm:text-right">
++        <div className="hidden text-left sm:block sm:text-right">
+           <div className="text-xs font-extrabold uppercase tracking-wider text-muted">
+             Subtotal atual
+           </div>
+@@ -61,7 +63,7 @@
+ 
+       {/* Barra horizontal em relevo estilo cartaz roots */}
+       <div
+-        className="relative h-7 w-full overflow-hidden rounded-full border-[3px] border-ink bg-bg"
++        className="relative h-5 w-full overflow-hidden sm:h-7 rounded-full border-[3px] border-ink bg-bg"
+         style={{ boxShadow: "inset 0 2px 0 rgba(23, 17, 11, 0.14)" }}
+       >
+         <div
+@@ -80,9 +82,9 @@
+       </div>
+ 
+       {/* Marcos */}
+-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
++      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 md:grid md:grid-cols-3 md:overflow-visible md:pb-0">
+         <div
+-          className="rounded-[14px] border-[3px] border-ink p-3.5"
++          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
+           style={{
+             background:
+               evaluation.unlockedTier >= 1
+@@ -108,7 +110,7 @@
+         </div>
+ 
+         <div
+-          className="rounded-[14px] border-[3px] border-ink p-3.5"
++          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
+           style={{
+             background:
+               evaluation.unlockedTier >= 2
+@@ -135,7 +137,7 @@
+         </div>
+ 
+         <div
+-          className="rounded-[14px] border-[3px] border-ink p-3.5"
++          className="min-w-[78%] shrink-0 snap-start rounded-[14px] border-[3px] border-ink p-3.5 md:min-w-0"
+           style={{
+             background:
+               evaluation.unlockedTier >= 3
+--- a/src/components/Header.tsx
++++ b/src/components/Header.tsx
+@@ -78,7 +78,29 @@
+             <span className="text-xs">{isLoggedIn ? (primeiroNome || "Minha conta") : "Entrar"}</span>
+           </Link>
+         </nav>
+-        <MobileMenu isLoggedIn={isLoggedIn} clienteName={clienteName} />
++        {/* Celular: sacola e conta sempre à vista, com o menu ao lado */}
++        <div className="flex items-center gap-2 sm:hidden">
++          <Link
++            href="/carrinho"
++            aria-label={`Sacola, ${count} ${count === 1 ? "item" : "itens"}`}
++            className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-paper/40 text-xl"
++          >
++            <span aria-hidden="true">🛍️</span>
++            {count > 0 && (
++              <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-bold text-ink">
++                {count}
++              </span>
++            )}
++          </Link>
++          <Link
++            href={isLoggedIn ? "/cliente" : "/cliente/login"}
++            aria-label={isLoggedIn ? "Minha conta" : "Entrar"}
++            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-ink bg-sun text-xl text-ink"
++          >
++            <span aria-hidden="true">👤</span>
++          </Link>
++          <MobileMenu isLoggedIn={isLoggedIn} clienteName={clienteName} brandName={brandName} brandSuffix={brandSuffix} />
++        </div>
+       </div>
+       {showHeaderAlert && (
+         <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-1 sm:px-6 text-xs text-center sm:text-left">
+--- a/src/components/HowItWorks.tsx
++++ b/src/components/HowItWorks.tsx
+@@ -28,6 +28,9 @@
+   },
+ ];
+ 
++// No celular o aviso de maioridade já aparece no topo e no rodapé; aqui ele só fica no desktop.
++const semMaioridade = (t: string) => t.replace(/\s*Maiores de 18 anos\.?\s*$/i, "");
++
+ export function HowItWorks({
+   steps = DEFAULT_STEPS,
+   ageGateEnabled = true,
+@@ -45,13 +48,13 @@
+   return (
+     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-5 sm:px-6">
+       <div className="flex flex-1 flex-col justify-center">
+-        <div className="mb-10">
++        <div className="mb-6 sm:mb-10">
+           <SectionTitle kicker="Simples assim" title="Como funciona" subtitle="Três passos simples da escolha até a entrega." />
+         </div>
+-        <ol className="grid gap-8 md:grid-cols-3">
++        <ol className="grid gap-7 sm:gap-8 md:grid-cols-3">
+           {itens.map((s, i) => (
+             <li key={s.n} className="relative">
+-              <div className="card group flex h-full min-h-[260px] flex-col justify-between p-6 pt-10 sm:p-8 sm:pt-12 lg:min-h-[300px]">
++              <div className="card group flex h-full flex-col justify-between p-4 pt-9 sm:p-8 sm:pt-12 md:min-h-[260px] lg:min-h-[300px]">
+                 {/* Selo numerado pendurado na borda do cartão */}
+                 <span
+                   aria-hidden="true"
+@@ -63,9 +66,18 @@
+                 <span aria-hidden="true" className="absolute right-5 top-4 text-3xl">{s.icon}</span>
+                 <div className="flex-1">
+                   <h3 className="text-xl sm:text-2xl">{s.title}</h3>
+-                  <p className="mt-3 leading-relaxed text-muted sm:mt-4">{s.text}</p>
++                  <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-4 sm:text-base">
++                    {semMaioridade(s.text) !== s.text ? (
++                      <>
++                        <span className="md:hidden">{semMaioridade(s.text)}</span>
++                        <span className="hidden md:inline">{s.text}</span>
++                      </>
++                    ) : (
++                      s.text
++                    )}
++                  </p>
+                 </div>
+-                <span className="mt-4 inline-block rounded-full border-[3px] border-ink bg-sun px-3 py-1 text-xs font-bold uppercase text-ink sm:mt-6">
++                <span className="mt-4 hidden rounded-full border-[3px] border-ink bg-sun px-3 py-1 text-xs font-bold uppercase text-ink sm:mt-6 sm:inline-block">
+                   {s.tag}
+                 </span>
+               </div>
+@@ -81,7 +93,7 @@
+         </ol>
+       </div>
+ 
+-      <div className="mt-auto pt-8 sm:pt-12">
++      <div className="mt-auto pt-6 sm:pt-12">
+         <Link href="/monte-seu-kit" className="btn-primary">
+           Monte seu kit →
+         </Link>
+--- a/src/components/ConfiancaBar.tsx
++++ b/src/components/ConfiancaBar.tsx
+@@ -22,12 +22,12 @@
+   const TRUST = ageGateEnabled ? trustItems : trustItems.filter((t) => t.label !== "Só para maiores de 18 anos");
+ 
+   return (
+-    <section className={`mx-auto max-w-6xl px-5 py-10 sm:px-6 border-t-[3px] border-ink bg-paper/5 ${className}`}>
+-      <ul className="grid gap-4 sm:grid-cols-3 text-center items-center">
++    <section className={`mx-auto max-w-6xl border-t-[3px] border-ink bg-paper/5 ${className || "px-5 py-10 sm:px-6"}`}>
++      <ul className="grid grid-cols-2 items-center gap-3 text-center sm:grid-cols-3 sm:gap-4">
+         {TRUST.map((t) => (
+-          <li key={t.label} className="flex flex-col items-center gap-2">
+-            <span className="text-3xl" aria-hidden="true">{t.icon}</span>
+-            <span className="text-sm font-bold text-ink uppercase tracking-wide">{t.label}</span>
++          <li key={t.label} className={`flex-col items-center gap-1.5 sm:gap-2 ${t.label.includes("18 anos") ? "hidden sm:flex" : "flex"}`}>
++            <span className="text-2xl sm:text-3xl" aria-hidden="true">{t.icon}</span>
++            <span className="text-xs font-bold text-ink uppercase tracking-wide sm:text-sm">{t.label}</span>
+           </li>
+         ))}
+       </ul>
+--- a/src/components/KitBuilderClient.tsx
++++ b/src/components/KitBuilderClient.tsx
+@@ -80,6 +80,7 @@
+   );
+   const [addedFeedback, setAddedFeedback] = useState<string | null>(null);
+   const [checkoutOpen, setCheckoutOpen] = useState(false);
++  const [resumoAberto, setResumoAberto] = useState(false);
+ 
+   const evaluation = useMemo(
+     () => evaluateKitProgress(selectedItems, config),
+@@ -226,7 +227,7 @@
+   }
+ 
+   return (
+-    <div className="space-y-6">
++    <div className={`space-y-4 sm:space-y-6 ${selectedItems.length > 0 ? "pb-24 lg:pb-0" : ""}`}>
+       <KitProgressBar
+         config={config}
+         evaluation={evaluation}
+@@ -237,7 +238,7 @@
+       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
+         {/* Coluna de seleção por etapas */}
+         <div className="space-y-4 lg:col-span-2">
+-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
++          <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-2 pt-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0">
+             {STEPS.map((st) => {
+               const isSelected = activeStep === st.key;
+               return (
+@@ -245,7 +246,7 @@
+                   key={st.key}
+                   type="button"
+                   onClick={() => setActiveStep(st.key)}
+-                  className="card !rounded-[16px] min-h-11 cursor-pointer p-3.5 text-left"
++                  className="card !rounded-[16px] min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap px-4 py-2.5 text-left sm:whitespace-normal sm:p-3.5"
+                   style={{
+                     background: isSelected ? "var(--sun)" : "var(--bg-soft)",
+                     boxShadow: isSelected
+@@ -254,8 +255,10 @@
+                   }}
+                 >
+                   <div className="text-sm font-extrabold text-ink">{st.title}</div>
+-                  <div className="mt-1 line-clamp-2 text-xs text-muted">
+-                    {st.subtitle}
++                  <div className="hidden sm:block">
++                    <div className="mt-1 line-clamp-2 text-xs text-muted">
++                      {st.subtitle}
++                    </div>
+                   </div>
+                 </button>
+               );
+@@ -267,7 +270,7 @@
+               Nenhum produto disponível nesta etapa no momento.
+             </div>
+           ) : (
+-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
++            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+               {stepProducts.map((product) => {
+                 const isSuggested = suggestedIds.has(product.id);
+                 const variants = product.variants ?? [];
+@@ -277,22 +280,23 @@
+                 return (
+                   <article
+                     key={product.id}
+-                    className="card flex flex-col justify-between gap-3 p-4"
++                    className="card flex flex-col justify-between gap-2 p-2.5 sm:gap-3 sm:p-4"
+                   >
+                     <div>
+-                      <div className="mb-2 flex items-center justify-between gap-2">
+-                        <span className="text-xs font-extrabold uppercase text-muted">
++                      <div className="mb-1 flex items-center justify-between gap-2 sm:mb-2">
++                        <span className="hidden text-xs font-extrabold uppercase text-muted sm:inline">
+                           {product.categoryName}
+                         </span>
+                         {isSuggested && (
+                           <span className="badge badge-pago text-xs">
+-                            Sugerido para o seu kit
++                            <span className="sm:hidden">Sugerido</span>
++                            <span className="hidden sm:inline">Sugerido para o seu kit</span>
+                           </span>
+                         )}
+                       </div>
+ 
+                       <div
+-                        className="thumb dots mb-3 grid aspect-square place-items-center"
++                        className="thumb dots mb-2 grid aspect-[5/4] place-items-center sm:mb-3 sm:aspect-square"
+                         style={{ "--tint": getCategory(product.categorySlug).ink } as React.CSSProperties}
+                       >
+                         <ProductArt
+@@ -303,11 +307,11 @@
+                         />
+                       </div>
+ 
+-                      <h3 className="text-lg text-ink">{product.name}</h3>
+-                      <p className="mt-1 text-lg font-extrabold text-ink">
++                      <h3 className="line-clamp-2 text-sm leading-tight text-ink sm:text-lg">{product.name}</h3>
++                      <p className="mt-1 text-base font-extrabold text-ink sm:text-lg">
+                         {formatBRL(product.price)}
+                       </p>
+-                      <p className="mt-0.5 text-xs text-muted">
++                      <p className="mt-0.5 hidden text-xs text-muted sm:block">
+                         Em estoque: {product.stock}
+                       </p>
+ 
+@@ -336,9 +340,10 @@
+                     <button
+                       type="button"
+                       onClick={() => handleAddProduct(product)}
+-                      className="btn-primary w-full"
++                      className="btn-primary w-full !min-h-11 !px-2 text-sm sm:text-base"
+                     >
+-                      Adicionar ao kit
++                      <span className="sm:hidden">Adicionar</span>
++                      <span className="hidden sm:inline">Adicionar ao kit</span>
+                     </button>
+                   </article>
+                 );
+@@ -348,8 +353,32 @@
+         </div>
+ 
+         {/* Resumo do Kit */}
+-        <aside className="card space-y-4 p-5">
+-          <h3 className="text-2xl text-ink">Resumo do seu kit</h3>
++        {resumoAberto && (
++          <button
++            type="button"
++            aria-label="Fechar resumo do kit"
++            onClick={() => setResumoAberto(false)}
++            className="fixed inset-0 z-30 bg-ink/50 lg:hidden"
++          />
++        )}
++        <aside
++          id="resumo-kit"
++          className={`card space-y-4 p-5 ${
++            resumoAberto
++              ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[85svh] max-lg:overflow-y-auto max-lg:!rounded-b-none"
++              : "max-lg:hidden"
++          }`}
++        >
++          <div className="flex items-center justify-between gap-3">
++            <h3 className="text-2xl text-ink">Resumo do seu kit</h3>
++            <button
++              type="button"
++              onClick={() => setResumoAberto(false)}
++              className="btn-secondary !min-h-11 !px-4 !py-1 text-sm lg:hidden"
++            >
++              Fechar
++            </button>
++          </div>
+ 
+           {selectedItems.length === 0 ? (
+             <p className="text-sm text-muted">
+@@ -449,6 +478,31 @@
+           )}
+         </aside>
+       </div>
++
++      {/* Barra fixa no celular: resumo rápido do kit sem precisar rolar até o fim */}
++      {selectedItems.length > 0 && (
++        <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-bg px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
++          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
++            <div className="min-w-0 text-ink">
++              <div className="text-xs font-extrabold uppercase text-muted">
++                Seu kit · {evaluation.totalItems} {evaluation.totalItems === 1 ? "item" : "itens"}
++              </div>
++              <div className="text-lg font-extrabold">
++                {formatBRL(evaluation.finalSubtotal)}
++              </div>
++            </div>
++            <button
++              type="button"
++              aria-expanded={resumoAberto}
++              aria-controls="resumo-kit"
++              onClick={() => setResumoAberto(true)}
++              className="btn-primary !min-h-12 shrink-0 !px-5"
++            >
++              Ver kit
++            </button>
++          </div>
++        </div>
++      )}
+     </div>
+   );
+ }
+--- a/src/components/MobileMenu.tsx
++++ b/src/components/MobileMenu.tsx
+@@ -16,6 +16,8 @@
+   headerAlert?: string | null;
+   isLoggedIn?: boolean;
+   clienteName?: string;
++  brandName?: string;
++  brandSuffix?: string;
+ }
+ 
+ export function MobileMenu({
+@@ -23,6 +25,8 @@
+   headerAlert = null,
+   isLoggedIn = false,
+   clienteName = "",
++  brandName = "",
++  brandSuffix = "",
+ }: MobileMenuProps) {
+   const [isOpen, setIsOpen] = useState(false);
+   const pathname = usePathname();
+@@ -32,30 +36,19 @@
+ 
+   return (
+     <>
+-      {/* Botão hambúrguer */}
++      {/* Botão hambúrguer (as barras são claras: antes eram da mesma cor do fundo e sumiam) */}
+       <button
+         type="button"
+-        className="flex items-center justify-center p-2 rounded-lg bg-ink text-paper border-b-0 sm:hidden"
++        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-paper/40 bg-ink p-2 text-paper sm:hidden"
+         onClick={toggle}
+         aria-label="Abrir menu"
+         aria-expanded={isOpen}
+       >
+-        <span className="relative inline-flex w-6 h-5">
+-          {isOpen ? (
+-            <>
+-              <span className="absolute inset-0 w-full bg-ink transition-all duration-300 transform rotate-45"></span>
+-              <span className="absolute inset-0 w-full bg-ink opacity-0 transition-all duration-300"></span>
+-              <span className="absolute inset-0 w-full bg-ink transition-all duration-300 transform -rotate-45"></span>
+-            </>
+-          ) : (
+-            <>
+-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300 transform -translate-y-1"></span>
+-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300"></span>
+-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300 transform translate-y-1"></span>
+-            </>
+-          )}
++        <span className="flex h-5 w-6 flex-col justify-between" aria-hidden="true">
++          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
++          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
++          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
+         </span>
+-        <span className="sr-only">{isOpen ? "Fechar menu" : "Abrir menu"}</span>
+       </button>
+ 
+       {/* Menu móvel */}
+@@ -68,10 +61,10 @@
+       >
+         {/* Cabeçalho do menu com botão fechar */}
+         <div className="flex items-center justify-between p-6 border-b border-b-ink/20">
+-          <div className="flex items-center gap-2">
+-            <span className="font-display text-2xl font-bold">S</span>
+-            <span className="font-display text-xl font-bold text-sun">S</span>
+-          </div>
++          <span className="font-display text-2xl leading-none">
++            {brandName}
++            <span className="text-sun">{brandSuffix}</span>
++          </span>
+           <button
+             type="button"
+             className="flex items-center justify-center p-2 rounded-lg hover:bg-paper hover:text-ink"
+@@ -110,9 +103,9 @@
+                 <span aria-hidden="true">👤</span> Minha conta
+               </Link>
+               <Link
+-                href="/cliente/pedidos"
++                href="/cliente#pedidos"
+                 onClick={close}
+-                className={`flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors ${pathname === "/cliente/pedidos" ? "text-sun bg-paper/20" : "text-paper hover:text-sun"}`}
++                className="flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors text-paper hover:text-sun"
+               >
+                 <span aria-hidden="true">📦</span> Meus pedidos
+               </Link>
+--- a/src/components/Hero.tsx
++++ b/src/components/Hero.tsx
+@@ -44,14 +44,14 @@
+           </div>
+ 
+           {ageGateEnabled && (
+-            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:text-base">
++            <p className="hidden items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:flex sm:text-base">
+               +18
+               <span className="font-sans font-semibold">{ageGateBadgeText}</span>
+-            </li>
++            </p>
+           )}
+         </div>
+ 
+-        <div className="hero-float relative mx-auto grid aspect-square w-full max-w-xs sm:max-w-md place-items-center hidden md:block" aria-hidden="true">
++        <div className="hero-float relative mx-auto hidden aspect-square w-full max-w-xs place-items-center sm:max-w-md md:grid" aria-hidden="true">
+           <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full hero-svg" aria-hidden="true">
+             <circle cx="200" cy="200" r="190" fill="#17110b" />
+             <circle cx="200" cy="200" r="176" fill="#d7352b" />
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -15,7 +15,7 @@
+ // Cada seção ocupa uma tela e o conteúdo fica centralizado, sem sobrar vazio embaixo.
+ // Os ids ficam SÓ nestas <section>; os componentes de dentro não repetem o id.
+ const TELA = "flex min-h-[calc(100svh-5rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-6 sm:py-10";
+-const TELA_MOBILE = "flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-4 sm:py-6";
++const TELA_MOBILE = "flex scroll-mt-20 flex-col justify-center overflow-hidden py-8 sm:py-10";
+ 
+ export default async function Home() {
+   const allProducts = await getProducts();
+@@ -27,21 +27,21 @@
+   return (
+     <div className="min-h-screen">
+       {/* Hero + letreiro de confiança cabem juntos na primeira tela */}
+-      <section id="hero" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-7.5rem)] md:py-10">
++      <section id="hero" className="flex scroll-mt-20 flex-col overflow-hidden py-2 sm:py-4 md:min-h-[calc(100svh-7.5rem)] md:py-10">
+         <Hero heroTitle={config.heroTitle} heroSubtitle={config.heroSubtitle} ageGateEnabled={config.ageGateEnabled} ageGateBadgeText={config.ageGateBadgeText} whatsappNumber={config.whatsappNumber} />
+       </section>
+-      <ConfiancaBar ageGateEnabled={config.ageGateEnabled} trustItems={config.trustItems} className="px-4 py-6 sm:px-6 sm:py-10" />
++      <ConfiancaBar ageGateEnabled={config.ageGateEnabled} trustItems={config.trustItems} className="px-4 py-4 sm:px-6 sm:py-10" />
+       <div className="hidden md:block">
+         <Marquee ageGateEnabled={config.ageGateEnabled} marqueeItems={config.marqueeItems} />
+       </div>
+ 
+-      <section id="mais-vendidos" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
++      <section id="mais-vendidos" className="flex scroll-mt-20 flex-col justify-center overflow-hidden py-8 sm:py-10 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
+         <ScrollReveal delay={350} className="reveal-delay-3 flex flex-1 flex-col">
+           <BestSellers />
+         </ScrollReveal>
+       </section>
+ 
+-      <section id="como-funciona" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
++      <section id="como-funciona" className="flex scroll-mt-20 flex-col justify-center overflow-hidden py-8 sm:py-10 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
+         <ScrollReveal delay={500} className="reveal-delay-3 flex flex-1 flex-col">
+           <HowItWorks ageGateEnabled={config.ageGateEnabled} howItWorksStep3Text={config.howItWorksStep3Text} />
+         </ScrollReveal>
+@@ -49,18 +49,18 @@
+ 
+       {/* Sem promoção ativa, a seção inteira some (antes sobrava uma tela em branco) */}
+       {promoProducts.length > 0 && (
+-        <section id="promocoes" className={`flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-4 sm:py-6 border-y-[3px] border-ink bg-sun/25 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10`}>
++        <section id="promocoes" className={`flex scroll-mt-20 flex-col justify-center overflow-hidden py-8 sm:py-10 border-y-[3px] border-ink bg-sun/25 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10`}>
+           <PromocoesSemana products={promoProducts} />
+         </section>
+       )}
+ 
+-      <section id="mapa-brasil" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-7.5rem)] md:py-10">
++      <section id="mapa-brasil" className="flex scroll-mt-20 flex-col overflow-hidden py-8 sm:py-10 md:min-h-[calc(100svh-7.5rem)] md:py-10">
+         <ScrollReveal delay={650} className="reveal-delay-3 flex min-h-0 flex-1 flex-col">
+           <BrazilMap />
+         </ScrollReveal>
+       </section>
+ 
+-      <section id="perguntas-frequentes" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col justify-center overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
++      <section id="perguntas-frequentes" className="flex scroll-mt-20 flex-col justify-center overflow-hidden py-8 sm:py-10 md:min-h-[calc(100svh-5rem)] md:py-6 md:py-10">
+         <Faq faqs={config.faqs} />
+       </section>
+ 
+--- a/src/app/monte-seu-kit/page.tsx
++++ b/src/app/monte-seu-kit/page.tsx
+@@ -32,15 +32,15 @@
+   const config = await getKitConfig();
+ 
+   return (
+-    <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6">
+-      <header className="card p-5 sm:p-7">
++    <div className="mx-auto max-w-6xl space-y-4 px-5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
++      <header className="card p-4 sm:p-7">
+         <span className="badge" style={{ background: "var(--sun)" }}>
+           Monte o seu kit
+         </span>
+-        <h1 className="mt-2 text-3xl text-ink sm:text-5xl">
++        <h1 className="mt-2 text-2xl text-ink sm:text-5xl">
+           Monte o seu kit do seu jeito
+         </h1>
+-        <p className="mt-2 max-w-2xl text-base text-muted">
++        <p className="mt-2 hidden max-w-2xl text-base text-muted sm:block">
+           Escolha a base, adicione utensílios e acessórios sugeridos e
+           acompanhe a barra subindo para destravar descontos, brinde e frete
+           grátis estadual.

@@ -28,6 +28,9 @@ const DEFAULT_STEPS = [
   },
 ];
 
+// No celular o aviso de maioridade já aparece no topo e no rodapé; aqui ele só fica no desktop.
+const semMaioridade = (t: string) => t.replace(/\s*Maiores de 18 anos\.?\s*$/i, "");
+
 export function HowItWorks({
   steps = DEFAULT_STEPS,
   ageGateEnabled = true,
@@ -45,13 +48,13 @@ export function HowItWorks({
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-between px-5 sm:px-6">
       <div className="flex flex-1 flex-col justify-center">
-        <div className="mb-10">
+        <div className="mb-6 sm:mb-10">
           <SectionTitle kicker="Simples assim" title="Como funciona" subtitle="Três passos simples da escolha até a entrega." />
         </div>
-        <ol className="grid gap-8 md:grid-cols-3">
+        <ol className="grid gap-7 sm:gap-8 md:grid-cols-3">
           {itens.map((s, i) => (
             <li key={s.n} className="relative">
-              <div className="card group flex h-full min-h-[260px] flex-col justify-between p-6 pt-10 sm:p-8 sm:pt-12 lg:min-h-[300px]">
+              <div className="card group flex h-full flex-col justify-between p-4 pt-9 sm:p-8 sm:pt-12 md:min-h-[260px] lg:min-h-[300px]">
                 {/* Selo numerado pendurado na borda do cartão */}
                 <span
                   aria-hidden="true"
@@ -63,9 +66,18 @@ export function HowItWorks({
                 <span aria-hidden="true" className="absolute right-5 top-4 text-3xl">{s.icon}</span>
                 <div className="flex-1">
                   <h3 className="text-xl sm:text-2xl">{s.title}</h3>
-                  <p className="mt-3 leading-relaxed text-muted sm:mt-4">{s.text}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-4 sm:text-base">
+                    {semMaioridade(s.text) !== s.text ? (
+                      <>
+                        <span className="md:hidden">{semMaioridade(s.text)}</span>
+                        <span className="hidden md:inline">{s.text}</span>
+                      </>
+                    ) : (
+                      s.text
+                    )}
+                  </p>
                 </div>
-                <span className="mt-4 inline-block rounded-full border-[3px] border-ink bg-sun px-3 py-1 text-xs font-bold uppercase text-ink sm:mt-6">
+                <span className="mt-4 hidden rounded-full border-[3px] border-ink bg-sun px-3 py-1 text-xs font-bold uppercase text-ink sm:mt-6 sm:inline-block">
                   {s.tag}
                 </span>
               </div>
@@ -81,7 +93,7 @@ export function HowItWorks({
         </ol>
       </div>
 
-      <div className="mt-auto pt-8 sm:pt-12">
+      <div className="mt-auto pt-6 sm:pt-12">
         <Link href="/monte-seu-kit" className="btn-primary">
           Monte seu kit →
         </Link>

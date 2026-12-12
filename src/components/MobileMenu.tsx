@@ -16,6 +16,8 @@ export interface MobileMenuProps {
   headerAlert?: string | null;
   isLoggedIn?: boolean;
   clienteName?: string;
+  brandName?: string;
+  brandSuffix?: string;
 }
 
 export function MobileMenu({
@@ -23,6 +25,8 @@ export function MobileMenu({
   headerAlert = null,
   isLoggedIn = false,
   clienteName = "",
+  brandName = "",
+  brandSuffix = "",
 }: MobileMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -32,30 +36,19 @@ export function MobileMenu({
 
   return (
     <>
-      {/* Botão hambúrguer */}
+      {/* Botão hambúrguer (as barras são claras: antes eram da mesma cor do fundo e sumiam) */}
       <button
         type="button"
-        className="flex items-center justify-center p-2 rounded-lg bg-ink text-paper border-b-0 sm:hidden"
+        className="flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-paper/40 bg-ink p-2 text-paper sm:hidden"
         onClick={toggle}
         aria-label="Abrir menu"
         aria-expanded={isOpen}
       >
-        <span className="relative inline-flex w-6 h-5">
-          {isOpen ? (
-            <>
-              <span className="absolute inset-0 w-full bg-ink transition-all duration-300 transform rotate-45"></span>
-              <span className="absolute inset-0 w-full bg-ink opacity-0 transition-all duration-300"></span>
-              <span className="absolute inset-0 w-full bg-ink transition-all duration-300 transform -rotate-45"></span>
-            </>
-          ) : (
-            <>
-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300 transform -translate-y-1"></span>
-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300"></span>
-              <span className="bg-ink h-[2px] w-full rounded-sm transition-all duration-300 transform translate-y-1"></span>
-            </>
-          )}
+        <span className="flex h-5 w-6 flex-col justify-between" aria-hidden="true">
+          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
+          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
+          <span className="block h-[3px] w-full rounded-sm bg-paper"></span>
         </span>
-        <span className="sr-only">{isOpen ? "Fechar menu" : "Abrir menu"}</span>
       </button>
 
       {/* Menu móvel */}
@@ -68,10 +61,10 @@ export function MobileMenu({
       >
         {/* Cabeçalho do menu com botão fechar */}
         <div className="flex items-center justify-between p-6 border-b border-b-ink/20">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-2xl font-bold">S</span>
-            <span className="font-display text-xl font-bold text-sun">S</span>
-          </div>
+          <span className="font-display text-2xl leading-none">
+            {brandName}
+            <span className="text-sun">{brandSuffix}</span>
+          </span>
           <button
             type="button"
             className="flex items-center justify-center p-2 rounded-lg hover:bg-paper hover:text-ink"
@@ -110,9 +103,9 @@ export function MobileMenu({
                 <span aria-hidden="true">👤</span> Minha conta
               </Link>
               <Link
-                href="/cliente/pedidos"
+                href="/cliente#pedidos"
                 onClick={close}
-                className={`flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors ${pathname === "/cliente/pedidos" ? "text-sun bg-paper/20" : "text-paper hover:text-sun"}`}
+                className="flex items-center gap-3 px-4 py-3 text-xl font-bold rounded-lg transition-colors text-paper hover:text-sun"
               >
                 <span aria-hidden="true">📦</span> Meus pedidos
               </Link>

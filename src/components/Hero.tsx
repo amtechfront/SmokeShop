@@ -18,13 +18,13 @@ export function Hero({
 }: HeroProps) {
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">
-      <div className="sunburst absolute inset-0" aria-hidden="true" />
+      <div className="sunburst absolute inset-0 opacity-40 md:opacity-100" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-6 sm:px-6 sm:py-8 md:gap-10 md:px-8 md:py-16">
         <div>
-          <h1 className="max-w-3xl text-balance text-4xl font-display sm:text-5xl lg:text-7xl">
+          <h1 className="hero-titulo max-w-3xl text-balance text-[1.75rem] font-display sm:text-5xl lg:text-7xl">
             {heroTitle}
-            <br />
-            <span className="accent-text font-display">{heroSubtitle}</span>
+            <br className="max-sm:hidden" />
+            <span className="hero-sub accent-text mt-3 block font-display text-[0.52em] sm:mt-0 sm:inline sm:text-[1em]">{heroSubtitle}</span>
           </h1>
 
           <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
@@ -44,14 +44,14 @@ export function Hero({
           </div>
 
           {ageGateEnabled && (
-            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:text-base">
+            <p className="hidden items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:flex sm:text-base">
               +18
               <span className="font-sans font-semibold">{ageGateBadgeText}</span>
-            </li>
+            </p>
           )}
         </div>
 
-        <div className="hero-float relative mx-auto grid aspect-square w-full max-w-xs sm:max-w-md place-items-center hidden md:block" aria-hidden="true">
+        <div className="hero-float relative mx-auto hidden aspect-square w-full max-w-xs place-items-center sm:max-w-md md:grid" aria-hidden="true">
           <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full hero-svg" aria-hidden="true">
             <circle cx="200" cy="200" r="190" fill="#17110b" />
             <circle cx="200" cy="200" r="176" fill="#d7352b" />

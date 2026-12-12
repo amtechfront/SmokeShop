@@ -32,15 +32,15 @@ export default async function MonteSeuKitPage() {
   const config = await getKitConfig();
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-5 py-8 sm:px-6">
-      <header className="card p-5 sm:p-7">
+    <div className="mx-auto max-w-6xl space-y-4 px-5 py-5 sm:space-y-6 sm:px-6 sm:py-8">
+      <header className="card p-4 sm:p-7">
         <span className="badge" style={{ background: "var(--sun)" }}>
           Monte o seu kit
         </span>
-        <h1 className="mt-2 text-3xl text-ink sm:text-5xl">
+        <h1 className="mt-2 text-2xl text-ink sm:text-5xl">
           Monte o seu kit do seu jeito
         </h1>
-        <p className="mt-2 max-w-2xl text-base text-muted">
+        <p className="mt-2 hidden max-w-2xl text-base text-muted sm:block">
           Escolha a base, adicione utensílios e acessórios sugeridos e
           acompanhe a barra subindo para destravar descontos, brinde e frete
           grátis estadual.

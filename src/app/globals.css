@@ -605,3 +605,10 @@ button, [role="button"] {
 @media (prefers-reduced-motion: reduce) {
   .marquee-track { animation: none; }
 }
+
+/* Título do Hero no celular: Rubik pesada em caixa alta (a mesma família dos botões e do letreiro),
+   em vez da Shrikhand, que fica larga e pesada demais em tela pequena. Do tablet para cima nada muda. */
+@media (max-width: 639px) {
+  .hero-titulo { font-family: var(--font-rubik), system-ui, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em; line-height: 1.08; }
+  .hero-titulo .hero-sub { font-weight: 800; letter-spacing: 0.08em; line-height: 1.25; }
+}

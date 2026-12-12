@@ -78,7 +78,29 @@ export default function Header({
             <span className="text-xs">{isLoggedIn ? (primeiroNome || "Minha conta") : "Entrar"}</span>
           </Link>
         </nav>
-        <MobileMenu isLoggedIn={isLoggedIn} clienteName={clienteName} />
+        {/* Celular: sacola e conta sempre à vista, com o menu ao lado */}
+        <div className="flex items-center gap-2 sm:hidden">
+          <Link
+            href="/carrinho"
+            aria-label={`Sacola, ${count} ${count === 1 ? "item" : "itens"}`}
+            className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-paper/40 text-xl"
+          >
+            <span aria-hidden="true">🛍️</span>
+            {count > 0 && (
+              <span aria-hidden="true" className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-sun px-1 text-xs font-bold text-ink">
+                {count}
+              </span>
+            )}
+          </Link>
+          <Link
+            href={isLoggedIn ? "/cliente" : "/cliente/login"}
+            aria-label={isLoggedIn ? "Minha conta" : "Entrar"}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border-2 border-ink bg-sun text-xl text-ink"
+          >
+            <span aria-hidden="true">👤</span>
+          </Link>
+          <MobileMenu isLoggedIn={isLoggedIn} clienteName={clienteName} brandName={brandName} brandSuffix={brandSuffix} />
+        </div>
       </div>
       {showHeaderAlert && (
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-5 py-1 sm:px-6 text-xs text-center sm:text-left">

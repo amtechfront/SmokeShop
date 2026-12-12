@@ -80,6 +80,7 @@ export default function KitBuilderClient({
   );
   const [addedFeedback, setAddedFeedback] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [resumoAberto, setResumoAberto] = useState(false);
 
   const evaluation = useMemo(
     () => evaluateKitProgress(selectedItems, config),
@@ -226,7 +227,7 @@ export default function KitBuilderClient({
   }
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-4 sm:space-y-6 ${selectedItems.length > 0 ? "pb-24 lg:pb-0" : ""}`}>
       <KitProgressBar
         config={config}
         evaluation={evaluation}
@@ -237,7 +238,7 @@ export default function KitBuilderClient({
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
         {/* Coluna de seleção por etapas */}
         <div className="space-y-4 lg:col-span-2">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-2 pt-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 sm:pt-0">
             {STEPS.map((st) => {
               const isSelected = activeStep === st.key;
               return (
@@ -245,7 +246,7 @@ export default function KitBuilderClient({
                   key={st.key}
                   type="button"
                   onClick={() => setActiveStep(st.key)}
-                  className="card !rounded-[16px] min-h-11 cursor-pointer p-3.5 text-left"
+                  className="card !rounded-[16px] min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap px-4 py-2.5 text-left sm:whitespace-normal sm:p-3.5"
                   style={{
                     background: isSelected ? "var(--sun)" : "var(--bg-soft)",
                     boxShadow: isSelected
@@ -254,8 +255,10 @@ export default function KitBuilderClient({
                   }}
                 >
                   <div className="text-sm font-extrabold text-ink">{st.title}</div>
-                  <div className="mt-1 line-clamp-2 text-xs text-muted">
-                    {st.subtitle}
+                  <div className="hidden sm:block">
+                    <div className="mt-1 line-clamp-2 text-xs text-muted">
+                      {st.subtitle}
+                    </div>
                   </div>
                 </button>
               );
@@ -267,7 +270,7 @@ export default function KitBuilderClient({
               Nenhum produto disponível nesta etapa no momento.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
               {stepProducts.map((product) => {
                 const isSuggested = suggestedIds.has(product.id);
                 const variants = product.variants ?? [];
@@ -277,22 +280,23 @@ export default function KitBuilderClient({
                 return (
                   <article
                     key={product.id}
-                    className="card flex flex-col justify-between gap-3 p-4"
+                    className="card flex flex-col justify-between gap-2 p-2.5 sm:gap-3 sm:p-4"
                   >
                     <div>
-                      <div className="mb-2 flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase text-muted">
+                      <div className="mb-1 flex items-center justify-between gap-2 sm:mb-2">
+                        <span className="hidden text-xs font-extrabold uppercase text-muted sm:inline">
                           {product.categoryName}
                         </span>
                         {isSuggested && (
                           <span className="badge badge-pago text-xs">
-                            Sugerido para o seu kit
+                            <span className="sm:hidden">Sugerido</span>
+                            <span className="hidden sm:inline">Sugerido para o seu kit</span>
                           </span>
                         )}
                       </div>
 
                       <div
-                        className="thumb dots mb-3 grid aspect-square place-items-center"
+                        className="thumb dots mb-2 grid aspect-[5/4] place-items-center sm:mb-3 sm:aspect-square"
                         style={{ "--tint": getCategory(product.categorySlug).ink } as React.CSSProperties}
                       >
                         <ProductArt
@@ -303,11 +307,11 @@ export default function KitBuilderClient({
                         />
                       </div>
 
-                      <h3 className="text-lg text-ink">{product.name}</h3>
-                      <p className="mt-1 text-lg font-extrabold text-ink">
+                      <h3 className="line-clamp-2 text-sm leading-tight text-ink sm:text-lg">{product.name}</h3>
+                      <p className="mt-1 text-base font-extrabold text-ink sm:text-lg">
                         {formatBRL(product.price)}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted">
+                      <p className="mt-0.5 hidden text-xs text-muted sm:block">
                         Em estoque: {product.stock}
                       </p>
 
@@ -336,9 +340,10 @@ export default function KitBuilderClient({
                     <button
                       type="button"
                       onClick={() => handleAddProduct(product)}
-                      className="btn-primary w-full"
+                      className="btn-primary w-full !min-h-11 !px-2 text-sm sm:text-base"
                     >
-                      Adicionar ao kit
+                      <span className="sm:hidden">Adicionar</span>
+                      <span className="hidden sm:inline">Adicionar ao kit</span>
                     </button>
                   </article>
                 );
@@ -348,8 +353,32 @@ export default function KitBuilderClient({
         </div>
 
         {/* Resumo do Kit */}
-        <aside className="card space-y-4 p-5">
-          <h3 className="text-2xl text-ink">Resumo do seu kit</h3>
+        {resumoAberto && (
+          <button
+            type="button"
+            aria-label="Fechar resumo do kit"
+            onClick={() => setResumoAberto(false)}
+            className="fixed inset-0 z-30 bg-ink/50 lg:hidden"
+          />
+        )}
+        <aside
+          id="resumo-kit"
+          className={`card space-y-4 p-5 ${
+            resumoAberto
+              ? "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-40 max-lg:max-h-[85svh] max-lg:overflow-y-auto max-lg:!rounded-b-none"
+              : "max-lg:hidden"
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-2xl text-ink">Resumo do seu kit</h3>
+            <button
+              type="button"
+              onClick={() => setResumoAberto(false)}
+              className="btn-secondary !min-h-11 !px-4 !py-1 text-sm lg:hidden"
+            >
+              Fechar
+            </button>
+          </div>
 
           {selectedItems.length === 0 ? (
             <p className="text-sm text-muted">
@@ -449,6 +478,31 @@ export default function KitBuilderClient({
           )}
         </aside>
       </div>
+
+      {/* Barra fixa no celular: resumo rápido do kit sem precisar rolar até o fim */}
+      {selectedItems.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t-[3px] border-ink bg-bg px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
+            <div className="min-w-0 text-ink">
+              <div className="text-xs font-extrabold uppercase text-muted">
+                Seu kit · {evaluation.totalItems} {evaluation.totalItems === 1 ? "item" : "itens"}
+              </div>
+              <div className="text-lg font-extrabold">
+                {formatBRL(evaluation.finalSubtotal)}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-expanded={resumoAberto}
+              aria-controls="resumo-kit"
+              onClick={() => setResumoAberto(true)}
+              className="btn-primary !min-h-12 shrink-0 !px-5"
+            >
+              Ver kit
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
