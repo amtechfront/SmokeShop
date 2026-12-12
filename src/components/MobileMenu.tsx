@@ -52,7 +52,9 @@ export function MobileMenu({ ageGateEnabled = true, headerAlert = null }: Mobile
       </button>
 
       {/* Menu móvel */}
-      <div className="fixed inset-0 z-50 flex flex-col bg-ink text-paper transform transition-transform duration-300 ease-in-out sm:hidden">
+      <div
+        className={`fixed inset-0 z-50 flex flex-col bg-ink text-paper transform transition-transform duration-300 ease-in-out sm:hidden overflow-y-auto h-[100dvh] ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
+      >
         {/* Cabeçalho do menu com botão fechar */}
         <div className="flex items-center justify-between p-6 border-b border-b-ink/20">
           <div className="flex items-center gap-2">
