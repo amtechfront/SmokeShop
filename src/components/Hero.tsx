@@ -18,7 +18,7 @@ export function Hero({
 }: HeroProps) {
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">
-      <div className="sunburst absolute inset-0 hidden md:block" aria-hidden="true" />
+      <div className="sunburst absolute inset-0" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-6 sm:px-6 sm:py-8 md:gap-10 md:px-8 md:py-16">
         <div>
           <h1 className="max-w-3xl text-balance text-4xl font-display sm:text-5xl lg:text-7xl">
