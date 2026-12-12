@@ -18,8 +18,8 @@ export function Hero({
 }: HeroProps) {
   return (
     <section className="relative flex flex-1 items-center overflow-hidden">
-      <div className="sunburst absolute inset-0" aria-hidden="true" />
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-10 sm:px-8 md:grid-cols-[1.25fr_0.75fr] md:py-16">
+      <div className="sunburst absolute inset-0 hidden md:block" aria-hidden="true" />
+      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-6 px-4 py-6 sm:px-6 sm:py-8 md:gap-10 md:px-8 md:py-16">
         <div>
           <h1 className="max-w-3xl text-balance text-4xl font-display sm:text-5xl lg:text-7xl">
             {heroTitle}
@@ -27,8 +27,8 @@ export function Hero({
             <span className="accent-text font-display">{heroSubtitle}</span>
           </h1>
 
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
-            <Link href="/produtos" className="btn-primary w-full text-center sm:w-auto">
+          <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap">
+            <Link href="/produtos" className="btn-primary w-full text-center sm:w-auto min-h-[3.2rem]">
               Ver catálogo e comprar
             </Link>
             {whatsappNumber && (
@@ -36,7 +36,7 @@ export function Hero({
                 href={`https://wa.me/${whatsappNumber}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-secondary w-full sm:w-auto"
+                className="btn-secondary w-full text-center sm:w-auto min-h-[3.2rem]"
               >
                 Chamar no WhatsApp
               </a>
@@ -44,14 +44,14 @@ export function Hero({
           </div>
 
           {ageGateEnabled && (
-            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper">
+            <li className="flex items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:text-base">
               +18
-              <span className="font-sans text-base font-semibold">{ageGateBadgeText}</span>
+              <span className="font-sans font-semibold">{ageGateBadgeText}</span>
             </li>
           )}
         </div>
 
-        <div className="hero-float relative mx-auto grid aspect-square w-full max-w-md place-items-center" aria-hidden="true">
+        <div className="hero-float relative mx-auto grid aspect-square w-full max-w-xs sm:max-w-md place-items-center hidden md:block" aria-hidden="true">
           <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full hero-svg" aria-hidden="true">
             <circle cx="200" cy="200" r="190" fill="#17110b" />
             <circle cx="200" cy="200" r="176" fill="#d7352b" />
