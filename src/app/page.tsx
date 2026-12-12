@@ -54,7 +54,7 @@ export default async function Home() {
         </section>
       )}
 
-      <section id="mapa-brasil" className="flex scroll-mt-20 flex-col overflow-hidden py-8 sm:py-10 md:min-h-[calc(100svh-7.5rem)] md:py-10">
+      <section id="mapa-brasil" className="flex min-h-[calc(100svh-8rem)] scroll-mt-20 flex-col overflow-hidden py-4 sm:py-6 md:min-h-[calc(100svh-7.5rem)] md:py-10">
         <ScrollReveal delay={650} className="reveal-delay-3 flex min-h-0 flex-1 flex-col">
           <BrazilMap />
         </ScrollReveal>

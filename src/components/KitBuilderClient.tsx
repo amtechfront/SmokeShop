@@ -246,7 +246,7 @@ export default function KitBuilderClient({
                   key={st.key}
                   type="button"
                   onClick={() => setActiveStep(st.key)}
-                  className="card !rounded-[16px] min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap px-4 py-2.5 text-left sm:whitespace-normal sm:p-3.5"
+                  className="card max-sm:!rounded-[16px] min-h-11 shrink-0 cursor-pointer snap-start whitespace-nowrap px-4 py-2.5 text-left sm:whitespace-normal sm:p-3.5"
                   style={{
                     background: isSelected ? "var(--sun)" : "var(--bg-soft)",
                     boxShadow: isSelected
@@ -328,7 +328,7 @@ export default function KitBuilderClient({
                                   [product.id]: v.label,
                                 }))
                               }
-                              className="size-btn !min-h-9 !px-3 !py-1 text-xs"
+                              className="size-btn max-sm:!min-h-9 max-sm:!px-3 max-sm:!py-1 text-xs"
                             >
                               {v.label}
                             </button>
@@ -340,7 +340,7 @@ export default function KitBuilderClient({
                     <button
                       type="button"
                       onClick={() => handleAddProduct(product)}
-                      className="btn-primary w-full !min-h-11 !px-2 text-sm sm:text-base"
+                      className="btn-primary w-full max-sm:!min-h-11 max-sm:!px-2 text-sm sm:text-base"
                     >
                       <span className="sm:hidden">Adicionar</span>
                       <span className="hidden sm:inline">Adicionar ao kit</span>

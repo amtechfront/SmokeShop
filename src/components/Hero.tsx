@@ -12,8 +12,6 @@ export interface HeroProps {
 export function Hero({
   heroTitle = "Tudo para a sua sessão em um só lugar.",
   heroSubtitle = "Sedas, filtros e artigos de tabacaria",
-  ageGateEnabled = true,
-  ageGateBadgeText = "Só para maiores de 18 anos",
   whatsappNumber = "",
 }: HeroProps) {
   return (
@@ -42,13 +40,6 @@ export function Hero({
               </a>
             )}
           </div>
-
-          {ageGateEnabled && (
-            <p className="hidden items-center gap-2 rounded-full border-2 border-ink bg-[#d7352b] px-3 py-0.5 font-display text-paper text-sm sm:flex sm:text-base">
-              +18
-              <span className="font-sans font-semibold">{ageGateBadgeText}</span>
-            </p>
-          )}
         </div>
 
         <div className="hero-float relative mx-auto hidden aspect-square w-full max-w-xs place-items-center sm:max-w-md md:grid" aria-hidden="true">
